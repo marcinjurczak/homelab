@@ -1,0 +1,32 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: gotify
+  namespace: gotify
+spec:
+  interval: 30m
+  chart:
+    spec:
+      chart: gotify
+      version: "0.6.2"
+      sourceRef:
+        kind: HelmRepository
+        name: pmoscode-gotify
+        namespace: flux-system
+  values:
+    image:
+      tag: "2.7.3"
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              version: v1
+              kind: Service
+              name: gotify-headless
+            patch: |
+              apiVersion: v1
+              kind: Service
+              metadata:
+                name: gotify-headless
+                annotations:
+                  tailscale.com/expose: "true"

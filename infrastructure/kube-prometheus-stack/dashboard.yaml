@@ -1,0 +1,1396 @@
+apiVersion: dashboard.grafana.app/v2beta1
+kind: Dashboard
+metadata:
+  name: ad2z6b5
+  namespace: monitoring
+  uid: WEXXco3lkXBqULOt6f5g6tS9yixzpIb56pmkIkzm5IQX
+  resourceVersion: '1'
+  generation: 2
+  creationTimestamp: '2025-10-30T21:03:42Z'
+  labels:
+    grafana.app/deprecatedInternalID: '32'
+  annotations:
+    grafana.app/createdBy: user:bf2icisvciha8a
+    grafana.app/updatedBy: user:bf2icisvciha8a
+    grafana.app/updatedTimestamp: '2025-10-30T21:03:42Z'
+    grafana.app/saved-from-ui: Grafana v12.2.0 (92f1fba9b4)
+spec:
+  annotations:
+    - kind: AnnotationQuery
+      spec:
+        builtIn: true
+        enable: true
+        hide: true
+        iconColor: rgba(0, 211, 255, 1)
+        name: Annotations & Alerts
+        query:
+          datasource:
+            name: grafana
+          group: grafana
+          kind: DataQuery
+          spec: {}
+          version: v0
+  cursorSync: Crosshair
+  editable: true
+  elements:
+    panel-10:
+      kind: Panel
+      spec:
+        data:
+          kind: QueryGroup
+          spec:
+            queries:
+              - kind: PanelQuery
+                spec:
+                  hidden: false
+                  query:
+                    datasource:
+                      name: prometheus
+                    group: prometheus
+                    kind: DataQuery
+                    spec:
+                      expr: max(node_hwmon_temp_celsius) by (kubernetes_node)
+                      format: time_series
+                      instant: false
+                      interval: ''
+                      intervalFactor: 1
+                      legendFormat: '{{kubernetes_node}}'
+                    version: v0
+                  refId: A
+            queryOptions: {}
+            transformations: []
+        description: ''
+        id: 10
+        links: []
+        title: Node Temp
+        vizConfig:
+          group: stat
+          kind: VizConfig
+          spec:
+            fieldConfig:
+              defaults:
+                decimals: 1
+                thresholds:
+                  mode: absolute
+                  steps:
+                    - color: green
+                      value: 0
+                    - color: '#EAB839'
+                      value: 50
+                    - color: orange
+                      value: 60
+                    - color: red
+                      value: 65
+                unit: celsius
+              overrides: []
+            options:
+              colorMode: background
+              graphMode: area
+              justifyMode: auto
+              orientation: horizontal
+              percentChangeColorMode: standard
+              reduceOptions:
+                calcs:
+                  - last
+                fields: ''
+                values: false
+              showPercentChange: false
+              textMode: value
+              wideLayout: true
+          version: 12.2.0
+    panel-15:
+      kind: Panel
+      spec:
+        data:
+          kind: QueryGroup
+          spec:
+            queries:
+              - kind: PanelQuery
+                spec:
+                  hidden: false
+                  query:
+                    datasource:
+                      name: prometheus
+                    group: prometheus
+                    kind: DataQuery
+                    spec:
+                      expr: >-
+                        sum(rate(kubelet_http_requests_duration_seconds_sum{kubernetes_io_hostname=~"[[HOST]]"}[5m]))
+                        by (kubernetes_io_hostname)
+                      interval: ''
+                      intervalFactor: 10
+                      legendFormat: '{{k3s_io_hostname}}'
+                    version: v0
+                  refId: A
+            queryOptions: {}
+            transformations: []
+        description: ''
+        id: 15
+        links: []
+        title: HTTP Request Duration
+        vizConfig:
+          group: timeseries
+          kind: VizConfig
+          spec:
+            fieldConfig:
+              defaults:
+                color:
+                  mode: palette-classic
+                custom:
+                  axisBorderShow: false
+                  axisCenteredZero: false
+                  axisColorMode: text
+                  axisLabel: ''
+                  axisPlacement: auto
+                  barAlignment: 0
+                  barWidthFactor: 0.6
+                  drawStyle: bars
+                  fillOpacity: 100
+                  gradientMode: none
+                  hideFrom:
+                    legend: false
+                    tooltip: false
+                    viz: false
+                  insertNulls: false
+                  lineInterpolation: linear
+                  lineWidth: 1
+                  pointSize: 5
+                  scaleDistribution:
+                    type: linear
+                  showPoints: never
+                  showValues: false
+                  spanNulls: false
+                  stacking:
+                    group: A
+                    mode: normal
+                  thresholdsStyle:
+                    mode: 'off'
+                thresholds:
+                  mode: absolute
+                  steps:
+                    - color: green
+                      value: 0
+                    - color: red
+                      value: 80
+                unit: none
+              overrides:
+                - matcher:
+                    id: byName
+                    options: error
+                  properties:
+                    - id: color
+                      value:
+                        fixedColor: red
+                        mode: fixed
+                - matcher:
+                    id: byName
+                    options: failure
+                  properties:
+                    - id: color
+                      value:
+                        fixedColor: orange
+                        mode: fixed
+                - matcher:
+                    id: byName
+                    options: success
+                  properties:
+                    - id: color
+                      value:
+                        fixedColor: green
+                        mode: fixed
+            options:
+              legend:
+                calcs: []
+                displayMode: list
+                placement: right
+                showLegend: true
+              tooltip:
+                hideZeros: false
+                mode: multi
+                sort: desc
+          version: 12.2.0
+    panel-16:
+      kind: Panel
+      spec:
+        data:
+          kind: QueryGroup
+          spec:
+            queries:
+              - kind: PanelQuery
+                spec:
+                  hidden: false
+                  query:
+                    datasource:
+                      name: prometheus
+                    group: prometheus
+                    kind: DataQuery
+                    spec:
+                      expr: max(node_hwmon_temp_celsius) by (kubernetes_node)
+                      format: time_series
+                      instant: false
+                      interval: ''
+                      intervalFactor: 1
+                      legendFormat: '{{kubernetes_node}}'
+                    version: v0
+                  refId: A
+            queryOptions: {}
+            transformations: []
+        description: ''
+        id: 16
+        links: []
+        title: Node Temp
+        vizConfig:
+          group: timeseries
+          kind: VizConfig
+          spec:
+            fieldConfig:
+              defaults:
+                color:
+                  mode: thresholds
+                custom:
+                  axisBorderShow: false
+                  axisCenteredZero: false
+                  axisColorMode: text
+                  axisLabel: ''
+                  axisPlacement: auto
+                  barAlignment: 0
+                  barWidthFactor: 0.6
+                  drawStyle: line
+                  fillOpacity: 10
+                  gradientMode: hue
+                  hideFrom:
+                    legend: false
+                    tooltip: false
+                    viz: false
+                  insertNulls: false
+                  lineInterpolation: linear
+                  lineStyle:
+                    fill: solid
+                  lineWidth: 2
+                  pointSize: 5
+                  scaleDistribution:
+                    type: linear
+                  showPoints: never
+                  showValues: false
+                  spanNulls: false
+                  stacking:
+                    group: A
+                    mode: none
+                  thresholdsStyle:
+                    mode: 'off'
+                decimals: 1
+                thresholds:
+                  mode: absolute
+                  steps:
+                    - color: green
+                      value: 0
+                    - color: '#EAB839'
+                      value: 50
+                    - color: orange
+                      value: 60
+                    - color: red
+                      value: 65
+                unit: celsius
+              overrides: []
+            options:
+              legend:
+                calcs: []
+                displayMode: list
+                placement: bottom
+                showLegend: true
+              tooltip:
+                hideZeros: false
+                mode: single
+                sort: none
+          version: 12.2.0
+    panel-17:
+      kind: Panel
+      spec:
+        data:
+          kind: QueryGroup
+          spec:
+            queries:
+              - kind: PanelQuery
+                spec:
+                  hidden: true
+                  query:
+                    group: prometheus
+                    kind: DataQuery
+                    spec:
+                      editorMode: code
+                      exemplar: true
+                      expr: >-
+                        100 - (avg by (kubernetes_node)
+                        (rate(node_cpu_seconds_total{mode="idle"}[$__rate_interval]))
+                        * 100)
+                      format: time_series
+                      interval: ''
+                      intervalFactor: 2
+                      legendFormat: CPU
+                      range: true
+                    version: v0
+                  refId: E
+              - kind: PanelQuery
+                spec:
+                  hidden: false
+                  query:
+                    group: prometheus
+                    kind: DataQuery
+                    spec:
+                      editorMode: code
+                      expr: >-
+                        (sum by(kubernetes_node)
+                        (irate(node_cpu_seconds_total{mode!="idle"}[$__rate_interval]))
+                        / on(kubernetes_node) group_left sum by
+                        (kubernetes_node)((irate(node_cpu_seconds_total[$__rate_interval]))))
+                        * 100
+                      legendFormat: __auto
+                      range: true
+                    version: v0
+                  refId: A
+            queryOptions: {}
+            transformations: []
+        description: ''
+        id: 17
+        links: []
+        title: CPU Usage
+        vizConfig:
+          group: timeseries
+          kind: VizConfig
+          spec:
+            fieldConfig:
+              defaults:
+                color:
+                  mode: palette-classic
+                custom:
+                  axisBorderShow: false
+                  axisCenteredZero: false
+                  axisColorMode: text
+                  axisLabel: ''
+                  axisPlacement: auto
+                  barAlignment: 0
+                  barWidthFactor: 0.6
+                  drawStyle: line
+                  fillOpacity: 10
+                  gradientMode: none
+                  hideFrom:
+                    legend: false
+                    tooltip: false
+                    viz: false
+                  insertNulls: false
+                  lineInterpolation: smooth
+                  lineWidth: 2
+                  pointSize: 5
+                  scaleDistribution:
+                    type: linear
+                  showPoints: never
+                  showValues: false
+                  spanNulls: false
+                  stacking:
+                    group: A
+                    mode: normal
+                  thresholdsStyle:
+                    mode: 'off'
+                thresholds:
+                  mode: absolute
+                  steps:
+                    - color: green
+                      value: 0
+                    - color: red
+                      value: 80
+                unit: percent
+              overrides:
+                - matcher:
+                    id: byName
+                    options: '{id="/",kubernetes_node="cadvisor:8080",job="prometheus"}'
+                  properties:
+                    - id: color
+                      value:
+                        fixedColor: '#BA43A9'
+                        mode: fixed
+                - __systemRef: hideSeriesFrom
+                  matcher:
+                    id: byNames
+                    options:
+                      mode: exclude
+                      names:
+                        - minipc-3
+                      prefix: 'All except:'
+                      readOnly: true
+                  properties:
+                    - id: custom.hideFrom
+                      value:
+                        legend: false
+                        tooltip: true
+                        viz: true
+            options:
+              legend:
+                calcs: []
+                displayMode: list
+                placement: bottom
+                showLegend: true
+              tooltip:
+                hideZeros: false
+                mode: single
+                sort: none
+          version: 12.2.0
+    panel-18:
+      kind: Panel
+      spec:
+        data:
+          kind: QueryGroup
+          spec:
+            queries:
+              - kind: PanelQuery
+                spec:
+                  hidden: true
+                  query:
+                    datasource:
+                      name: prometheus
+                    group: prometheus
+                    kind: DataQuery
+                    spec:
+                      editorMode: code
+                      exemplar: true
+                      expr: >-
+                        ((container_memory_MemTotal_bytes -
+                        container_memory_MemFree_bytes) /
+                        (container_memory_MemTotal_bytes )) * 100
+                      format: time_series
+                      interval: ''
+                      intervalFactor: 1
+                      legendFormat: '{{kubernetes_node}}'
+                      range: true
+                      step: 240
+                    version: v0
+                  refId: A
+              - kind: PanelQuery
+                spec:
+                  hidden: false
+                  query:
+                    datasource:
+                      name: prometheus
+                    group: prometheus
+                    kind: DataQuery
+                    spec:
+                      editorMode: code
+                      exemplar: true
+                      expr: >-
+                        100 - ((node_memory_MemAvailable_bytes * 100) /
+                        node_memory_MemTotal_bytes)
+                      format: time_series
+                      interval: ''
+                      intervalFactor: 1
+                      legendFormat: '{{kubernetes_node}}'
+                      range: true
+                      step: 240
+                    version: v0
+                  refId: B
+            queryOptions: {}
+            transformations: []
+        description: Non available RAM memory
+        id: 18
+        links: []
+        title: RAM Used
+        vizConfig:
+          group: timeseries
+          kind: VizConfig
+          spec:
+            fieldConfig:
+              defaults:
+                color:
+                  mode: palette-classic
+                custom:
+                  axisBorderShow: false
+                  axisCenteredZero: false
+                  axisColorMode: text
+                  axisLabel: ''
+                  axisPlacement: auto
+                  barAlignment: 0
+                  barWidthFactor: 0.6
+                  drawStyle: line
+                  fillOpacity: 10
+                  gradientMode: none
+                  hideFrom:
+                    legend: false
+                    tooltip: false
+                    viz: false
+                  insertNulls: false
+                  lineInterpolation: linear
+                  lineStyle:
+                    fill: solid
+                  lineWidth: 2
+                  pointSize: 5
+                  scaleDistribution:
+                    type: linear
+                  showPoints: auto
+                  showValues: false
+                  spanNulls: false
+                  stacking:
+                    group: A
+                    mode: none
+                  thresholdsStyle:
+                    mode: 'off'
+                decimals: 0
+                max: 100
+                min: 0
+                thresholds:
+                  mode: absolute
+                  steps:
+                    - color: rgba(50, 172, 45, 0.97)
+                      value: 0
+                    - color: rgba(237, 129, 40, 0.89)
+                      value: 80
+                    - color: rgba(245, 54, 54, 0.9)
+                      value: 90
+                unit: percent
+              overrides: []
+            options:
+              legend:
+                calcs: []
+                displayMode: list
+                placement: bottom
+                showLegend: true
+              tooltip:
+                hideZeros: false
+                mode: single
+                sort: none
+          version: 12.2.0
+    panel-19:
+      kind: Panel
+      spec:
+        data:
+          kind: QueryGroup
+          spec:
+            queries:
+              - kind: PanelQuery
+                spec:
+                  hidden: false
+                  query:
+                    datasource:
+                      name: prometheus
+                    group: prometheus
+                    kind: DataQuery
+                    spec:
+                      editorMode: code
+                      expr: "100 * (\r\n  sum by (kubernetes_node) (\r\n    node_filesystem_size_bytes{kubernetes_node=~\"[[HOST]]\", fstype!~\"tmpfs|devtmpfs|cgroup2|proc|sysfs|overlay|squashfs\"}\r\n    -\r\n    node_filesystem_avail_bytes{kubernetes_node=~\"[[HOST]]\", fstype!~\"tmpfs|devtmpfs|cgroup2|proc|sysfs|overlay|squashfs\"}\r\n  )\r\n  /\r\n  sum by (kubernetes_node) (\r\n    node_filesystem_size_bytes{kubernetes_node=~\"[[HOST]]\", fstype!~\"tmpfs|devtmpfs|cgroup2|proc|sysfs|overlay|squashfs\"}\r\n  )\r\n)"
+                      legendFormat: '{{kubernetes_node}}'
+                      range: true
+                    version: v0
+                  refId: A
+            queryOptions: {}
+            transformations: []
+        description: ''
+        id: 19
+        links: []
+        title: Filesystem used
+        vizConfig:
+          group: bargauge
+          kind: VizConfig
+          spec:
+            fieldConfig:
+              defaults:
+                color:
+                  mode: thresholds
+                max: 100
+                min: 0
+                thresholds:
+                  mode: absolute
+                  steps:
+                    - color: green
+                      value: 0
+                    - color: yellow
+                      value: 70
+                    - color: orange
+                      value: 80
+                    - color: red
+                      value: 90
+                unit: percent
+              overrides: []
+            options:
+              displayMode: gradient
+              legend:
+                calcs: []
+                displayMode: list
+                placement: bottom
+                showLegend: false
+              maxVizHeight: 300
+              minVizHeight: 16
+              minVizWidth: 8
+              namePlacement: auto
+              orientation: horizontal
+              reduceOptions:
+                calcs:
+                  - lastNotNull
+                fields: ''
+                values: false
+              showUnfilled: true
+              sizing: auto
+              valueMode: color
+          version: 12.2.0
+    panel-2:
+      kind: Panel
+      spec:
+        data:
+          kind: QueryGroup
+          spec:
+            queries:
+              - kind: PanelQuery
+                spec:
+                  hidden: false
+                  query:
+                    datasource:
+                      name: prometheus
+                    group: prometheus
+                    kind: DataQuery
+                    spec:
+                      expr: sum(machine_cpu_cores)
+                      format: table
+                      instant: false
+                      interval: ''
+                      intervalFactor: 1
+                      legendFormat: ''
+                    version: v0
+                  refId: A
+            queryOptions: {}
+            transformations: []
+        description: ''
+        id: 2
+        links: []
+        title: Total CPU Cores
+        vizConfig:
+          group: stat
+          kind: VizConfig
+          spec:
+            fieldConfig:
+              defaults:
+                thresholds:
+                  mode: absolute
+                  steps:
+                    - color: green
+                      value: 0
+                    - color: red
+                      value: 80
+              overrides: []
+            options:
+              colorMode: value
+              graphMode: none
+              justifyMode: auto
+              orientation: auto
+              percentChangeColorMode: standard
+              reduceOptions:
+                calcs:
+                  - last
+                fields: ''
+                values: false
+              showPercentChange: false
+              textMode: auto
+              wideLayout: true
+          version: 12.2.0
+    panel-3:
+      kind: Panel
+      spec:
+        data:
+          kind: QueryGroup
+          spec:
+            queries:
+              - kind: PanelQuery
+                spec:
+                  hidden: false
+                  query:
+                    datasource:
+                      name: prometheus
+                    group: prometheus
+                    kind: DataQuery
+                    spec:
+                      expr: sum(machine_memory_bytes)
+                      format: table
+                      instant: false
+                      interval: ''
+                      intervalFactor: 1
+                      legendFormat: ''
+                    version: v0
+                  refId: A
+            queryOptions: {}
+            transformations: []
+        description: ''
+        id: 3
+        links: []
+        title: Total RAM
+        vizConfig:
+          group: stat
+          kind: VizConfig
+          spec:
+            fieldConfig:
+              defaults:
+                decimals: 1
+                thresholds:
+                  mode: absolute
+                  steps:
+                    - color: green
+                      value: 0
+                unit: decbytes
+              overrides: []
+            options:
+              colorMode: value
+              graphMode: none
+              justifyMode: auto
+              orientation: auto
+              percentChangeColorMode: standard
+              reduceOptions:
+                calcs:
+                  - last
+                fields: ''
+                values: false
+              showPercentChange: false
+              textMode: auto
+              wideLayout: true
+          version: 12.2.0
+    panel-5:
+      kind: Panel
+      spec:
+        data:
+          kind: QueryGroup
+          spec:
+            queries:
+              - kind: PanelQuery
+                spec:
+                  hidden: false
+                  query:
+                    datasource:
+                      name: prometheus
+                    group: prometheus
+                    kind: DataQuery
+                    spec:
+                      expr: node_filesystem_free_bytes{kubernetes_node=~"[[HOST]]"}
+                      interval: ''
+                      intervalFactor: 10
+                      legendFormat: '{{kubernetes_node}}'
+                    version: v0
+                  refId: A
+            queryOptions: {}
+            transformations: []
+        description: ''
+        id: 5
+        links: []
+        title: Filesystem Available
+        vizConfig:
+          group: timeseries
+          kind: VizConfig
+          spec:
+            fieldConfig:
+              defaults:
+                color:
+                  mode: palette-classic
+                custom:
+                  axisBorderShow: false
+                  axisCenteredZero: false
+                  axisColorMode: text
+                  axisLabel: ''
+                  axisPlacement: auto
+                  barAlignment: 0
+                  barWidthFactor: 0.6
+                  drawStyle: bars
+                  fillOpacity: 100
+                  gradientMode: none
+                  hideFrom:
+                    legend: false
+                    tooltip: false
+                    viz: false
+                  insertNulls: false
+                  lineInterpolation: linear
+                  lineWidth: 1
+                  pointSize: 5
+                  scaleDistribution:
+                    type: linear
+                  showPoints: never
+                  showValues: false
+                  spanNulls: false
+                  stacking:
+                    group: A
+                    mode: normal
+                  thresholdsStyle:
+                    mode: 'off'
+                thresholds:
+                  mode: absolute
+                  steps:
+                    - color: green
+                      value: 0
+                    - color: red
+                      value: 80
+                unit: decbytes
+              overrides: []
+            options:
+              legend:
+                calcs: []
+                displayMode: list
+                placement: bottom
+                showLegend: true
+              tooltip:
+                hideZeros: false
+                mode: multi
+                sort: none
+          version: 12.2.0
+    panel-6:
+      kind: Panel
+      spec:
+        data:
+          kind: QueryGroup
+          spec:
+            queries:
+              - kind: PanelQuery
+                spec:
+                  hidden: false
+                  query:
+                    datasource:
+                      name: prometheus
+                    group: prometheus
+                    kind: DataQuery
+                    spec:
+                      expr: node_load5{kubernetes_node=~"[[HOST]]"}
+                      interval: ''
+                      intervalFactor: 10
+                      legendFormat: '{{kubernetes_node}}'
+                    version: v0
+                  refId: A
+            queryOptions: {}
+            transformations: []
+        description: ''
+        id: 6
+        links: []
+        title: Node Load 5
+        vizConfig:
+          group: timeseries
+          kind: VizConfig
+          spec:
+            fieldConfig:
+              defaults:
+                color:
+                  mode: palette-classic
+                custom:
+                  axisBorderShow: false
+                  axisCenteredZero: false
+                  axisColorMode: text
+                  axisLabel: ''
+                  axisPlacement: auto
+                  barAlignment: 0
+                  barWidthFactor: 0.6
+                  drawStyle: bars
+                  fillOpacity: 100
+                  gradientMode: none
+                  hideFrom:
+                    legend: false
+                    tooltip: false
+                    viz: false
+                  insertNulls: false
+                  lineInterpolation: linear
+                  lineWidth: 1
+                  pointSize: 5
+                  scaleDistribution:
+                    type: linear
+                  showPoints: never
+                  showValues: false
+                  spanNulls: false
+                  stacking:
+                    group: A
+                    mode: normal
+                  thresholdsStyle:
+                    mode: 'off'
+                thresholds:
+                  mode: absolute
+                  steps:
+                    - color: green
+                      value: 0
+                    - color: red
+                      value: 80
+                unit: none
+              overrides: []
+            options:
+              legend:
+                calcs: []
+                displayMode: list
+                placement: bottom
+                showLegend: true
+              tooltip:
+                hideZeros: false
+                mode: multi
+                sort: none
+          version: 12.2.0
+    panel-7:
+      kind: Panel
+      spec:
+        data:
+          kind: QueryGroup
+          spec:
+            queries:
+              - kind: PanelQuery
+                spec:
+                  hidden: false
+                  query:
+                    datasource:
+                      name: prometheus
+                    group: prometheus
+                    kind: DataQuery
+                    spec:
+                      expr: >-
+                        sum(rate(node_network_receive_bytes_total{kubernetes_node=~"[[HOST]]"}[5m]))
+                        by (kubernetes_node)
+                      format: time_series
+                      instant: false
+                      interval: ''
+                      intervalFactor: 5
+                      legendFormat: '{{kubernetes_node}} IN'
+                    version: v0
+                  refId: A
+              - kind: PanelQuery
+                spec:
+                  hidden: false
+                  query:
+                    datasource:
+                      name: prometheus
+                    group: prometheus
+                    kind: DataQuery
+                    spec:
+                      expr: >-
+                        sum(rate(node_network_transmit_bytes_total{kubernetes_node=~"[[HOST]]"}[5m]))
+                        by (kubernetes_node)
+                      format: time_series
+                      instant: false
+                      interval: ''
+                      intervalFactor: 5
+                      legendFormat: '{{kubernetes_node}} OUT'
+                    version: v0
+                  refId: B
+            queryOptions: {}
+            transformations: []
+        description: ''
+        id: 7
+        links: []
+        title: Transmit Rate (In/Out)
+        vizConfig:
+          group: timeseries
+          kind: VizConfig
+          spec:
+            fieldConfig:
+              defaults:
+                color:
+                  mode: palette-classic
+                custom:
+                  axisBorderShow: false
+                  axisCenteredZero: false
+                  axisColorMode: text
+                  axisLabel: ''
+                  axisPlacement: auto
+                  barAlignment: 0
+                  barWidthFactor: 0.6
+                  drawStyle: bars
+                  fillOpacity: 100
+                  gradientMode: opacity
+                  hideFrom:
+                    legend: false
+                    tooltip: false
+                    viz: false
+                  insertNulls: false
+                  lineInterpolation: linear
+                  lineWidth: 2
+                  pointSize: 5
+                  scaleDistribution:
+                    type: linear
+                  showPoints: never
+                  showValues: false
+                  spanNulls: false
+                  stacking:
+                    group: A
+                    mode: none
+                  thresholdsStyle:
+                    mode: 'off'
+                thresholds:
+                  mode: absolute
+                  steps:
+                    - color: green
+                      value: 0
+                    - color: red
+                      value: 80
+                unit: decbytes
+              overrides:
+                - matcher:
+                    id: byRegexp
+                    options: /.*OUT/
+                  properties:
+                    - id: custom.transform
+                      value: negative-Y
+                - matcher:
+                    id: byRegexp
+                    options: /pik3s01.*/
+                  properties:
+                    - id: color
+                      value:
+                        fixedColor: '#73BF69'
+                        mode: fixed
+                - matcher:
+                    id: byRegexp
+                    options: /pik3s02.*/
+                  properties:
+                    - id: color
+                      value:
+                        fixedColor: '#FADE2A'
+                        mode: fixed
+                - matcher:
+                    id: byRegexp
+                    options: /pik3s03.*/
+                  properties:
+                    - id: color
+                      value:
+                        fixedColor: '#8AB8FF'
+                        mode: fixed
+                - matcher:
+                    id: byRegexp
+                    options: /pik3s04.*/
+                  properties:
+                    - id: color
+                      value:
+                        fixedColor: '#FF9830'
+                        mode: fixed
+                - matcher:
+                    id: byRegexp
+                    options: /pik3s05.*/
+                  properties:
+                    - id: color
+                      value:
+                        fixedColor: '#F2495C'
+                        mode: fixed
+            options:
+              legend:
+                calcs: []
+                displayMode: list
+                placement: bottom
+                showLegend: false
+              tooltip:
+                hideZeros: false
+                mode: multi
+                sort: none
+          version: 12.2.0
+    panel-8:
+      kind: Panel
+      spec:
+        data:
+          kind: QueryGroup
+          spec:
+            queries:
+              - kind: PanelQuery
+                spec:
+                  hidden: false
+                  query:
+                    datasource:
+                      name: prometheus
+                    group: prometheus
+                    kind: DataQuery
+                    spec:
+                      expr: node_netstat_Tcp_CurrEstab{kubernetes_node=~"[[HOST]]"}
+                      interval: ''
+                      intervalFactor: 10
+                      legendFormat: '{{kubernetes_node}}'
+                    version: v0
+                  refId: A
+            queryOptions: {}
+            transformations: []
+        description: ''
+        id: 8
+        links: []
+        title: TCP Established Connections
+        vizConfig:
+          group: timeseries
+          kind: VizConfig
+          spec:
+            fieldConfig:
+              defaults:
+                color:
+                  mode: palette-classic
+                custom:
+                  axisBorderShow: false
+                  axisCenteredZero: false
+                  axisColorMode: text
+                  axisLabel: ''
+                  axisPlacement: auto
+                  barAlignment: 0
+                  barWidthFactor: 0.6
+                  drawStyle: bars
+                  fillOpacity: 100
+                  gradientMode: none
+                  hideFrom:
+                    legend: false
+                    tooltip: false
+                    viz: false
+                  insertNulls: false
+                  lineInterpolation: linear
+                  lineWidth: 1
+                  pointSize: 5
+                  scaleDistribution:
+                    type: linear
+                  showPoints: never
+                  showValues: false
+                  spanNulls: false
+                  stacking:
+                    group: A
+                    mode: normal
+                  thresholdsStyle:
+                    mode: 'off'
+                decimals: 0
+                min: 0
+                thresholds:
+                  mode: absolute
+                  steps:
+                    - color: green
+                      value: 0
+                    - color: red
+                      value: 80
+                unit: none
+              overrides: []
+            options:
+              legend:
+                calcs: []
+                displayMode: list
+                placement: bottom
+                showLegend: true
+              tooltip:
+                hideZeros: false
+                mode: multi
+                sort: none
+          version: 12.2.0
+    panel-9:
+      kind: Panel
+      spec:
+        data:
+          kind: QueryGroup
+          spec:
+            queries:
+              - kind: PanelQuery
+                spec:
+                  hidden: false
+                  query:
+                    datasource:
+                      name: prometheus
+                    group: prometheus
+                    kind: DataQuery
+                    spec:
+                      expr: max(node_network_up) by (kubernetes_node)
+                      format: time_series
+                      instant: false
+                      interval: ''
+                      intervalFactor: 1
+                      legendFormat: '{{kubernetes_node}}'
+                    version: v0
+                  refId: A
+            queryOptions:
+              timeFrom: 30s
+            transformations: []
+        description: ''
+        id: 9
+        links: []
+        title: Node Status
+        vizConfig:
+          group: stat
+          kind: VizConfig
+          spec:
+            fieldConfig:
+              defaults:
+                mappings:
+                  - options:
+                      '0':
+                        text: DOWN
+                      '1':
+                        text: UP
+                    type: value
+                thresholds:
+                  mode: absolute
+                  steps:
+                    - color: red
+                      value: 0
+                    - color: green
+                      value: 1
+                unit: none
+              overrides: []
+            options:
+              colorMode: background
+              graphMode: none
+              justifyMode: auto
+              orientation: horizontal
+              percentChangeColorMode: standard
+              reduceOptions:
+                calcs:
+                  - last
+                fields: ''
+                values: false
+              showPercentChange: false
+              textMode: auto
+              wideLayout: true
+          version: 12.2.0
+  layout:
+    kind: GridLayout
+    spec:
+      items:
+        - kind: GridLayoutItem
+          spec:
+            element:
+              kind: ElementReference
+              name: panel-2
+            height: 4
+            width: 3
+            x: 0
+            'y': 0
+        - kind: GridLayoutItem
+          spec:
+            element:
+              kind: ElementReference
+              name: panel-3
+            height: 4
+            width: 3
+            x: 3
+            'y': 0
+        - kind: GridLayoutItem
+          spec:
+            element:
+              kind: ElementReference
+              name: panel-17
+            height: 9
+            width: 9
+            x: 6
+            'y': 0
+        - kind: GridLayoutItem
+          spec:
+            element:
+              kind: ElementReference
+              name: panel-5
+            height: 9
+            width: 9
+            x: 15
+            'y': 0
+        - kind: GridLayoutItem
+          spec:
+            element:
+              kind: ElementReference
+              name: panel-9
+            height: 19
+            width: 3
+            x: 0
+            'y': 4
+        - kind: GridLayoutItem
+          spec:
+            element:
+              kind: ElementReference
+              name: panel-10
+            height: 19
+            width: 3
+            x: 3
+            'y': 4
+        - kind: GridLayoutItem
+          spec:
+            element:
+              kind: ElementReference
+              name: panel-16
+            height: 10
+            width: 9
+            x: 6
+            'y': 9
+        - kind: GridLayoutItem
+          spec:
+            element:
+              kind: ElementReference
+              name: panel-18
+            height: 10
+            width: 9
+            x: 15
+            'y': 9
+        - kind: GridLayoutItem
+          spec:
+            element:
+              kind: ElementReference
+              name: panel-6
+            height: 8
+            width: 9
+            x: 6
+            'y': 19
+        - kind: GridLayoutItem
+          spec:
+            element:
+              kind: ElementReference
+              name: panel-8
+            height: 8
+            width: 9
+            x: 15
+            'y': 19
+        - kind: GridLayoutItem
+          spec:
+            element:
+              kind: ElementReference
+              name: panel-19
+            height: 12
+            width: 6
+            x: 0
+            'y': 23
+        - kind: GridLayoutItem
+          spec:
+            element:
+              kind: ElementReference
+              name: panel-15
+            height: 8
+            width: 9
+            x: 6
+            'y': 27
+        - kind: GridLayoutItem
+          spec:
+            element:
+              kind: ElementReference
+              name: panel-7
+            height: 8
+            width: 9
+            x: 15
+            'y': 27
+  links: []
+  liveNow: false
+  preload: false
+  tags: []
+  timeSettings:
+    autoRefresh: 1m
+    autoRefreshIntervals:
+      - 10s
+      - 30s
+      - 1m
+      - 5m
+      - 15m
+      - 30m
+      - 1h
+      - 2h
+      - 1d
+    fiscalYearStartMonth: 0
+    from: now-3h
+    hideTimepicker: false
+    timezone: ''
+    to: now
+  title: Homelab Monitoring v2
+  variables:
+    - kind: QueryVariable
+      spec:
+        allowCustomValue: true
+        current:
+          text: All
+          value:
+            - $__all
+        definition: label_values(kubernetes_node)
+        hide: dontHide
+        includeAll: true
+        multi: true
+        name: HOST
+        options: []
+        query:
+          group: prometheus
+          kind: DataQuery
+          spec:
+            __legacyStringValue: label_values(kubernetes_node)
+          version: v0
+        refresh: onDashboardLoad
+        regex: ''
+        skipUrlSync: false
+        sort: disabled
+status: {}
+

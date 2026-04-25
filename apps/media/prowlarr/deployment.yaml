@@ -1,0 +1,42 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: prowlarr
+  namespace: media
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: prowlarr
+  template:
+    metadata:
+      labels:
+        app: prowlarr
+    spec:
+      # nodeSelector:
+      #   node-type: "rpi"
+      containers:
+      - name: prowlarr
+        image: linuxserver/prowlarr
+        env:
+        - name: TZ
+          value: "Europe/Warsaw"
+        - name: PUID
+          value: "1000"
+        - name: PGID
+          value: "1000"
+        volumeMounts:
+        - name: config
+          mountPath: /config
+        ports:
+        - containerPort: 9696
+
+      - name: flaresolverr
+        image: ghcr.io/flaresolverr/flaresolverr
+        ports:
+        - containerPort: 8191
+
+      volumes:
+      - name: config
+        persistentVolumeClaim:
+          claimName: prowlarr-config

@@ -1,0 +1,20 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - cert-manager-helmrepo.yaml
+  - cloudnative-pg-helmrepo.yaml
+  - emberstack-helmrepo.yaml
+  - goauthentik-helmrepo.yaml
+  - grafana-helmrepo.yaml
+  - immich-app-helmrepo.yaml
+  - itzg-helmrepo.yaml
+  - kubernetes-sigs-helmrepo.yaml
+  - longhorn-helmrepo.yaml
+  - mealie-helmrepo.yaml
+  - mojo2600-helmrepo.yaml
+  - nextcloud-helmrepo.yaml
+  - pmoscode-gotify-helmrepo.yaml
+  - prometheus-community-helmrepo.yaml
+  - stirlingtools-helmrepo.yaml
+  - tailscale-helmrepo.yaml
+  - traefik-helmrepo.yaml

@@ -1,0 +1,34 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - bazarr/deployment.yaml
+  - bazarr/ingressroute.yaml
+  - bazarr/pvc.yaml
+  - bazarr/service.yaml
+  - jellyfin/deployment.yaml
+  - jellyfin/ingressroute.yaml
+  - jellyfin/middleware.yaml
+  - jellyfin/pvc.yaml
+  - jellyfin/service.yaml
+  - jellyseerr/deployment.yaml
+  - jellyseerr/ingressroute.yaml
+  - jellyseerr/pvc.yaml
+  - jellyseerr/service.yaml
+  - prowlarr/deployment.yaml
+  - prowlarr/ingressroute.yaml
+  - prowlarr/pvc.yaml
+  - prowlarr/service.yaml
+  - qbittorrent/deployment.yaml
+  - qbittorrent/ingressroute.yaml
+  - qbittorrent/pvc.yaml
+  - qbittorrent/service.yaml
+  - radarr/deployment.yaml
+  - radarr/ingressroute.yaml
+  - radarr/pvc.yaml
+  - radarr/service.yaml
+  - sonarr/deployment.yaml
+  - sonarr/ingressroute.yaml
+  - sonarr/pvc.yaml
+  - sonarr/service.yaml
+  - storage/media.yaml
+  - qbittorrent/wireguard-secret.yaml

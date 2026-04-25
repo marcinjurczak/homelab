@@ -1,0 +1,20 @@
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: bazarr
+  namespace: media
+  annotations:
+    kubernetes.io/ingress.class: traefik-external
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - match: Host(`bazarr.homelab.example.com`)
+      kind: Rule
+      services:
+        - name: bazarr
+          port: 80
+      middlewares:
+        - name: default-headers-media
+  tls:
+    secretName: homelab-tls

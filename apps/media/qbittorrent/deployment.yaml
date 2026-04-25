@@ -1,0 +1,105 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: qbittorrent
+  namespace: media
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: qbittorrent
+  template:
+    metadata:
+      labels:
+        app: qbittorrent
+    spec:
+      nodeSelector:
+        node-type: "minipc"
+      containers:
+        - name: qbittorrent
+          image: linuxserver/qbittorrent
+          env:
+            - name: TZ
+              value: "Europe/Warsaw"
+            - name: PGID
+              value: "1000"
+            - name: PUID
+              value: "1000"
+          resources:
+            limits:
+              memory: "2Gi"
+            requests:
+              memory: "512Mi"
+          volumeMounts:
+            - name: qbitt-config
+              mountPath: /config
+            - name: media
+              mountPath: /media
+        - name: gluetun
+          image: qmcgaw/gluetun
+          imagePullPolicy: Always
+          securityContext:
+            capabilities:
+              add:
+              - NET_ADMIN
+          env:
+            - name: TZ
+              value: "Europe/Warsaw"
+
+            - name: VPN_SERVICE_PROVIDER
+              value: "protonvpn"
+
+            # - name: DNS_ADDRESS
+            #   value: "1.1.1.1"
+
+            # - name: OPENVPN_USER
+            #   valueFrom:
+            #     secretKeyRef:
+            #       name: protonvpn-secrets
+            #       key: PROTONVPN_USER
+            #
+            # - name: OPENVPN_PASSWORD
+            #   valueFrom:
+            #     secretKeyRef:
+            #       name: protonvpn-secrets
+            #       key: PROTONVPN_PASSWORD
+
+            - name: VPN_TYPE
+              value: "wireguard"
+
+            - name: WIREGUARD_PRIVATE_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: wireguard-secret
+                  key: WIREGUARD_PRIVATE_KEY
+
+            # - name: SERVER_COUNTRIES
+            #   value: "Germany"
+
+            - name: VPN_PORT_FORWARDING
+              value: "on"
+
+            - name: VPN_PORT_FORWARDING_PROVIDER
+              value: "protonvpn"
+
+            - name: PORT_FORWARD_ONLY
+              value: "on"
+
+            - name: VPN_PORT_FORWARDING_UP_COMMAND
+              value: /bin/sh -c 'wget -O- --retry-connrefused --post-data "json={\"listen_port\":{{PORTS}}}" http://127.0.0.1:8080/api/v2/app/setPreferences 2>&1'
+
+          volumeMounts:
+            - name: gluetun-config
+              mountPath: /gluetun
+
+      volumes:
+        - name: qbitt-config
+          persistentVolumeClaim:
+            claimName: qbitt-config
+        - name: media
+          persistentVolumeClaim:
+            claimName: media
+        - name: gluetun-config
+          persistentVolumeClaim:
+            claimName: gluetun-config
+

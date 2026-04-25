@@ -1,0 +1,42 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: bazarr
+  namespace: media
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: bazarr
+  template:
+    metadata:
+      labels:
+        app: bazarr
+    spec:
+      # nodeSelector:
+      #   node-type: "rpi"
+      containers:
+      - name: bazarr
+        image: linuxserver/bazarr
+        env:
+        - name: TZ
+          value: "Europe/Warsaw"
+        - name: PUID
+          value: "1000"
+        - name: PGID
+          value: "1000"
+        volumeMounts:
+        - name: config
+          mountPath: /config
+        - name: media
+          mountPath: /media
+        ports:
+        - containerPort: 6767
+      volumes:
+      - name: config
+        persistentVolumeClaim:
+          claimName: bazarr-config
+      - name: media
+        persistentVolumeClaim:
+          claimName: media
+

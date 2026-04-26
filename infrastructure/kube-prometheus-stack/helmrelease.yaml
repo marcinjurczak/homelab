@@ -89,7 +89,7 @@ spec:
       defaultDashboardsTimezone: Europe/Warsaw
       admin:
         existingSecret: grafana-secret
-        usernameKey: admin-user
+        userKey: admin-user
         passwordKey: admin-password
       service:
         annotations:

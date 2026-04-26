@@ -5,29 +5,46 @@ metadata:
   namespace: gatus
 spec:
   interval: 10m
+  timeout: 5m
   chart:
     spec:
       chart: gatus
-      version: '1.5.0'
+      version: 1.5.0
       sourceRef:
         kind: HelmRepository
         name: gatus
         namespace: flux-system
+      interval: 10m
+  releaseName: gatus
+  install:
+    strategy:
+      name: RetryOnFailure
+      retryInterval: 5m
+    crds: CreateReplace
+    remediation:
+      retries: 3
+  upgrade:
+    strategy:
+      name: RetryOnFailure
+      retryInterval: 5m
+    crds: CreateReplace
+  driftDetection:
+    mode: enabled
   values:
     nodeSelector:
-      node-type: "rpi"
+      node-type: rpi
     image:
       tag: v5.33.0
     service:
       annotations:
-        tailscale.com/expose: "true"
+        tailscale.com/expose: 'true'
     persistence:
       enabled: true
       accessModes:
-        - ReadWriteMany
+      - ReadWriteMany
     envFrom:
-      - secretRef:
-          name: gatus-secret
+    - secretRef:
+        name: gatus-secret
     config:
       alerting:
         discord:
@@ -35,342 +52,311 @@ spec:
             failure-threshold: 5
             send-on-resolved: true
             success-threshold: 3
-          webhook-url: "${DISCORD_WEBHOOK_URL}"
+          webhook-url: ${DISCORD_WEBHOOK_URL}
         gotify:
           default-alert:
             failure-threshold: 5
             send-on-resolved: true
             success-threshold: 3
           server-url: http://gotify-headless.gotify.svc.cluster.local
-          token: "${GOTIFY_TOKEN}"
+          token: ${GOTIFY_TOKEN}
       endpoints:
-        - name: jellyfin
-          group: media
-          url: http://jellyfin.media.svc.cluster.local/health
-          interval: 30s
-          conditions:
-            - '[STATUS] == 200'
-            - '[RESPONSE_TIME] < 100ms'
-          alerts:
-            - type: discord
-
-        - name: jellyseerr
-          group: media
-          url: http://jellyseerr.media.svc.cluster.local/api/v1/status
-          interval: 30s
-          conditions:
-            - '[STATUS] == 200'
-            - '[RESPONSE_TIME] < 300ms'
-          alerts:
-            - type: discord
-
-        - name: immich
-          group: media
-          url: http://immich-server.immich.svc.cluster.local:2283/api/server/ping
-          interval: 30s
-          conditions:
-            - '[STATUS] == 200'
-            - '[RESPONSE_TIME] < 100ms'
-          alerts:
-            - type: discord
-
-        - name: traefik-tcp
-          group: traefik
-          url: tcp://traefik.traefik.svc.cluster.local:443
-          interval: 30s
-          conditions:
-            - '[CONNECTED] == true'
-            - '[RESPONSE_TIME] < 50ms'
-          alerts:
-            - type: discord
-
-        - name: traefik-udp
-          group: traefik
-          url: udp://traefik.traefik.svc.cluster.local:443
-          interval: 30s
-          conditions:
-            - '[CONNECTED] == true'
-            - '[RESPONSE_TIME] < 50ms'
-          alerts:
-            - type: discord
-
-        - name: pihole-web
-          group: pihole
-          url: http://pihole-web.pihole.svc.cluster.local/admin
-          interval: 30s
-          conditions:
-            - '[STATUS] == 200'
-            - '[RESPONSE_TIME] < 250ms'
-          alerts:
-            - type: discord
-
-        - name: pihole-dns-udp-resolve
-          group: pihole
-          url: pihole-dns-udp.pihole.svc.cluster.local:53
-          interval: 30s
-          conditions:
-            - '[DNS_RCODE] == NOERROR'
-            - '[RESPONSE_TIME] < 250ms'
-          dns:
-            query-name: cloudflare.com
-            query-type: A
-          alerts:
-            - type: discord
-
-        - name: pihole-dns-udp-block
-          group: pihole
-          url: pihole-dns-udp.pihole.svc.cluster.local:53
-          interval: 30s
-          conditions:
-            - '[BODY] == 0.0.0.0'
-            - '[RESPONSE_TIME] < 250ms'
-          dns:
-            query-name: flurry.com
-            query-type: A
-          alerts:
-            - type: discord
-
-        - name: pihole-dns-tcp
-          group: pihole
-          url: tcp://pihole-dns-tcp.pihole.svc.cluster.local:53
-          interval: 30s
-          conditions:
-            - '[CONNECTED] == true'
-            - '[RESPONSE_TIME] < 100ms'
-          alerts:
-            - type: discord
-
-        - name: prometheus
-          group: monitoring
-          url: http://prometheus-prometheus.monitoring.svc.cluster.local:9090/-/healthy
-          interval: 30s
-          conditions:
-            - '[STATUS] == 200'
-            - '[RESPONSE_TIME] < 100ms'
-          alerts:
-            - type: discord
-
-        - name: grafana
-          group: monitoring
-          url: http://grafana.monitoring.svc.cluster.local/api/health
-          interval: 30s
-          conditions:
-            - '[STATUS] == 200'
-            - '[RESPONSE_TIME] < 100ms'
-          alerts:
-            - type: discord
-
-        - name: sonarr
-          group: servarr
-          url: http://sonarr.media.svc.cluster.local/ping
-          interval: 30s
-          conditions:
-            - '[STATUS] == 200'
-            - '[RESPONSE_TIME] < 100ms'
-          alerts:
-            - type: discord
-
-        - name: radarr
-          group: servarr
-          url: http://radarr.media.svc.cluster.local/ping
-          interval: 30s
-          conditions:
-            - '[STATUS] == 200'
-            - '[RESPONSE_TIME] < 100ms'
-          alerts:
-            - type: discord
-
-        - name: bazarr
-          group: servarr
-          url: http://bazarr.media.svc.cluster.local
-          interval: 30s
-          conditions:
-            - '[STATUS] == 200'
-            - '[RESPONSE_TIME] < 100ms'
-          alerts:
-            - type: discord
-
-        - name: prowlarr
-          group: servarr
-          url: http://prowlarr.media.svc.cluster.local/ping
-          interval: 30s
-          conditions:
-            - '[STATUS] == 200'
-            - '[RESPONSE_TIME] < 100ms'
-          alerts:
-            - type: discord
-
-        - name: qbittorrent
-          group: servarr
-          url: http://qbittorrent.media.svc.cluster.local
-          interval: 30s
-          conditions:
-            - '[STATUS] == 200'
-            - '[RESPONSE_TIME] < 100ms'
-          alerts:
-            - type: discord
-
-        - name: minipc-1
-          group: nodes
-          url: tcp://minipc-1:22
-          interval: 30s
-          conditions:
-            - '[CONNECTED] == true'
-            - '[RESPONSE_TIME] < 10ms'
-          alerts:
-            - type: discord
-
-        - name: minipc-2
-          group: nodes
-          url: tcp://minipc-2:22
-          interval: 30s
-          conditions:
-            - '[CONNECTED] == true'
-            - '[RESPONSE_TIME] < 10ms'
-          alerts:
-            - type: discord
-
-        - name: minipc-3
-          group: nodes
-          url: tcp://minipc-3:22
-          interval: 30s
-          conditions:
-            - '[CONNECTED] == true'
-            - '[RESPONSE_TIME] < 10ms'
-          alerts:
-            - type: discord
-
-        - name: rpi5-1
-          group: nodes
-          url: tcp://rpi5-1:22
-          interval: 30s
-          conditions:
-            - '[CONNECTED] == true'
-            - '[RESPONSE_TIME] < 10ms'
-          alerts:
-            - type: discord
-
-        - name: rpi5-2
-          group: nodes
-          url: tcp://rpi5-2:22
-          interval: 30s
-          conditions:
-            - '[CONNECTED] == true'
-            - '[RESPONSE_TIME] < 10ms'
-          alerts:
-            - type: discord
-
-        - name: rpi5-3
-          group: nodes
-          url: tcp://rpi5-3:22
-          interval: 30s
-          conditions:
-            - '[CONNECTED] == true'
-            - '[RESPONSE_TIME] < 10ms'
-          alerts:
-            - type: discord
-
-        - name: rpi4-1
-          group: nodes
-          url: tcp://rpi4-1:22
-          interval: 30s
-          conditions:
-            - '[CONNECTED] == true'
-            - '[RESPONSE_TIME] < 10ms'
-          alerts:
-            - type: discord
-
-        - name: nas
-          group: nodes
-          url: tcp://192.168.0.200:22
-          interval: 30s
-          conditions:
-            - '[CONNECTED] == true'
-            - '[RESPONSE_TIME] < 10ms'
-          alerts:
-            - type: discord
-
-        - name: dns-tcp
-          group: dns
-          url: tcp://8.8.8.8:443
-          interval: 30s
-          conditions:
-            - '[CONNECTED] == true'
-            - '[RESPONSE_TIME] < 50ms'
-          alerts:
-            - type: discord
-            - type: gotify
-
-        - name: dns-A-record
-          group: dns
-          url: 8.8.8.8
-          conditions:
-            - '[CONNECTED] == true'
-            - '[DNS_RCODE] == NOERROR'
-          dns:
-            query-name: google.com
-            query-type: A
-          alerts:
-            - type: discord
-            - type: gotify
-
-        - name: mealie
-          group: services
-          url: http://mealie.mealie.svc.cluster.local:9000
-          interval: 30s
-          conditions:
-            - '[STATUS] == 200'
-            - '[RESPONSE_TIME] < 250ms'
-          alerts:
-            - type: discord
-
-        - name: stirling-pdf
-          group: services
-          url: http://stirling-pdf.stirling-pdf.svc.cluster.local:8080/api/v1/info/status
-          interval: 30s
-          conditions:
-            - '[STATUS] == 200'
-            - '[BODY].status == UP'
-            - '[RESPONSE_TIME] < 250ms'
-          alerts:
-            - type: discord
-
-        - name: authentik-server
-          group: services
-          url: http://authentik-server.authentik.svc.cluster.local
-          interval: 30s
-          conditions:
-            - '[STATUS] == 200'
-            - '[RESPONSE_TIME] < 250ms'
-          alerts:
-            - type: discord
-
-        - name: authentik-postgres
-          group: postgres
-          url: tcp://authentik-postgres-rw.authentik.svc.cluster.local:5432
-          interval: 30s
-          conditions:
-            - '[CONNECTED] == true'
-            - '[RESPONSE_TIME] < 50ms'
-          alerts:
-            - type: discord
-
-        - name: immich-postgres
-          group: postgres
-          url: tcp://immich-postgres-rw.immich.svc.cluster.local:5432
-          interval: 30s
-          conditions:
-            - '[CONNECTED] == true'
-            - '[RESPONSE_TIME] < 50ms'
-          alerts:
-            - type: discord
-
-        - name: mealie-postgres
-          group: postgres
-          url: tcp://mealie-postgres-rw.mealie.svc.cluster.local:5432
-          interval: 30s
-          conditions:
-            - '[CONNECTED] == true'
-            - '[RESPONSE_TIME] < 50ms'
-          alerts:
-            - type: discord
+      - name: jellyfin
+        group: media
+        url: http://jellyfin.media.svc.cluster.local/health
+        interval: 30s
+        conditions:
+        - '[STATUS] == 200'
+        - '[RESPONSE_TIME] < 100ms'
+        alerts:
+        - type: discord
+      - name: jellyseerr
+        group: media
+        url: http://jellyseerr.media.svc.cluster.local/api/v1/status
+        interval: 30s
+        conditions:
+        - '[STATUS] == 200'
+        - '[RESPONSE_TIME] < 300ms'
+        alerts:
+        - type: discord
+      - name: immich
+        group: media
+        url: http://immich-server.immich.svc.cluster.local:2283/api/server/ping
+        interval: 30s
+        conditions:
+        - '[STATUS] == 200'
+        - '[RESPONSE_TIME] < 100ms'
+        alerts:
+        - type: discord
+      - name: traefik-tcp
+        group: traefik
+        url: tcp://traefik.traefik.svc.cluster.local:443
+        interval: 30s
+        conditions:
+        - '[CONNECTED] == true'
+        - '[RESPONSE_TIME] < 50ms'
+        alerts:
+        - type: discord
+      - name: traefik-udp
+        group: traefik
+        url: udp://traefik.traefik.svc.cluster.local:443
+        interval: 30s
+        conditions:
+        - '[CONNECTED] == true'
+        - '[RESPONSE_TIME] < 50ms'
+        alerts:
+        - type: discord
+      - name: pihole-web
+        group: pihole
+        url: http://pihole-web.pihole.svc.cluster.local/admin
+        interval: 30s
+        conditions:
+        - '[STATUS] == 200'
+        - '[RESPONSE_TIME] < 250ms'
+        alerts:
+        - type: discord
+      - name: pihole-dns-udp-resolve
+        group: pihole
+        url: pihole-dns-udp.pihole.svc.cluster.local:53
+        interval: 30s
+        conditions:
+        - '[DNS_RCODE] == NOERROR'
+        - '[RESPONSE_TIME] < 250ms'
+        dns:
+          query-name: cloudflare.com
+          query-type: A
+        alerts:
+        - type: discord
+      - name: pihole-dns-udp-block
+        group: pihole
+        url: pihole-dns-udp.pihole.svc.cluster.local:53
+        interval: 30s
+        conditions:
+        - '[BODY] == 0.0.0.0'
+        - '[RESPONSE_TIME] < 250ms'
+        dns:
+          query-name: flurry.com
+          query-type: A
+        alerts:
+        - type: discord
+      - name: pihole-dns-tcp
+        group: pihole
+        url: tcp://pihole-dns-tcp.pihole.svc.cluster.local:53
+        interval: 30s
+        conditions:
+        - '[CONNECTED] == true'
+        - '[RESPONSE_TIME] < 100ms'
+        alerts:
+        - type: discord
+      - name: prometheus
+        group: monitoring
+        url: http://prometheus-prometheus.monitoring.svc.cluster.local:9090/-/healthy
+        interval: 30s
+        conditions:
+        - '[STATUS] == 200'
+        - '[RESPONSE_TIME] < 100ms'
+        alerts:
+        - type: discord
+      - name: grafana
+        group: monitoring
+        url: http://grafana.monitoring.svc.cluster.local/api/health
+        interval: 30s
+        conditions:
+        - '[STATUS] == 200'
+        - '[RESPONSE_TIME] < 100ms'
+        alerts:
+        - type: discord
+      - name: sonarr
+        group: servarr
+        url: http://sonarr.media.svc.cluster.local/ping
+        interval: 30s
+        conditions:
+        - '[STATUS] == 200'
+        - '[RESPONSE_TIME] < 100ms'
+        alerts:
+        - type: discord
+      - name: radarr
+        group: servarr
+        url: http://radarr.media.svc.cluster.local/ping
+        interval: 30s
+        conditions:
+        - '[STATUS] == 200'
+        - '[RESPONSE_TIME] < 100ms'
+        alerts:
+        - type: discord
+      - name: bazarr
+        group: servarr
+        url: http://bazarr.media.svc.cluster.local
+        interval: 30s
+        conditions:
+        - '[STATUS] == 200'
+        - '[RESPONSE_TIME] < 100ms'
+        alerts:
+        - type: discord
+      - name: prowlarr
+        group: servarr
+        url: http://prowlarr.media.svc.cluster.local/ping
+        interval: 30s
+        conditions:
+        - '[STATUS] == 200'
+        - '[RESPONSE_TIME] < 100ms'
+        alerts:
+        - type: discord
+      - name: qbittorrent
+        group: servarr
+        url: http://qbittorrent.media.svc.cluster.local
+        interval: 30s
+        conditions:
+        - '[STATUS] == 200'
+        - '[RESPONSE_TIME] < 100ms'
+        alerts:
+        - type: discord
+      - name: minipc-1
+        group: nodes
+        url: tcp://minipc-1:22
+        interval: 30s
+        conditions:
+        - '[CONNECTED] == true'
+        - '[RESPONSE_TIME] < 10ms'
+        alerts:
+        - type: discord
+      - name: minipc-2
+        group: nodes
+        url: tcp://minipc-2:22
+        interval: 30s
+        conditions:
+        - '[CONNECTED] == true'
+        - '[RESPONSE_TIME] < 10ms'
+        alerts:
+        - type: discord
+      - name: minipc-3
+        group: nodes
+        url: tcp://minipc-3:22
+        interval: 30s
+        conditions:
+        - '[CONNECTED] == true'
+        - '[RESPONSE_TIME] < 10ms'
+        alerts:
+        - type: discord
+      - name: rpi5-1
+        group: nodes
+        url: tcp://rpi5-1:22
+        interval: 30s
+        conditions:
+        - '[CONNECTED] == true'
+        - '[RESPONSE_TIME] < 10ms'
+        alerts:
+        - type: discord
+      - name: rpi5-2
+        group: nodes
+        url: tcp://rpi5-2:22
+        interval: 30s
+        conditions:
+        - '[CONNECTED] == true'
+        - '[RESPONSE_TIME] < 10ms'
+        alerts:
+        - type: discord
+      - name: rpi5-3
+        group: nodes
+        url: tcp://rpi5-3:22
+        interval: 30s
+        conditions:
+        - '[CONNECTED] == true'
+        - '[RESPONSE_TIME] < 10ms'
+        alerts:
+        - type: discord
+      - name: rpi4-1
+        group: nodes
+        url: tcp://rpi4-1:22
+        interval: 30s
+        conditions:
+        - '[CONNECTED] == true'
+        - '[RESPONSE_TIME] < 10ms'
+        alerts:
+        - type: discord
+      - name: nas
+        group: nodes
+        url: tcp://192.168.0.200:22
+        interval: 30s
+        conditions:
+        - '[CONNECTED] == true'
+        - '[RESPONSE_TIME] < 10ms'
+        alerts:
+        - type: discord
+      - name: dns-tcp
+        group: dns
+        url: tcp://8.8.8.8:443
+        interval: 30s
+        conditions:
+        - '[CONNECTED] == true'
+        - '[RESPONSE_TIME] < 50ms'
+        alerts:
+        - type: discord
+        - type: gotify
+      - name: dns-A-record
+        group: dns
+        url: 8.8.8.8
+        conditions:
+        - '[CONNECTED] == true'
+        - '[DNS_RCODE] == NOERROR'
+        dns:
+          query-name: google.com
+          query-type: A
+        alerts:
+        - type: discord
+        - type: gotify
+      - name: mealie
+        group: services
+        url: http://mealie.mealie.svc.cluster.local:9000
+        interval: 30s
+        conditions:
+        - '[STATUS] == 200'
+        - '[RESPONSE_TIME] < 250ms'
+        alerts:
+        - type: discord
+      - name: stirling-pdf
+        group: services
+        url: http://stirling-pdf.stirling-pdf.svc.cluster.local:8080/api/v1/info/status
+        interval: 30s
+        conditions:
+        - '[STATUS] == 200'
+        - '[BODY].status == UP'
+        - '[RESPONSE_TIME] < 250ms'
+        alerts:
+        - type: discord
+      - name: authentik-server
+        group: services
+        url: http://authentik-server.authentik.svc.cluster.local
+        interval: 30s
+        conditions:
+        - '[STATUS] == 200'
+        - '[RESPONSE_TIME] < 250ms'
+        alerts:
+        - type: discord
+      - name: authentik-postgres
+        group: postgres
+        url: tcp://authentik-postgres-rw.authentik.svc.cluster.local:5432
+        interval: 30s
+        conditions:
+        - '[CONNECTED] == true'
+        - '[RESPONSE_TIME] < 50ms'
+        alerts:
+        - type: discord
+      - name: immich-postgres
+        group: postgres
+        url: tcp://immich-postgres-rw.immich.svc.cluster.local:5432
+        interval: 30s
+        conditions:
+        - '[CONNECTED] == true'
+        - '[RESPONSE_TIME] < 50ms'
+        alerts:
+        - type: discord
+      - name: mealie-postgres
+        group: postgres
+        url: tcp://mealie-postgres-rw.mealie.svc.cluster.local:5432
+        interval: 30s
+        conditions:
+        - '[CONNECTED] == true'
+        - '[RESPONSE_TIME] < 50ms'
+        alerts:
+        - type: discord

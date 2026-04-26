@@ -5,15 +5,31 @@ metadata:
   namespace: arc-runners
 spec:
   interval: 10m
-  dependsOn:
-    - name: arc-controller
-      namespace: arc-systems
+  timeout: 5m
   chartRef:
     kind: OCIRepository
     name: arc-runner-set-chart
     namespace: flux-system
+  releaseName: arc-runner-set
+  install:
+    strategy:
+      name: RetryOnFailure
+      retryInterval: 5m
+    crds: CreateReplace
+    remediation:
+      retries: 3
+  upgrade:
+    strategy:
+      name: RetryOnFailure
+      retryInterval: 5m
+    crds: CreateReplace
+  driftDetection:
+    mode: enabled
+  dependsOn:
+  - name: arc-controller
+    namespace: arc-systems
   values:
-    githubConfigUrl: "https://github.com/marcinjurczak/homelab"
+    githubConfigUrl: https://github.com/marcinjurczak/homelab
     githubConfigSecret: arc-auth-secret
     minRunners: 1
     maxRunners: 3
@@ -21,7 +37,7 @@ spec:
       namespace: arc-systems
       name: arc-controller-gha-rs-controller
     containerMode:
-      type: "dind"
+      type: dind
     listenerTemplate:
       spec:
         containers:

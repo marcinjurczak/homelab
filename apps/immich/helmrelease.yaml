@@ -5,14 +5,31 @@ metadata:
   namespace: immich
 spec:
   interval: 10m
+  timeout: 5m
   chart:
     spec:
       chart: immich
-      version: '0.11.1'
+      version: 0.11.1
       sourceRef:
         kind: HelmRepository
         name: immich-app
         namespace: flux-system
+      interval: 10m
+  releaseName: immich
+  install:
+    strategy:
+      name: RetryOnFailure
+      retryInterval: 5m
+    crds: CreateReplace
+    remediation:
+      retries: 3
+  upgrade:
+    strategy:
+      name: RetryOnFailure
+      retryInterval: 5m
+    crds: CreateReplace
+  driftDetection:
+    mode: enabled
   values:
     controllers:
       main:
@@ -48,11 +65,11 @@ spec:
                     key: password
     defaultPodOptions:
       nodeSelector:
-        node-type: "minipc"
+        node-type: minipc
     immich:
       persistence:
         library:
-          existingClaim: "immich-media"
+          existingClaim: immich-media
     valkey:
       enabled: true
       persistence:
@@ -67,7 +84,7 @@ spec:
       service:
         main:
           annotations:
-            tailscale.com/expose: "true"
+            tailscale.com/expose: 'true'
     machine-learning:
       enabled: true
       persistence:

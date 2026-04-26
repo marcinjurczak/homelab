@@ -36,6 +36,16 @@ metadata:
 apiVersion: v1
 kind: Namespace
 metadata:
+  name: arc-systems
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: arc-runners
+---
+apiVersion: v1
+kind: Namespace
+metadata:
   name: authentik
 ---
 apiVersion: v1

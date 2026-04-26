@@ -47,7 +47,7 @@ sops -e --in-place new-secret.yaml
 3. If you have secrets, create a `my-app-secret.yaml` and encrypt it using SOPS.
 4. Create a `kustomization.yaml` inside your directory, listing all your files:
    ```yaml
-   apiVersion: kustomize.config.k8s.io/v11
+   apiVersion: kustomize.config.k8s.io/v1beta1
    kind: Kustomization
    resources:
      - helmrelease.yaml

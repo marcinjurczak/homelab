@@ -3622,7 +3622,7 @@ spec:
                         default: '*'
                         description: |-
                           Version semver expression, ignored for charts from v1.GitRepository and
-                          v12.Bucket sources. Defaults to latest when omitted.
+                          v1beta2.Bucket sources. Defaults to latest when omitted.
                         type: string
                     required:
                     - chart
@@ -5022,8 +5022,8 @@ spec:
       name: Status
       type: string
     deprecated: true
-    deprecationWarning: v12 Alert is deprecated, upgrade to v13
-    name: v12
+    deprecationWarning: v1beta2 Alert is deprecated, upgrade to v1beta3
+    name: v1beta2
     schema:
       openAPIV3Schema:
         description: Alert is the Schema for the alerts API
@@ -5242,7 +5242,7 @@ spec:
     - jsonPath: .metadata.creationTimestamp
       name: Age
       type: date
-    name: v13
+    name: v1beta3
     schema:
       openAPIV3Schema:
         description: Alert is the Schema for the alerts API
@@ -5416,8 +5416,8 @@ spec:
       name: Status
       type: string
     deprecated: true
-    deprecationWarning: v12 Provider is deprecated, upgrade to v13
-    name: v12
+    deprecationWarning: v1beta2 Provider is deprecated, upgrade to v1beta3
+    name: v1beta2
     schema:
       openAPIV3Schema:
         description: Provider is the Schema for the providers API.
@@ -5618,7 +5618,7 @@ spec:
     - jsonPath: .metadata.creationTimestamp
       name: Age
       type: date
-    name: v13
+    name: v1beta3
     schema:
       openAPIV3Schema:
         description: Provider is the Schema for the providers API
@@ -5685,7 +5685,7 @@ spec:
               interval:
                 description: |-
                   Interval at which to reconcile the Provider with its Secret references.
-                  Deprecated and not used in v13.
+                  Deprecated and not used in v1beta3.
                 pattern: ^([0-9]+(\.[0-9]+)?(ms|s|m|h))+$
                 type: string
               proxy:
@@ -6067,8 +6067,8 @@ spec:
       name: Status
       type: string
     deprecated: true
-    deprecationWarning: v12 Receiver is deprecated, upgrade to v1
-    name: v12
+    deprecationWarning: v1beta2 Receiver is deprecated, upgrade to v1
+    name: v1beta2
     schema:
       openAPIV3Schema:
         description: Receiver is the Schema for the receivers API.

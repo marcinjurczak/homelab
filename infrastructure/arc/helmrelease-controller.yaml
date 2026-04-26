@@ -1,0 +1,12 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: arc-controller
+  namespace: arc-systems
+spec:
+  interval: 30m
+  chartRef:
+    kind: OCIRepository
+    name: arc-controller-chart
+    namespace: flux-system
+  values: {}

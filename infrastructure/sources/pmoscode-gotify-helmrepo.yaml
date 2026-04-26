@@ -1,8 +1,0 @@
-apiVersion: source.toolkit.fluxcd.io/v1
-kind: HelmRepository
-metadata:
-  name: pmoscode-gotify
-  namespace: flux-system
-spec:
-  interval: 1h
-  url: https://pmoscode-helm.github.io/gotify/

@@ -1,8 +1,8 @@
 apiVersion: source.toolkit.fluxcd.io/v1
 kind: HelmRepository
 metadata:
-  name: mealie
+  name: grafana-community
   namespace: flux-system
 spec:
   interval: 1h
-  url: https://jvalskis.github.io/mealie-helm/
+  url: https://grafana-community.github.io/helm-charts

@@ -19,3 +19,8 @@ spec:
         create: false
         key: config.alloy
         name: alloy-config
+      serviceAccount:
+        create: true
+    controller:
+      type: daemonset
+      replicas: null

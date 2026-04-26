@@ -3,6 +3,5 @@ kind: Kustomization
 resources:
   - helmrelease.yaml
   - ingressroute.yaml
-  - dashboard.yaml
   - grafana-dashboard.yaml
   - alertmanager-secret.yaml

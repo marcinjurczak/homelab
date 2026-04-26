@@ -4,7 +4,7 @@ metadata:
   name: immich
   namespace: immich
 spec:
-  interval: 30m
+  interval: 10m
   chart:
     spec:
       chart: immich

@@ -4,7 +4,7 @@ metadata:
   name: arc-runner-set
   namespace: arc-runners
 spec:
-  interval: 30m
+  interval: 10m
   dependsOn:
     - name: arc-controller
       namespace: arc-systems

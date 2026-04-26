@@ -4,6 +4,7 @@ resources:
   - cert-manager-helmrepo.yaml
   - cloudnative-pg-helmrepo.yaml
   - emberstack-helmrepo.yaml
+  - gatus-helmrepo.yaml
   - goauthentik-helmrepo.yaml
   - grafana-helmrepo.yaml
   - immich-app-helmrepo.yaml

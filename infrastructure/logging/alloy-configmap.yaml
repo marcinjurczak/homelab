@@ -12,7 +12,7 @@ data:
 
     loki.write "default" {
       endpoint {
-        url = "http://loki-gateway.logging.svc.cluster.local/loki/api/v1/push"
+        url = "http://loki.logging.svc.cluster.local:3100/loki/api/v1/push"
         headers = {
           "X-Scope-OrgID" = "1",
         }
@@ -72,7 +72,7 @@ data:
         action = "replace"
         target_label = "job"
         separator = "/"
-        replacement = "$1"
+        replacement = "$1/$2"
       }
 
       rule {

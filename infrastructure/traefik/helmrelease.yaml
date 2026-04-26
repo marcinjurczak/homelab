@@ -5,21 +5,38 @@ metadata:
   namespace: traefik
 spec:
   interval: 10m
+  timeout: 5m
   chart:
     spec:
       chart: traefik
-      version: '38.0.2'
+      version: 38.0.2
       sourceRef:
         kind: HelmRepository
         name: traefik
         namespace: flux-system
+      interval: 10m
+  releaseName: traefik
+  install:
+    strategy:
+      name: RetryOnFailure
+      retryInterval: 5m
+    crds: CreateReplace
+    remediation:
+      retries: 3
+  upgrade:
+    strategy:
+      name: RetryOnFailure
+      retryInterval: 5m
+    crds: CreateReplace
+  driftDetection:
+    mode: enabled
   values:
     globalArguments:
-      - "--global.sendanonymoususage=false"
-      - "--global.checknewversion=false"
+    - --global.sendanonymoususage=false
+    - --global.checknewversion=false
     additionalArguments:
-      - "--serversTransport.insecureSkipVerify=true"
-      - "--log.level=info"
+    - --serversTransport.insecureSkipVerify=true
+    - --log.level=info
     deployment:
       enabled: true
       replicas: 3
@@ -64,7 +81,7 @@ spec:
       enabled: true
       type: LoadBalancer
       annotations:
-        tailscale.com/expose: "true"
+        tailscale.com/expose: 'true'
       labels: {}
       spec:
         loadBalancerIP: 192.168.1.100

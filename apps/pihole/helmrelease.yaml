@@ -5,50 +5,67 @@ metadata:
   namespace: pihole
 spec:
   interval: 10m
+  timeout: 5m
   chart:
     spec:
       chart: pihole
-      version: '2.35.0'
+      version: 2.35.0
       sourceRef:
         kind: HelmRepository
         name: mojo2600
         namespace: flux-system
+      interval: 10m
+  releaseName: pihole
+  install:
+    strategy:
+      name: RetryOnFailure
+      retryInterval: 5m
+    crds: CreateReplace
+    remediation:
+      retries: 3
+  upgrade:
+    strategy:
+      name: RetryOnFailure
+      retryInterval: 5m
+    crds: CreateReplace
+  driftDetection:
+    mode: enabled
   values:
     dnsmasq:
       customDnsEntries:
-        - address=/homelab.example.com/192.168.1.100
-        - address=/pihole.homelab.example.com/192.168.1.101
-        - address=/pi.hole/192.168.1.101
+      - address=/homelab.example.com/192.168.1.100
+      - address=/pihole.homelab.example.com/192.168.1.101
+      - address=/pi.hole/192.168.1.101
     adlists:
-      - https://raw.githubusercontent.com/hagezi/dns-blocklists/main/hosts/multi.txt
-      - https://raw.githubusercontent.com/PolishFiltersTeam/KADhosts/master/KADhosts.txt
-      - https://raw.githubusercontent.com/FadeMind/hosts.extras/master/add.Spam/hosts
-      - https://v.firebog.net/hosts/static/w3kbl.txt
-      - https://adaway.org/hosts.txt
-      - https://v.firebog.net/hosts/AdguardDNS.txt
-      - https://v.firebog.net/hosts/Admiral.txt
-      - https://raw.githubusercontent.com/anudeepND/blacklist/master/adservers.txt
-      - https://v.firebog.net/hosts/Easylist.txt
-      - https://pgl.yoyo.org/adservers/serverlist.php?hostformat=hosts&showintro=0&mimetype=plaintext
-      - https://raw.githubusercontent.com/FadeMind/hosts.extras/master/UncheckyAds/hosts
-      - https://raw.githubusercontent.com/bigdargon/hostsVN/master/hosts
+    - https://raw.githubusercontent.com/hagezi/dns-blocklists/main/hosts/multi.txt
+    - https://raw.githubusercontent.com/PolishFiltersTeam/KADhosts/master/KADhosts.txt
+    - https://raw.githubusercontent.com/FadeMind/hosts.extras/master/add.Spam/hosts
+    - https://v.firebog.net/hosts/static/w3kbl.txt
+    - https://adaway.org/hosts.txt
+    - https://v.firebog.net/hosts/AdguardDNS.txt
+    - https://v.firebog.net/hosts/Admiral.txt
+    - https://raw.githubusercontent.com/anudeepND/blacklist/master/adservers.txt
+    - https://v.firebog.net/hosts/Easylist.txt
+    - https://pgl.yoyo.org/adservers/serverlist.php?hostformat=hosts&showintro=0&mimetype=plaintext
+    - https://raw.githubusercontent.com/FadeMind/hosts.extras/master/UncheckyAds/hosts
+    - https://raw.githubusercontent.com/bigdargon/hostsVN/master/hosts
     replicaCount: 1
     ingress:
       enabled: true
       hosts:
-        - pihole.homelab.example.com
+      - pihole.homelab.example.com
       annotations:
         kubernetes.io/ingress.class: traefik
         traefik.ingress.kubernetes.io/router.entrypoints: websecure
       tls:
-        - secretName: homelab-tls
-          hosts:
-            - pihole.homelab.example.com
-            - pi.hole
+      - secretName: homelab-tls
+        hosts:
+        - pihole.homelab.example.com
+        - pi.hole
     admin:
       enabled: true
-      existingSecret: "pihole-secret"
-      passwordKey: "password"
+      existingSecret: pihole-secret
+      passwordKey: password
     serviceWeb:
       loadBalancerIP: 192.168.1.101
       annotations:
@@ -66,7 +83,7 @@ spec:
       type: LoadBalancer
     capabilities:
       add:
-        - NET_ADMIN
+      - NET_ADMIN
     hostNetwork: true
     resources:
       limits:
@@ -77,10 +94,10 @@ spec:
         memory: 128Mi
     persistentVolumeClaim:
       enabled: true
-      storageClass: "longhorn"
-      size: "1Gi"
+      storageClass: longhorn
+      size: 1Gi
     nodeSelector:
-      node-type: "minipc"
+      node-type: minipc
     extraEnvVars:
       TZ: Europe/Warsaw
       DNSMASQ_USER: root

@@ -4,16 +4,32 @@ metadata:
   name: kube-prometheus-stack
   namespace: monitoring
 spec:
-  releaseName: prometheus
   interval: 10m
+  timeout: 5m
   chart:
     spec:
       chart: kube-prometheus-stack
-      version: '80.14.4'
+      version: 80.14.4
       sourceRef:
         kind: HelmRepository
         name: prometheus-community
         namespace: flux-system
+      interval: 10m
+  releaseName: prometheus
+  install:
+    strategy:
+      name: RetryOnFailure
+      retryInterval: 5m
+    crds: CreateReplace
+    remediation:
+      retries: 3
+  upgrade:
+    strategy:
+      name: RetryOnFailure
+      retryInterval: 5m
+    crds: CreateReplace
+  driftDetection:
+    mode: enabled
   values:
     fullnameOverride: prometheus
     defaultRules:
@@ -59,26 +75,26 @@ spec:
         enabled: false
       alertmanagerSpec:
         secrets:
-          - alertmanager-discord-webhook-secret
+        - alertmanager-discord-webhook-secret
         config:
           global:
             resolve_timeout: 5m
           route:
             group_by:
-              - alertname
+            - alertname
             group_wait: 30s
             group_interval: 5m
             repeat_interval: 1h
             receiver: default-receiver
             routes:
-              - receiver: discord-receiver
-                continue: true
+            - receiver: discord-receiver
+              continue: true
           receivers:
-            - name: default-receiver
-            - name: discord-receiver
-              webhook_configs:
-                - send_resolved: true
-                  api_url_file: /etc/alertmanager/secrets/alertmanager-discord-webhook-secret/webhook-url
+          - name: default-receiver
+          - name: discord-receiver
+            webhook_configs:
+            - send_resolved: true
+              api_url_file: /etc/alertmanager/secrets/alertmanager-discord-webhook-secret/webhook-url
           inhibit_rules: []
     grafana:
       enabled: true
@@ -93,7 +109,7 @@ spec:
         passwordKey: admin-password
       service:
         annotations:
-          tailscale.com/expose: "true"
+          tailscale.com/expose: 'true'
       serviceMonitor:
         enabled: true
     kubeApiServer:
@@ -102,14 +118,14 @@ spec:
       enabled: true
       serviceMonitor:
         metricRelabelings:
-          - action: replace
-            sourceLabels:
-              - node
-            targetLabel: instance
+        - action: replace
+          sourceLabels:
+          - node
+          targetLabel: instance
     kubeControllerManager:
       enabled: true
       endpoints:
-        - 192.168.1.10
+      - 192.168.1.10
     coreDns:
       enabled: true
     kubeDns:
@@ -119,11 +135,11 @@ spec:
     kubeScheduler:
       enabled: true
       endpoints:
-        - 192.168.1.10
+      - 192.168.1.10
     kubeProxy:
       enabled: true
       endpoints:
-        - 192.168.1.10
+      - 192.168.1.10
     kubeStateMetrics:
       enabled: true
     kube-state-metrics:
@@ -134,41 +150,41 @@ spec:
         monitor:
           enabled: true
           relabelings:
-            - action: replace
-              regex: (.*)
-              replacement: $1
-              sourceLabels:
-                - __meta_kubernetes_pod_node_name
-              targetLabel: kubernetes_node
-    nodeExporter:
-      enabled: true
-      serviceMonitor:
-        relabelings:
           - action: replace
             regex: (.*)
             replacement: $1
             sourceLabels:
-              - __meta_kubernetes_pod_node_name
+            - __meta_kubernetes_pod_node_name
             targetLabel: kubernetes_node
+    nodeExporter:
+      enabled: true
+      serviceMonitor:
+        relabelings:
+        - action: replace
+          regex: (.*)
+          replacement: $1
+          sourceLabels:
+          - __meta_kubernetes_pod_node_name
+          targetLabel: kubernetes_node
     prometheus-node-exporter:
       fullnameOverride: node-exporter
       podLabels:
         jobLabel: node-exporter
       extraArgs:
-        - --collector.filesystem.mount-points-exclude=^/(dev|proc|sys|var/lib/docker/.+|var/lib/kubelet/.+)($|/)
-        - --collector.filesystem.fs-types-exclude=^(autofs|binfmt_misc|bpf|cgroup2?|configfs|debugfs|devpts|devtmpfs|fusectl|hugetlbfs|iso9660|mqueue|nsfs|overlay|proc|procfs|pstore|rpc_pipefs|securityfs|squashfs|sysfs|tracefs)$
+      - --collector.filesystem.mount-points-exclude=^/(dev|proc|sys|var/lib/docker/.+|var/lib/kubelet/.+)($|/)
+      - --collector.filesystem.fs-types-exclude=^(autofs|binfmt_misc|bpf|cgroup2?|configfs|debugfs|devpts|devtmpfs|fusectl|hugetlbfs|iso9660|mqueue|nsfs|overlay|proc|procfs|pstore|rpc_pipefs|securityfs|squashfs|sysfs|tracefs)$
       service:
         portName: http-metrics
       prometheus:
         monitor:
           enabled: true
           relabelings:
-            - action: replace
-              regex: (.*)
-              replacement: $1
-              sourceLabels:
-                - __meta_kubernetes_pod_node_name
-              targetLabel: kubernetes_node
+          - action: replace
+            regex: (.*)
+            replacement: $1
+            sourceLabels:
+            - __meta_kubernetes_pod_node_name
+            targetLabel: kubernetes_node
       resources:
         requests:
           memory: 512Mi

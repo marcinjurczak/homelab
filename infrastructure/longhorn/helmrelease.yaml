@@ -5,32 +5,49 @@ metadata:
   namespace: longhorn-system
 spec:
   interval: 10m
+  timeout: 5m
   chart:
     spec:
       chart: longhorn
-      version: '1.11.1'
+      version: 1.11.1
       sourceRef:
         kind: HelmRepository
         name: longhorn
         namespace: flux-system
+      interval: 10m
+  releaseName: longhorn
+  install:
+    strategy:
+      name: RetryOnFailure
+      retryInterval: 5m
+    crds: CreateReplace
+    remediation:
+      retries: 3
+  upgrade:
+    strategy:
+      name: RetryOnFailure
+      retryInterval: 5m
+    crds: CreateReplace
+  driftDetection:
+    mode: enabled
   values:
     longhornManager:
       tolerations:
-        - key: "node-role.kubernetes.io/master"
-          operator: "Equal"
-          value: "true"
-          effect: "NoSchedule"
+      - key: node-role.kubernetes.io/master
+        operator: Equal
+        value: 'true'
+        effect: NoSchedule
     longhornDriver:
       tolerations: []
     defaultSettings:
-      taintToleration: "node-role.kubernetes.io/master=true:NoSchedule"
+      taintToleration: node-role.kubernetes.io/master=true:NoSchedule
       replicaDataLocality: best-effort
     metrics:
       serviceMonitor:
         enabled: false
         additionalLabels: {}
         annotations: {}
-        interval: ""
-        scrapeTimeout: ""
+        interval: ''
+        scrapeTimeout: ''
         relabelings: []
         metricRelabelings: []

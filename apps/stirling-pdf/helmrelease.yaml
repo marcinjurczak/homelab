@@ -5,21 +5,38 @@ metadata:
   namespace: stirling-pdf
 spec:
   interval: 10m
+  timeout: 5m
   chart:
     spec:
       chart: stirling-pdf-chart
-      version: '3.1.0'
+      version: 3.1.0
       sourceRef:
         kind: HelmRepository
         name: stirlingtools
         namespace: flux-system
+      interval: 10m
+  releaseName: stirling-pdf
+  install:
+    strategy:
+      name: RetryOnFailure
+      retryInterval: 5m
+    crds: CreateReplace
+    remediation:
+      retries: 3
+  upgrade:
+    strategy:
+      name: RetryOnFailure
+      retryInterval: 5m
+    crds: CreateReplace
+  driftDetection:
+    mode: enabled
   values:
     image:
       tag: 2.1.1
     service:
       servicename: stirling-pdf
     nodeSelector:
-      node-type: "minipc"
+      node-type: minipc
     probes:
       liveness:
         enabled: false

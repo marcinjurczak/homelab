@@ -5,11 +5,28 @@ metadata:
   namespace: reflector
 spec:
   interval: 10m
+  timeout: 5m
   chart:
     spec:
       chart: reflector
-      version: "9.1.45"
+      version: 9.1.45
       sourceRef:
         kind: HelmRepository
         name: emberstack
         namespace: flux-system
+      interval: 10m
+  releaseName: reflector
+  install:
+    strategy:
+      name: RetryOnFailure
+      retryInterval: 5m
+    crds: CreateReplace
+    remediation:
+      retries: 3
+  upgrade:
+    strategy:
+      name: RetryOnFailure
+      retryInterval: 5m
+    crds: CreateReplace
+  driftDetection:
+    mode: enabled

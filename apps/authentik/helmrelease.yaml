@@ -5,22 +5,39 @@ metadata:
   namespace: authentik
 spec:
   interval: 10m
+  timeout: 5m
   chart:
     spec:
       chart: authentik
-      version: '2025.12.4'
+      version: 2025.12.4
       sourceRef:
         kind: HelmRepository
         name: goauthentik
         namespace: flux-system
+      interval: 10m
+  releaseName: authentik
+  install:
+    strategy:
+      name: RetryOnFailure
+      retryInterval: 5m
+    crds: CreateReplace
+    remediation:
+      retries: 3
+  upgrade:
+    strategy:
+      name: RetryOnFailure
+      retryInterval: 5m
+    crds: CreateReplace
+  driftDetection:
+    mode: enabled
   values:
     global:
       env:
-        - name: AUTHENTIK_POSTGRESQL__PASSWORD
-          valueFrom:
-            secretKeyRef:
-              name: authentik-postgres-app
-              key: password
+      - name: AUTHENTIK_POSTGRESQL__PASSWORD
+        valueFrom:
+          secretKeyRef:
+            name: authentik-postgres-app
+            key: password
     authentik:
       existingSecret:
         secretName: authentik-secret

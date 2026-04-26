@@ -1,4 +1,4 @@
-apiVersion: source.toolkit.fluxcd.io/v12
+apiVersion: source.toolkit.fluxcd.io/v1
 kind: OCIRepository
 metadata:
   name: arc-controller-chart
@@ -9,7 +9,7 @@ spec:
   ref:
     tag: "0.10.1"
 ---
-apiVersion: source.toolkit.fluxcd.io/v12
+apiVersion: source.toolkit.fluxcd.io/v1
 kind: OCIRepository
 metadata:
   name: arc-runner-set-chart

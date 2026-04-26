@@ -13,7 +13,7 @@ spec:
     name: arc-runner-set-chart
     namespace: flux-system
   values:
-    githubConfigUrl: "https://github.com/marcinjurczak"
+    githubConfigUrl: "https://github.com/marcinjurczak/homelab"
     githubConfigSecret: arc-auth-secret
     minRunners: 0
     maxRunners: 3

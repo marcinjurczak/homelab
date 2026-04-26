@@ -4,6 +4,7 @@ metadata:
   name: kube-prometheus-stack
   namespace: monitoring
 spec:
+  releaseName: prometheus
   interval: 30m
   chart:
     spec:

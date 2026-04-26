@@ -5,14 +5,31 @@ metadata:
   namespace: default
 spec:
   interval: 10m
+  timeout: 5m
   chart:
     spec:
       chart: nfs-subdir-external-provisioner
-      version: "4.0.18"
+      version: 4.0.18
       sourceRef:
         kind: HelmRepository
         name: kubernetes-sigs
         namespace: flux-system
+      interval: 10m
+  releaseName: nfs-subdir-external-provisioner
+  install:
+    strategy:
+      name: RetryOnFailure
+      retryInterval: 5m
+    crds: CreateReplace
+    remediation:
+      retries: 3
+  upgrade:
+    strategy:
+      name: RetryOnFailure
+      retryInterval: 5m
+    crds: CreateReplace
+  driftDetection:
+    mode: enabled
   values:
     storageClass:
       create: true

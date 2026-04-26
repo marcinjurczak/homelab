@@ -5,28 +5,40 @@ metadata:
   namespace: gotify
 spec:
   interval: 10m
+  timeout: 5m
   chart:
     spec:
       chart: gotify
-      version: "0.8.1"
+      version: 0.8.1
       sourceRef:
         kind: HelmRepository
         name: pmoscode-gotify
         namespace: flux-system
+      interval: 10m
+  releaseName: gotify
+  install:
+    strategy:
+      name: RetryOnFailure
+      retryInterval: 5m
+    crds: CreateReplace
+    remediation:
+      retries: 3
+  upgrade:
+    strategy:
+      name: RetryOnFailure
+      retryInterval: 5m
+    crds: CreateReplace
+  driftDetection:
+    mode: enabled
   values:
     image:
-      tag: "2.7.3"
+      tag: 2.7.3
   postRenderers:
-    - kustomize:
-        patches:
-          - target:
-              version: v1
-              kind: Service
-              name: gotify-headless
-            patch: |
-              apiVersion: v1
-              kind: Service
-              metadata:
-                name: gotify-headless
-                annotations:
-                  tailscale.com/expose: "true"
+  - kustomize:
+      patches:
+      - target:
+          version: v1
+          kind: Service
+          name: gotify-headless
+        patch: "apiVersion: v1\nkind: Service\nmetadata:\n  name: gotify-headless\n\
+          \  annotations:\n    tailscale.com/expose: \"true\"\n"

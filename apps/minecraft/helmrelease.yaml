@@ -5,360 +5,179 @@ metadata:
   namespace: minecraft
 spec:
   interval: 10m
+  timeout: 5m
   chart:
     spec:
       chart: minecraft
-      version: '5.1.2'
+      version: 5.1.2
       sourceRef:
         kind: HelmRepository
         name: itzg
         namespace: flux-system
+      interval: 10m
+  releaseName: minecraft
+  install:
+    strategy:
+      name: RetryOnFailure
+      retryInterval: 5m
+    crds: CreateReplace
+    remediation:
+      retries: 3
+  upgrade:
+    strategy:
+      name: RetryOnFailure
+      retryInterval: 5m
+    crds: CreateReplace
+  driftDetection:
+    mode: enabled
   values:
     image:
       repository: itzg/minecraft-server
       tag: java21-jdk
-
-    # ### WARNING ###
-    # Minecraft is not horizontally scalable, adjusting this will most likely break your setup.
-    # ### WARNING ###
     replicaCount: 1
-
-    # If true the workload is defined as a StatefulSet instead of a Deployment.
-    # Make sure to also update the strategyType!
-    # All configuration options for the Deployment (e.g. annotations) are used for the StatefulSet.
-    # Regarding persistence: When an existing PVC is provided it will be shared between all Pods.
-    # Otherwise the PVC configuration is used as a template to create PVCs for each replica.
     workloadAsStatefulSet: true
-
-    # upgrade strategy type, depending on workload type:
-    # - for Deployment sets strategy: Recreate or RollingUpdate
-    # - for StatefulSet sets updateStrategy: OnDelete or RollingUpdate
     strategyType: RollingUpdate
-
     nodeSelector:
-      node-type: "minipc"
-
+      node-type: minipc
     minecraftServer:
-      # This must be overridden, since we can't accept this for the user.
-      eula: "TRUE"
-      # One of: LATEST, SNAPSHOT, or a specific version (ie: "1.7.9").
-      version: "1.21.11"
-      ## The type of Minecraft server to run, check for related settings below
-      ## Common types: "VANILLA", "FABRIC", "FORGE", "SPIGOT", "BUKKIT", "PAPER",
-      ## "FTBA", "SPONGEVANILLA", "AUTO_CURSEFORGE"
-      ## ref: https://docker-minecraft-server.readthedocs.io/en/latest/types-and-platforms
-      type: "FABRIC"
-      ## If type is set to FABRIC, this sets the version of fabric server launcher
-      ## to use. Defaults to latest available for minecraftServer.version.
-      ##
-      ## For a custom launcher, see: https://docker-minecraft-server.readthedocs.io/en/latest/types-and-platforms/server-types/fabric/
-      fabricLauncherVersion:
-      ## If type is set to FABRIC, this sets the version of fabric-loader to use.
-      ## Defaults to latest available for minecraftServer.version.
-      fabricLoaderVersion:
-      # One of: peaceful, easy, normal, and hard
+      eula: 'TRUE'
+      version: 1.21.11
+      type: FABRIC
+      fabricLauncherVersion: null
+      fabricLoaderVersion: null
       difficulty: normal
-      # A comma-separated list of player names to whitelist.
-      whitelist:
-      # A comma-separated list of player names who should be admins.
+      whitelist: null
       ops: extern_Marcin
-      # A server icon URL for server listings. Auto-scaled and transcoded.
       icon: https://www.freeiconspng.com/uploads/minecraft-server-icon-4.png
-      # Max connected players.
       maxPlayers: default
-      # This sets the maximum possible size in blocks, expressed as a radius, that the world border can obtain.
       maxWorldSize: default
-      # Allows players to travel to the Nether.
       allowNether: default
-      # Allows server to announce when a player gets an achievement.
       announcePlayerAchievements: default
-      # Enables command blocks.
       enableCommandBlock: default
-      # If true, players will always join in the default gameMode even if they were previously set to something else.
       forcegameMode: default
-      # Defines whether structures (such as villages) will be generated.
       generateStructures: default
-      # If set to true, players will be set to spectator mode if they die.
       hardcore: default
-      # The maximum height in which building is allowed.
       maxBuildHeight: default
-      # The maximum number of milliseconds a single tick may take before the server watchdog stops the server with the message. -1 disables this entirely.
       maxTickTime: default
-      # Determines if animals will be able to spawn.
       spawnAnimals: default
-      # Determines if monsters will be spawned.
       spawnMonsters: default
-      # Determines if villagers will be spawned.
       spawnNPCs: default
-      # Sets the area that non-ops can not edit (0 to disable)
       spawnProtection: default
-      # Max view distance (in chunks).
       viewDistance: default
-      # Define this if you want a specific map generation seed.
-      levelSeed:
-      # One of: creative, survival, adventure, spectator
+      levelSeed: null
       gameMode: survival
-      # Message of the Day
-      motd: "Welcome to Minecraft on Kubernetes!"
-      # If true, enable player-vs-player damage.
+      motd: Welcome to Minecraft on Kubernetes!
       pvp: default
-      # One of: DEFAULT, FLAT, LARGEBIOMES, AMPLIFIED, CUSTOMIZED
       levelType: DEFAULT
-      # When levelType == FLAT or CUSTOMIZED, this can be used to further customize map generation.
-      # ref: https://hub.docker.com/r/itzg/minecraft-server/
-      generatorSettings:
+      generatorSettings: null
       worldSaveName: world
-      # "If set, this URL will be downloaded at startup and used as a starting point
-      downloadWorldUrl:
-      # force re-download of server file
+      downloadWorldUrl: null
       forceReDownload: false
-      # If set, the modpack at this URL will be downloaded at startup
-      downloadModpackUrl:
-      # If true, old versions of downloaded mods will be replaced with new ones from downloadModpackUrl
+      downloadModpackUrl: null
       removeOldMods: false
-      # A list of VanillaTweaks Share Codes to download. (https://vanillatweaks.net/share#wUq1iz => "wUq1iz")
       vanillaTweaksShareCodes: []
-      # Optional URI to a resource pack. The player may choose to use it.
-      resourcePackUrl:
-      # Optional SHA-1 digest of the resource pack, in lowercase hexadecimal.
-      # It is recommended to specify this, because it is used to verify the integrity of the resource pack.
-      resourcePackSha:
-      # When true, players will be prompted for a response and will be disconnected if they decline the required pack
+      resourcePackUrl: null
+      resourcePackSha: null
       resourcePackEnforce: false
-      # Check accounts against Minecraft account service.
       onlineMode: default
-      # Require public key to be signed by Mojang to join
       enforceSecureProfile: default
-      # If you adjust this, you may need to adjust resources.requests above to match.
       memory: 1024M
-      # General JVM options to be passed to the Minecraft server invocation
-      jvmOpts: ""
-      # Options like -X that need to proceed general JVM options
-      jvmXXOpts: ""
+      jvmOpts: ''
+      jvmXXOpts: ''
       overrideServerProperties: default
-      # DEPRECATED: use top-level rconServiceAnnotations instead
       serviceAnnotations: {}
       serviceType: ClusterIP
-      ## Set the port used if the serviceType is NodePort
-      nodePort:
-      # Set the external port of the service, usefull when using the LoadBalancer service type
+      nodePort: null
       servicePort: 25565
-      clusterIP:
-      loadBalancerClass:
-      loadBalancerIP:
-      # loadBalancerSourceRanges: []
-      ## Set the externalTrafficPolicy in the Service to either Cluster or Local
-      # externalTrafficPolicy: Cluster
-      externalIPs:
-
-      # List with URLs and paths to jar files, additionally may be a directory with jars
-      # This works for both mods and plugins depending on server type
+      clusterIP: null
+      loadBalancerClass: null
+      loadBalancerIP: null
+      externalIPs: null
       modUrls:
-        - "https://cdn.modrinth.com/data/P7dR8mSH/versions/DdVHbeR1/fabric-api-0.141.1%2B1.21.11.jar"
-        - "https://cdn.modrinth.com/data/1eAoo2KR/versions/pHWDw3Vc/yet_another_config_lib_v3-3.8.2%2B1.21.11-fabric.jar"
-        - "https://cdn.modrinth.com/data/Ha28R6CL/versions/N6D3uiZF/fabric-language-kotlin-1.13.8%2Bkotlin.2.3.0.jar"
-        - "https://cdn.modrinth.com/data/EsAfCjCV/versions/pvcLnrm0/appleskin-fabric-mc1.21.11-3.0.7.jar"
-        - "https://cdn.modrinth.com/data/gvQqBUqZ/versions/gl30uZvp/lithium-fabric-0.21.2%2Bmc1.21.11.jar"
-        - "https://cdn.modrinth.com/data/AANobbMI/versions/59wygFUQ/sodium-fabric-0.8.2%2Bmc1.21.11.jar"
-        - "https://cdn.modrinth.com/data/uXXizFIs/versions/eRLwt73x/ferritecore-8.0.3-fabric.jar"
-        - "https://cdn.modrinth.com/data/Wnxd13zP/versions/OgBE8Rz4/Clumps-fabric-1.21.11-29.0.0.1.jar"
+      - https://cdn.modrinth.com/data/P7dR8mSH/versions/DdVHbeR1/fabric-api-0.141.1%2B1.21.11.jar
+      - https://cdn.modrinth.com/data/1eAoo2KR/versions/pHWDw3Vc/yet_another_config_lib_v3-3.8.2%2B1.21.11-fabric.jar
+      - https://cdn.modrinth.com/data/Ha28R6CL/versions/N6D3uiZF/fabric-language-kotlin-1.13.8%2Bkotlin.2.3.0.jar
+      - https://cdn.modrinth.com/data/EsAfCjCV/versions/pvcLnrm0/appleskin-fabric-mc1.21.11-3.0.7.jar
+      - https://cdn.modrinth.com/data/gvQqBUqZ/versions/gl30uZvp/lithium-fabric-0.21.2%2Bmc1.21.11.jar
+      - https://cdn.modrinth.com/data/AANobbMI/versions/59wygFUQ/sodium-fabric-0.8.2%2Bmc1.21.11.jar
+      - https://cdn.modrinth.com/data/uXXizFIs/versions/eRLwt73x/ferritecore-8.0.3-fabric.jar
+      - https://cdn.modrinth.com/data/Wnxd13zP/versions/OgBE8Rz4/Clumps-fabric-1.21.11-29.0.0.1.jar
       pluginUrls: []
-
-      # A list of Spigot resources/plugins IDs to download.
       spigetResources: []
-
-      # Additional service specs to be defined
       extraServiceSpec: {}
-
-      # A list of Modrinth project slugs with optional version after colon
       modrinth:
         projects: []
-        # Specifies whether to download Modrinth dependencies. The allowed values are: none, required, optional
         downloadDependencies: none
-        # The version type is used to determine the newest version to use from each project. The allowed values are: release, beta, alpha
         allowedVersionType: default
-
       rcon:
-        # If you enable this, make SURE to change your password below.
         enabled: true
-        # By default, the container will generate a random password at startup
-        # to ensure internal RCON tooling, including a backup container,
-        # can be used, but the password is secure.
         withGeneratedPassword: false
         port: 25575
-        password: ""
+        password: ''
         existingSecret: minecraft-rcon-secret
         secretKey: rcon-password
         serviceType: ClusterIP
-        ## Set the external port if the rcon serviceType is NodePort
-        nodePort:
-        clusterIP:
-        loadBalancerClass:
-        loadBalancerIP:
-        # loadBalancerSourceRanges: []
-        ## Set the externalTrafficPolicy in the Service to either Cluster or Local
-        # externalTrafficPolicy: Cluster
-
-      ## set this to false to not have colorized logs
+        nodePort: null
+        clusterIP: null
+        loadBalancerClass: null
+        loadBalancerIP: null
       tty: true
-
     persistence:
       labels: {}
       annotations: {}
-      ## specify an alternative volume to be mounted to /data instead of datadir.
-      # altDataVolumeName: ""
-      ## minecraft data Persistent Volume Storage Class
-      ## If defined, storageClassName: <storageClass>
-      ## If set to "-", storageClassName: "", which disables dynamic provisioning
-      ## If undefined (the default) or set to null, no storageClassName spec is
-      ##   set, choosing the default provisioner.  (gp2 on AWS, standard on
-      ##   GKE, AWS & OpenStack)
-      ##
-      # storageClass: "-"
       dataDir:
-        # Set this to false if you don't care to persist state between restarts.
         enabled: true
         Size: 10Gi
         accessModes:
-          - ReadWriteOnce
-        # existingClaim: nil
-        ## specify a subpath in the volume where the data is. Useful when sharing volumes with other apps.
-        # subPath: /path/to/dataDir
-
+        - ReadWriteOnce
     podAnnotations: {}
     podLabels: {}
-
     deploymentAnnotations: {}
     deploymentLabels: {}
-
     serviceAnnotations:
-        tailscale.com/expose: "true"
+      tailscale.com/expose: 'true'
     serviceLabels: {}
-
     rconServiceAnnotations: {}
     rconServiceLabels: {}
-
-    # PLEASE NOTE! rcon must be enabled above!  It does NOT require a nodePort or loadBalancerIP
     mcbackup:
       enabled: true
-
       image:
         repository: itzg/mc-backup
         tag: latest
         pullPolicy: IfNotPresent
-
-      #  wait 2 minutes before starting
       initialDelay: 2m
-
-      # Sets `BACKUP_NAME`, defaults to `minecraftServer.worldSaveName`
-      # WARN: When using restic and sharing the `mcbackup.resticRepository` across multiple minecraft server deployments: either `mcbackup.backupName` or `mcbackup.resticHostname` must be unique!
-      backupName:
-
-      # ***set to 0 or smaller, script will run once and exit.  DO NOT SET TO 0 or smaller, this will cause K8s to kill your pod!***
-      # backupInterval="1.5d" -> backup every one and a half days (36 hours)
-      # backupInterval="2h 30m" -> backup every two and a half hours
+      backupName: null
       backupInterval: 24h
-
-      # option lets you pause backups if no players are online.
-      pauseIfNoPlayers: "false"
-
-      # is set to a positive number, it'll delete old .tgz backup files from DEST_DIR. By default deletes backups older than a week.
+      pauseIfNoPlayers: 'false'
       pruneBackupsDays: 7
-
-      # Set to a negative value to retry indefinitely
       rconRetries: 5
       rconRetryInterval: 10s
-
-      # is a comma-separated list of glob(3) patterns to exclude from backups. By default excludes all jar files (plugins, server files),
-      # logs folder and cache (used by i.e. PaperMC server).
-      excludes: "*.jar,cache,logs"
-
-      # backup methods, see https://github.com/itzg/docker-mc-backup e.g. tar, rclone, restic, rsync
+      excludes: '*.jar,cache,logs'
       backupMethod: tar
-      # tar and rclone methods
       destDir: /backups
-      # is a true/false flag that creates a symbolic link to the latest backup
-      linkLatest: "false"
-      # is the compression method used by tar. Valid value: gzip bzip2 zstd
-      compressMethod: "gzip"
-      # sets the parameters for zstd compression. The --long parameter affects RAM requirements for both compression and decompression
-      # (the default of 25 means 2^25 bytes = 32 MB).
-      zstdParameters: "-3 --long=25 --single-thread"
-      # the name of the remote you've configured in your rclone.conf
-      rcloneRemote:
-      rcloneDestDir:
+      linkLatest: 'false'
+      compressMethod: gzip
+      zstdParameters: -3 --long=25 --single-thread
+      rcloneRemote: null
+      rcloneDestDir: null
       rcloneCompressMethod: gzip
-
-      # see https://rclone.org/ for details
-      # this value is evaluated as a template
-      rcloneConfig:
-      # [remote]
-      # type = google cloud storage
-      # client_id =
-      # client_secret =
-      # token = {"AccessToken":"super","RefreshToken":"secret","Expiry":"date","Extra":null}
-      # project_number = 12345678
-      # object_acl = private
-      # bucket_acl = private
-
-      # if you prefer to create a secret from file (e.g. kubectl create secret generic my-rclone-config --from-file=~/.config/rclone/rclone.conf)
-      # rcloneConfigExistingSecret: my-rclone-config
-
-      resticRepository: ""
-      # variable to define a space separated list of additional restic tags. see https://hub.docker.com/r/itzg/mc-backup
-      resticAdditionalTags: "mc_backups"
-      # see https://restic.readthedocs.io/en/latest/060_forget.html
-      pruneResticRetention: "--keep-daily 7 --keep-weekly 5 --keep-monthly 12 --keep-yearly 75"
-      # Sets `RESTIC_HOSTNAME`
-      # Required because the container hostname changes on every recreate of the pod which prevents restic from pruning snapshots from previous pods/hostnames
-      # WARN: When using restic and sharing the `mcbackup.resticRepository` across multiple minecraft server deployments: either `mcbackup.backupName` or `mcbackup.resticHostname` must be unique!
-      resticHostname:
-
-      # At least one of RESTIC_PASSWORD* env variables need to be defined, see https://restic.readthedocs.io/en/latest/030_preparing_a_new_repo.html
-      resticEnvs:
-        {}
-        # RESTIC_PASSWORD: restic-password
-
-      ## Additional minecraft container environment variables
-      ## Values can be either variable values or `valueFrom` yaml
-      ##
-      extraEnv:
-        {}
-        # some_variable: some value
-        # another_variable:
-        #   valueFrom:
-        #     fieldRef:
-        #       fieldPath: status.hostIP
-
-      ## Additional environment variables to add to the mc-backup container from
-      ## ConfigMaps and Secrets
-      ##
+      rcloneConfig: null
+      resticRepository: ''
+      resticAdditionalTags: mc_backups
+      pruneResticRetention: --keep-daily 7 --keep-weekly 5 --keep-monthly 12 --keep-yearly
+        75
+      resticHostname: null
+      resticEnvs: {}
+      extraEnv: {}
       envFrom: []
-
       resources:
         requests:
           memory: 512Mi
           cpu: 500m
-
       persistence:
         annotations: {}
-        ## minecraft data Persistent Volume Storage Class
-        ## If defined, storageClassName: <storageClass>
-        ## If set to "-", storageClassName: "", which disables dynamic provisioning
-        ## If undefined (the default) or set to null, no storageClassName spec is
-        ##   set, choosing the default provisioner.  (gp2 on AWS, standard on
-        ##   GKE, AWS & OpenStack)
-        ##
-        # storageClass: "-"
         backupDir:
-          # Set this to false if you don't care to persist state between restarts.
           enabled: true
-          # existingClaim: nil
           Size: 1Gi
           accessModes:
-            - ReadWriteOnce
-    # dnsPolicy: ClusterFirst
-    # dnsConfig:
-    #   options:
-    #   - name: ndots
-    #     value: '1'
+          - ReadWriteOnce

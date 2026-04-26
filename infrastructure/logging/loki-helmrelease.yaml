@@ -5,14 +5,31 @@ metadata:
   namespace: logging
 spec:
   interval: 10m
+  timeout: 5m
   chart:
     spec:
       chart: loki
-      version: "6.55.0"
+      version: 6.55.0
       sourceRef:
         kind: HelmRepository
         name: grafana
         namespace: flux-system
+      interval: 10m
+  releaseName: loki
+  install:
+    strategy:
+      name: RetryOnFailure
+      retryInterval: 5m
+    remediation:
+      retries: 3
+    crds: CreateReplace
+  upgrade:
+    strategy:
+      name: RetryOnFailure
+      retryInterval: 5m
+    crds: CreateReplace
+  driftDetection:
+    mode: enabled
   values:
     deploymentMode: SingleBinary
     loki:
@@ -33,13 +50,13 @@ spec:
         enable_api: true
       schemaConfig:
         configs:
-          - from: "2024-04-01"
-            store: tsdb
-            object_store: s3
-            schema: v13
-            index:
-              prefix: loki_index_
-              period: 24h
+        - from: '2024-04-01'
+          store: tsdb
+          object_store: s3
+          schema: v13
+          index:
+            prefix: loki_index_
+            period: 24h
       server:
         log_level: warn
     singleBinary:

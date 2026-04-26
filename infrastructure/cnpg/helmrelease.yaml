@@ -5,11 +5,28 @@ metadata:
   namespace: cnpg-system
 spec:
   interval: 10m
+  timeout: 5m
   chart:
     spec:
       chart: cloudnative-pg
-      version: "0.28.0"
+      version: 0.28.0
       sourceRef:
         kind: HelmRepository
         name: cloudnative-pg
         namespace: flux-system
+      interval: 10m
+  releaseName: cnpg
+  install:
+    strategy:
+      name: RetryOnFailure
+      retryInterval: 5m
+    crds: CreateReplace
+    remediation:
+      retries: 3
+  upgrade:
+    strategy:
+      name: RetryOnFailure
+      retryInterval: 5m
+    crds: CreateReplace
+  driftDetection:
+    mode: enabled

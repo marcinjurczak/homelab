@@ -87,6 +87,10 @@ spec:
       forceDeployDashboards: false
       defaultDashboardsEnabled: true
       defaultDashboardsTimezone: Europe/Warsaw
+      admin:
+        existingSecret: grafana-secret
+        usernameKey: admin-user
+        passwordKey: admin-password
       service:
         annotations:
           tailscale.com/expose: "true"

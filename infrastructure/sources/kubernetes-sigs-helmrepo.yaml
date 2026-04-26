@@ -4,5 +4,5 @@ metadata:
   name: kubernetes-sigs
   namespace: flux-system
 spec:
-  interval: 24h
+  interval: 1h
   url: https://kubernetes-sigs.github.io/nfs-subdir-external-provisioner

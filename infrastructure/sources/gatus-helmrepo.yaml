@@ -4,5 +4,5 @@ metadata:
   name: gatus
   namespace: flux-system
 spec:
-  interval: 2h
+  interval: 1h
   url: https://twin.github.io/helm-charts

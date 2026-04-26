@@ -4,5 +4,5 @@ metadata:
   name: pmoscode-gotify
   namespace: flux-system
 spec:
-  interval: 24h
+  interval: 1h
   url: https://pmoscode-helm.github.io/gotify/

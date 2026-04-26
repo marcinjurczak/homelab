@@ -18,3 +18,4 @@ resources:
   - stirlingtools-helmrepo.yaml
   - tailscale-helmrepo.yaml
   - traefik-helmrepo.yaml
+  - arc-helmrepo.yaml

@@ -1,8 +1,10 @@
 name: Renovate
+
 on:
   schedule:
     - cron: '0 4 * * *'
   workflow_dispatch:
+  
 jobs:
   renovate:
     runs-on: arc-runner-set

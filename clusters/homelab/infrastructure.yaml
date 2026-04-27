@@ -4,8 +4,6 @@ metadata:
   name: infrastructure
   namespace: flux-system
 spec:
-  dependsOn:
-    - name: namespaces
   interval: 10m0s
   path: ./infrastructure
   prune: true

@@ -3,7 +3,7 @@ kind: Kustomization
 resources:
   - namespace.yaml
   - repository.yaml
-  - release.yaml
-  - ingressroute.yaml
   - grafana-secret.yaml
   - alertmanager-secret.yaml
+  - release.yaml
+  - ingressroute.yaml

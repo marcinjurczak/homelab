@@ -5,7 +5,7 @@ metadata:
   namespace: flux-system
 spec:
   dependsOn:
-    - name: infras-configs
+    - name: infra-configs
   interval: 10m0s
   path: ./apps
   prune: true

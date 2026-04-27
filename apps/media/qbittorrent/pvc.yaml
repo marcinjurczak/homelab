@@ -10,7 +10,6 @@ spec:
     requests:
       storage: 2Gi
   storageClassName: longhorn
-  # volumeName: 
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
@@ -24,4 +23,3 @@ spec:
     requests:
       storage: 2Gi
   storageClassName: longhorn
-  # volumeName: 

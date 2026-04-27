@@ -10,4 +10,3 @@ spec:
     requests:
       storage: 5Gi
   storageClassName: longhorn
-  # volumeName: pvc-a873a2e3-059f-4e6e-b402-3ba0779498fb

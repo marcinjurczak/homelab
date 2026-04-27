@@ -8,8 +8,8 @@ spec:
   path: ./controllers
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
+    kind: ExternalArtifact
+    name: infrastructure
   timeout: 10m0s
   wait: true
   decryption:
@@ -29,8 +29,8 @@ spec:
   path: ./configs
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
+    kind: ExternalArtifact
+    name: infrastructure
   timeout: 10m0s
   wait: true
   decryption:

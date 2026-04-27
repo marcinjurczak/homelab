@@ -3,12 +3,11 @@ kind: Kustomization
 resources:
   # - authentik
   - gatus
-  - gotify
+  - media
   - immich
   - mealie
+  - gotify
   - minecraft
-  - pihole
-  - stirling-pdf
   - nextcloud
-  - media
+  - stirling-pdf
   - arc-runners

@@ -5,6 +5,5 @@ resources:
   - repository.yaml
   - release.yaml
   - ingressroute.yaml
-  - grafana-dashboard.yaml
   - grafana-secret.yaml
   - alertmanager-secret.yaml

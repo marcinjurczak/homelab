@@ -13,9 +13,9 @@ spec:
       originRevision: "@monorepo"
       copy:
         - from: "@monorepo/infrastructure/**"
-          to: "@artifact/"
+          to: "@artifact/infrastructure/"
     - name: apps
       originRevision: "@monorepo"
       copy:
         - from: "@monorepo/apps/**"
-          to: "@artifact/"
+          to: "@artifact/apps/"

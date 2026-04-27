@@ -10,8 +10,8 @@ spec:
   path: ./apps
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
+    kind: ExternalArtifact
+    name: apps
   timeout: 10m0s
   wait: true
   decryption:

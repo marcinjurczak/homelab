@@ -7,7 +7,7 @@ spec:
   dependsOn:
     - name: infra-configs
   interval: 10m0s
-  path: ./apps
+  path: ./
   prune: true
   sourceRef:
     kind: ExternalArtifact

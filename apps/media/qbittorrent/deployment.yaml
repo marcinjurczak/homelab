@@ -84,6 +84,9 @@ spec:
             
             - name: DNS_UPSTREAM_RESOLVER_TYPE
               value: "plain"
+            
+            - name: DNS_UPSTREAM_RESOLVERS
+              value: "1.1.1.1,8.8.8.8"  # Use IPs instead of provider names
 
           volumeMounts:
             - name: gluetun-config

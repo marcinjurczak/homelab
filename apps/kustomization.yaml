@@ -4,10 +4,10 @@ resources:
   # - authentik
   - gatus
   - media
-  - immich
-  - mealie
+  # - immich
+  # - mealie
   - gotify
   # - minecraft
-  - nextcloud
-  - stirling-pdf
+  # - nextcloud
+  # - stirling-pdf
   - arc-runners

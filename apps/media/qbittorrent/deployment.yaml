@@ -85,6 +85,14 @@ spec:
             - name: FIREWALL_INPUT_PORTS
               value: "80,8080"
 
+            - name: WIREGUARD_MTU
+              value: "1320"
+
+            - name: DNS_UPSTREAM_RESOLVER_TYPE
+              value: "plain"                 # Disables the default DoT (DNS over TLS)
+            - name: DNS_UPSTREAM_PLAIN_ADDRESSES
+              value: "1.1.1.1:53"            # Use Cloudflare (standard port 53)
+
           volumeMounts:
             - name: gluetun-config
               mountPath: /gluetun

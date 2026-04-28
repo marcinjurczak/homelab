@@ -35,59 +35,59 @@ spec:
               mountPath: /config
             - name: media
               mountPath: /media
-        - name: gluetun
-          image: qmcgaw/gluetun
-          imagePullPolicy: Always
-          securityContext:
-            capabilities:
-              add:
-              - NET_ADMIN
-          env:
-            - name: TZ
-              value: "Europe/Warsaw"
+        # - name: gluetun
+        #   image: qmcgaw/gluetun
+        #   imagePullPolicy: Always
+        #   securityContext:
+        #     capabilities:
+        #       add:
+        #       - NET_ADMIN
+        #   env:
+        #     - name: TZ
+        #       value: "Europe/Warsaw"
 
-            - name: VPN_SERVICE_PROVIDER
-              value: "protonvpn"
+        #     - name: VPN_SERVICE_PROVIDER
+        #       value: "protonvpn"
 
-            # - name: OPENVPN_USER
-            #   valueFrom:
-            #     secretKeyRef:
-            #       name: protonvpn-secrets
-            #       key: PROTONVPN_USER
-            #
-            # - name: OPENVPN_PASSWORD
-            #   valueFrom:
-            #     secretKeyRef:
-            #       name: protonvpn-secrets
-            #       key: PROTONVPN_PASSWORD
+        #     # - name: OPENVPN_USER
+        #     #   valueFrom:
+        #     #     secretKeyRef:
+        #     #       name: protonvpn-secrets
+        #     #       key: PROTONVPN_USER
+        #     #
+        #     # - name: OPENVPN_PASSWORD
+        #     #   valueFrom:
+        #     #     secretKeyRef:
+        #     #       name: protonvpn-secrets
+        #     #       key: PROTONVPN_PASSWORD
 
-            - name: VPN_TYPE
-              value: "wireguard"
+        #     - name: VPN_TYPE
+        #       value: "wireguard"
 
-            - name: WIREGUARD_PRIVATE_KEY
-              valueFrom:
-                secretKeyRef:
-                  name: wireguard-secret
-                  key: WIREGUARD_PRIVATE_KEY
+        #     - name: WIREGUARD_PRIVATE_KEY
+        #       valueFrom:
+        #         secretKeyRef:
+        #           name: wireguard-secret
+        #           key: WIREGUARD_PRIVATE_KEY
 
-            # - name: SERVER_COUNTRIES
-            #   value: "Germany"
+        #     # - name: SERVER_COUNTRIES
+        #     #   value: "Germany"
 
-            - name: VPN_PORT_FORWARDING
-              value: "on"
+        #     - name: VPN_PORT_FORWARDING
+        #       value: "on"
 
-            - name: VPN_PORT_FORWARDING_PROVIDER
-              value: "protonvpn"
+        #     - name: VPN_PORT_FORWARDING_PROVIDER
+        #       value: "protonvpn"
 
-            - name: PORT_FORWARD_ONLY
-              value: "on"
+        #     - name: PORT_FORWARD_ONLY
+        #       value: "on"
 
-            - name: WIREGUARD_MTU
-              value: "1320"
+        #     - name: WIREGUARD_MTU
+        #       value: "1320"
 
-          volumeMounts:
-            - name: gluetun-config
-              mountPath: /gluetun
+        #   volumeMounts:
+        #     - name: gluetun-config
+        #       mountPath: /gluetun
 
       volumes:
         - name: qbitt-config

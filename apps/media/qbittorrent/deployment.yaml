@@ -16,6 +16,26 @@ spec:
       nodeSelector:
         node-type: "minipc"
       containers:
+        - name: qbittorrent
+          image: linuxserver/qbittorrent
+          env:
+            - name: TZ
+              value: "Europe/Warsaw"
+            - name: PGID
+              value: "1000"
+            - name: PUID
+              value: "1000"
+          resources:
+            limits:
+              memory: "2Gi"
+            requests:
+              memory: "512Mi"
+          volumeMounts:
+            - name: qbitt-config
+              mountPath: /config
+            - name: media
+              mountPath: /media
+
         - name: gluetun
           image: qmcgaw/gluetun
           imagePullPolicy: Always
@@ -45,17 +65,11 @@ spec:
             - name: PORT_FORWARD_ONLY
               value: "on"
 
-            - name: DNS_ADDRESS
-              value: "1.1.1.1"
+            - name: FIREWALL_INPUT_PORTS
+              value: "8080"
 
             - name: FIREWALL_VPN_INPUT_PORTS
               value: "6881"
-
-            - name: HEALTH_TARGET_ADDRESS
-              value: "1.1.1.1"
-
-            - name: HEALTH_SERVER_ADDRESS
-              value: "127.0.0.1:9999"
 
           volumeMounts:
             - name: gluetun-config
@@ -75,25 +89,7 @@ spec:
             requests:
               memory: "128Mi"
 
-        - name: qbittorrent
-          image: linuxserver/qbittorrent
-          env:
-            - name: TZ
-              value: "Europe/Warsaw"
-            - name: PGID
-              value: "1000"
-            - name: PUID
-              value: "1000"
-          resources:
-            limits:
-              memory: "2Gi"
-            requests:
-              memory: "512Mi"
-          volumeMounts:
-            - name: qbitt-config
-              mountPath: /config
-            - name: media
-              mountPath: /media
+        
 
       volumes:
         - name: qbitt-config

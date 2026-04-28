@@ -65,6 +65,12 @@ spec:
             - name: PORT_FORWARD_ONLY
               value: "on"
 
+            - name: DNS_ADDRESS
+              value: "1.1.1.1"
+
+            - name: HEALTH_TARGET_ADDRESS
+              value: "1.1.1.1"
+
             - name: FIREWALL_INPUT_PORTS
               value: "8080"
 

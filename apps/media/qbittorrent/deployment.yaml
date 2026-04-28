@@ -95,7 +95,7 @@ spec:
             - name: DNS_KEEP_NAMESERVER
               value: "on"                 # Critical for K8s pod stability
             - name: FIREWALL_OUTBOUND_SUBNETS
-              value: "10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"
+              value: "10.42.0.0/16,10.43.0.0/16,192.168.0.0/16"
             - name: HEALTH_TARGET_ADDRESSES
               value: "1.1.1.1:443"        # Bypasses "lookup cloudflare.com"
             - name: HEALTH_ICMP_TARGET_IPS

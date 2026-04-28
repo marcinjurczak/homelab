@@ -16,6 +16,65 @@ spec:
       nodeSelector:
         node-type: "minipc"
       containers:
+        - name: gluetun
+          image: qmcgaw/gluetun
+          imagePullPolicy: Always
+          securityContext:
+            capabilities:
+              add:
+              - NET_ADMIN
+          env:
+            - name: TZ
+              value: "Europe/Warsaw"
+
+            - name: VPN_SERVICE_PROVIDER
+              value: "protonvpn"
+
+            - name: VPN_TYPE
+              value: "wireguard"
+
+            - name: WIREGUARD_PRIVATE_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: wireguard-secret
+                  key: WIREGUARD_PRIVATE_KEY
+
+            - name: VPN_PORT_FORWARDING
+              value: "on"
+
+            - name: PORT_FORWARD_ONLY
+              value: "on"
+
+            - name: DNS_ADDRESS
+              value: "1.1.1.1"
+
+            - name: FIREWALL_VPN_INPUT_PORTS
+              value: "6881"
+
+            - name: HEALTH_TARGET_ADDRESS
+              value: "1.1.1.1"
+
+            - name: HEALTH_SERVER_ADDRESS
+              value: "127.0.0.1:9999"
+
+          volumeMounts:
+            - name: gluetun-config
+              mountPath: /gluetun
+            - name: tunnel
+              mountPath: /dev/net/tun
+          ports:
+            - containerPort: 8080
+              protocol: TCP
+            - containerPort: 6881
+              protocol: TCP
+            - containerPort: 6881
+              protocol: UDP
+          resources:
+            limits:
+              memory: "512Mi"
+            requests:
+              memory: "128Mi"
+
         - name: qbittorrent
           image: linuxserver/qbittorrent
           env:
@@ -35,66 +94,6 @@ spec:
               mountPath: /config
             - name: media
               mountPath: /media
-        # - name: gluetun
-        #   image: qmcgaw/gluetun
-        #   imagePullPolicy: Always
-        #   securityContext:
-        #     capabilities:
-        #       add:
-        #       - NET_ADMIN
-        #   env:
-        #     - name: TZ
-        #       value: "Europe/Warsaw"
-
-        #     - name: VPN_SERVICE_PROVIDER
-        #       value: "protonvpn"
-
-        #     # - name: OPENVPN_USER
-        #     #   valueFrom:
-        #     #     secretKeyRef:
-        #     #       name: protonvpn-secrets
-        #     #       key: PROTONVPN_USER
-        #     #
-        #     # - name: OPENVPN_PASSWORD
-        #     #   valueFrom:
-        #     #     secretKeyRef:
-        #     #       name: protonvpn-secrets
-        #     #       key: PROTONVPN_PASSWORD
-
-        #     - name: VPN_TYPE
-        #       value: "wireguard"
-
-        #     - name: WIREGUARD_PRIVATE_KEY
-        #       valueFrom:
-        #         secretKeyRef:
-        #           name: wireguard-secret
-        #           key: WIREGUARD_PRIVATE_KEY
-
-        #     # - name: SERVER_COUNTRIES
-        #     #   value: "Germany"
-
-        #     - name: VPN_PORT_FORWARDING
-        #       value: "on"
-
-        #     - name: VPN_PORT_FORWARDING_PROVIDER
-        #       value: "protonvpn"
-
-        #     - name: PORT_FORWARD_ONLY
-        #       value: "on"
-
-        #     - name: WIREGUARD_MTU
-        #       value: "1320"
-            
-        #     - name: VPN_PORT_FORWARDING_UP_COMMAND
-        #       value: "/bin/sh -c 'wget -O- --retry-connrefused --post-data \"json={\\\"listen_port\\\":{{PORT}},\\\"random_port\\\":false,\\\"upnp\\\":false}\" http://127.0.0.1:8080/api/v2/app/setPreferences 2>&1'"
-
-        #     - name: DNS_ADDRESS
-        #       value: "1.1.1.1"
-        #   volumeMounts:
-        #     - name: gluetun-config
-        #       mountPath: /gluetun
-        #     - name: tunnel
-        #       mountPath: /dev/net/tun
 
       volumes:
         - name: qbitt-config
@@ -109,4 +108,3 @@ spec:
         - name: tunnel
           hostPath:
             path: /dev/net/tun
-

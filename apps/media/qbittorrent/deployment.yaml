@@ -49,6 +49,18 @@ spec:
             - name: VPN_SERVICE_PROVIDER
               value: "protonvpn"
 
+            - name: DNS_UPSTREAM_RESOLVER_TYPE
+              value: "dot"
+
+            - name: DNS_UPSTREAM_RESOLVERS
+              value: "cloudflare,google"
+
+            - name: HEALTH_TARGET_ADDRESSES
+              value: "1.1.1.1:443,8.8.8.8:443"
+
+            - name: HEALTH_ICMP_TARGET_IPS
+              value: "1.1.1.1,8.8.8.8"
+
             # - name: OPENVPN_USER
             #   valueFrom:
             #     secretKeyRef:
@@ -91,8 +103,8 @@ spec:
             - name: FIREWALL_INPUT_PORTS
               value: "8080"
 
-            # - name: WIREGUARD_MTU
-            #   value: "1320"
+            - name: WIREGUARD_MTU
+              value: "1320"
 
           volumeMounts:
             - name: gluetun-config

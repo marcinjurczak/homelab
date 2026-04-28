@@ -82,11 +82,8 @@ spec:
             - name: PORT_FORWARD_ONLY
               value: "on"
             
-            - name: DNS_UPSTREAM_RESOLVER_TYPE
-              value: "plain"
-            
-            - name: DNS_UPSTREAM_RESOLVERS
-              value: "1.1.1.1,8.8.8.8"  # Use IPs instead of provider names
+            - name: FIREWALL_INPUT_PORTS
+              value: "80,8080"
 
           volumeMounts:
             - name: gluetun-config

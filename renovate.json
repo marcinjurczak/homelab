@@ -10,10 +10,30 @@
   "helm-values": {
     "fileMatch": ["(^|/)infrastructure/.+\\.yaml$", "(^|/)apps/.+\\.yaml$"]
   },
+  "kubernetes": {
+    "fileMatch": ["(^|/)infrastructure/.+\\.yaml$", "(^|/)apps/.+\\.yaml$"],
+    "containerBase": "(?<depName>.+)"
+  },
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Update Docker images in HelmRelease values",
+      "fileMatch": ["(^|/)infrastructure/.+\\.yaml$", "(^|/)apps/.+\\.yaml$"],
+      "matchStrings": [
+        "repository:\\s*(?<depName>[^\\s]+)\\s*\\n\\s*tag:\\s*(?<currentValue>[^\\s]+)"
+      ],
+      "datasourceTemplate": "docker"
+    }
+  ],
   "packageRules": [
     {
       "matchUpdateTypes": ["minor", "patch", "pin", "digest"],
       "automerge": true
+    },
+    {
+      "matchManagers": ["kubernetes", "custom.regex"],
+      "matchDepTypes": ["container"],
+      "pinDigests": true
     }
   ]
 }

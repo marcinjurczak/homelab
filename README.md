@@ -10,6 +10,8 @@ Welcome to my homelab! This repository is the GitOps single source of truth for 
 - **Storage**: [Longhorn](https://longhorn.io/) (block storage) & NFS Subdir External Provisioner
 - **Secret Management**: [SOPS](https://github.com/getsops/sops) + [Age](https://github.com/FiloSottile/age)
 - **Monitoring & Observability**: Prometheus, Grafana, Loki, Alloy, and Gatus
+- **Notifications**: Discord alerts for Flux reconciliation events
+- **Dependency Updates**: Renovate (Helm charts + container images)
 
 ## 📂 Repository Structure
 
@@ -64,3 +66,25 @@ If setting up from scratch, the following must be manually configured on the clu
 - MetalLB (or similar) load balancer IPs reserved (`192.168.1.100` for Traefik, `192.168.1.101` for Pi-hole).
 - The `age.key` injected into the cluster as a secret named `sops-age` in the `flux-system` namespace.
 - Git credentials for Flux to read this repository.
+
+## 🔔 Notifications
+
+Flux sends reconciliation events to Discord:
+- **Info channel**: All reconciliation events (success + warnings)
+- **Error channel**: Only errors (excludes transient GitHub lookup failures)
+
+To configure, set the following environment variables before encrypting `discord-webhook-secret.yaml`:
+- `DISCORD_WEBHOOK_ID` - Discord webhook ID
+- `DISCORD_WEBHOOK_TOKEN` - Discord webhook token
+
+## 🔄 Automated Updates (Renovate)
+
+Renovate automatically creates PRs for:
+- Helm chart versions (via Flux HelmReleases)
+- Container image tags (via custom regex on `repository:` + `tag:` patterns)
+- GitHub Actions versions
+
+**Configuration:** `renovate.json`
+- Groups all non-major updates together
+- Auto-merges minor, patch, pin, and digest updates
+- Runs daily at 4:00 AM on self-hosted arc-runners

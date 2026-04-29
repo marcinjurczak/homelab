@@ -168,13 +168,3 @@ metadata:
 spec:
   interval: 1h
   url: https://stirling-tools.github.io/Stirling-PDF-chart
----
-apiVersion: source.toolkit.fluxcd.io/v1
-kind: HelmRepository
-metadata:
-  name: nextcloud
-  namespace: flux-system
-spec:
-  interval: 1h
-  url: https://nextcloud.github.io/helm/
----

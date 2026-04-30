@@ -11,7 +11,7 @@ resources:
   - jellyfin/middleware.yaml
   - jellyfin/pvc.yaml
   - jellyfin/service.yaml
-  - seer/release.yaml
+  - seerr/release.yaml
   # - seerr/deployment.yaml
   - seerr/ingressroute.yaml
   # - seerr/pvc.yaml

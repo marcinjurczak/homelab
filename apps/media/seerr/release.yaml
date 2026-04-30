@@ -1,0 +1,34 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: seerr
+  namespace: media
+spec:
+  interval: 10m
+  timeout: 5m
+  chartRef:
+    kind: OCIRepository
+    name: seerr-chart
+    namespace: flux-system
+  releaseName: seerr
+  install:
+    strategy:
+      name: RetryOnFailure
+      retryInterval: 5m
+    crds: CreateReplace
+    remediation:
+      retries: 3
+  upgrade:
+    strategy:
+      name: RetryOnFailure
+      retryInterval: 5m
+    crds: CreateReplace
+  driftDetection:
+    mode: enabled
+  values:
+    image:
+      repository: ghcr.io/seerr-team/seerr
+      tag: v3.5.1
+    service:
+      annotations:
+        tailscale.com/expose: "true"

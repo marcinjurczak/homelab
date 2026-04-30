@@ -31,9 +31,10 @@ spec:
   driftDetection:
     mode: enabled
   values:
-    globalArguments:
-    - --global.sendanonymoususage=false
-    - --global.checknewversion=false
+    global:
+      args:
+      - --global.sendanonymoususage=false
+      - --global.checknewversion=false
     additionalArguments:
     - --serversTransport.insecureSkipVerify=true
     - --log.level=info
@@ -46,11 +47,18 @@ spec:
       initContainers: []
     ports:
       web:
-        redirections:
-          entrypoint:
-            to: websecure
-            priority: 10
+        port: 8000
+        expose:
+          default: true
+        http:
+          redirections:
+            entryPoint:
+              to: websecure
+              priority: 10
       websecure:
+        port: 8443
+        expose:
+          default: true
         http3:
           enabled: true
         tls:

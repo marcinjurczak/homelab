@@ -5,20 +5,19 @@
     "group:allNonMajor"
   ],
   "flux": {
-    "fileMatch": ["(^|/)infrastructure/.+\\.yaml$", "(^|/)apps/.+\\.yaml$"]
+    "managerFilePatterns": ["/(^|/)infrastructure/.+\\.yaml$/", "/(^|/)apps/.+\\.yaml$/"]
   },
   "helm-values": {
-    "fileMatch": ["(^|/)infrastructure/.+\\.yaml$", "(^|/)apps/.+\\.yaml$"]
+    "managerFilePatterns": ["/(^|/)infrastructure/.+\\.yaml$/", "/(^|/)apps/.+\\.yaml$/"]
   },
   "kubernetes": {
-    "fileMatch": ["(^|/)infrastructure/.+\\.yaml$", "(^|/)apps/.+\\.yaml$"],
-    "containerBase": "(?<depName>.+)"
+    "managerFilePatterns": ["/(^|/)infrastructure/.+\\.yaml$/", "/(^|/)apps/.+\\.yaml$/"]
   },
   "customManagers": [
     {
       "customType": "regex",
       "description": "Update Docker images in HelmRelease values",
-      "fileMatch": ["(^|/)infrastructure/.+\\.yaml$", "(^|/)apps/.+\\.yaml$"],
+      "managerFilePatterns": ["/(^|/)infrastructure/.+\\.yaml$/", "/(^|/)apps/.+\\.yaml$/"],
       "matchStrings": [
         "repository:\\s*(?<depName>[^\\s]+)\\s*\\n\\s*tag:\\s*(?<currentValue>[^\\s]+)"
       ],

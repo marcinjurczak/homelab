@@ -11,10 +11,10 @@ resources:
   - jellyfin/middleware.yaml
   - jellyfin/pvc.yaml
   - jellyfin/service.yaml
-  - jellyseerr/deployment.yaml
-  - jellyseerr/ingressroute.yaml
-  - jellyseerr/pvc.yaml
-  - jellyseerr/service.yaml
+  - seerr/deployment.yaml
+  - seerr/ingressroute.yaml
+  - seerr/pvc.yaml
+  - seerr/service.yaml
   - prowlarr/deployment.yaml
   - prowlarr/ingressroute.yaml
   - prowlarr/pvc.yaml

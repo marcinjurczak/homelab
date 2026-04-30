@@ -70,9 +70,9 @@ spec:
         - '[RESPONSE_TIME] < 100ms'
         alerts:
         - type: discord
-      - name: jellyseerr
+      - name: seerr
         group: media
-        url: http://jellyseerr.media.svc.cluster.local/api/v1/status
+        url: http://seerr.media.svc.cluster.local/api/v1/status
         interval: 30s
         conditions:
         - '[STATUS] == 200'

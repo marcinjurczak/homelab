@@ -17,7 +17,7 @@ spec:
         node-type: "minipc"
       containers:
       - name: jellyfin
-        image: jellyfin/jellyfin
+        image: jellyfin/jellyfin:10.11.8
         volumeMounts:
         - name: config
           mountPath: /config

@@ -27,7 +27,7 @@ spec:
     mode: enabled
   values:
     image:
-      repository: ghcr.io/seerr-team/seerr
+      repository: seerr-team/seerr
       tag: v3.5.1
     service:
       annotations:

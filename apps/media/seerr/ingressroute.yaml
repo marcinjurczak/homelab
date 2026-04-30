@@ -12,7 +12,7 @@ spec:
     - match: Host(`seerr.homelab.example.com`)
       kind: Rule
       services:
-        - name: seerr
+        - name: seerr-seerr-chart
           port: 80
       middlewares:
         - name: default-headers-media

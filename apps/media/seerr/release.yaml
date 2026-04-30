@@ -11,18 +11,6 @@ spec:
     name: seerr-chart
     namespace: flux-system
   releaseName: seerr
-  install:
-    strategy:
-      name: RetryOnFailure
-      retryInterval: 5m
-    crds: CreateReplace
-    remediation:
-      retries: 3
-  upgrade:
-    strategy:
-      name: RetryOnFailure
-      retryInterval: 5m
-    crds: CreateReplace
   driftDetection:
     mode: enabled
   values:

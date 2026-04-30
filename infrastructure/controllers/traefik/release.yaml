@@ -9,7 +9,7 @@ spec:
   chart:
     spec:
       chart: traefik
-      version: 39.0.8
+      version: 38.0.2
       sourceRef:
         kind: HelmRepository
         name: traefik
@@ -31,10 +31,9 @@ spec:
   driftDetection:
     mode: enabled
   values:
-    global:
-      args:
-      - --global.sendanonymoususage=false
-      - --global.checknewversion=false
+    globalArguments:
+    - --global.sendanonymoususage=false
+    - --global.checknewversion=false
     additionalArguments:
     - --serversTransport.insecureSkipVerify=true
     - --log.level=info
@@ -47,18 +46,11 @@ spec:
       initContainers: []
     ports:
       web:
-        port: 8000
-        expose:
-          default: true
-        http:
-          redirections:
-            entryPoint:
-              to: websecure
-              priority: 10
+        redirections:
+          entrypoint:
+            to: websecure
+            priority: 10
       websecure:
-        port: 8443
-        expose:
-          default: true
         http3:
           enabled: true
         tls:

@@ -26,13 +26,6 @@ spec:
   driftDetection:
     mode: enabled
   values:
-    podSpec:
-      dnsPolicy: ClusterFirst
-      dnsConfig:
-        nameservers:
-        - 8.8.8.8
-        - 8.8.4.4
-        - 1.1.1.1
     resources:
       requests:
         cpu: 100m

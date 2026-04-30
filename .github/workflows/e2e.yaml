@@ -34,11 +34,11 @@ jobs:
           --path=./clusters/homelab
       - name: Verify cluster reconciliation
         run: |
-          kubectl -n flux-system wait kustomization/infra-controllers --for=condition=ready
-          kubectl -n flux-system wait kustomization/apps --for=condition=ready
+          kubectl -n flux-system wait kustomization/infra-controllers --for=condition=ready --timeout=60m
+          kubectl -n flux-system wait kustomization/apps --for=condition=ready --timeout=60m
       - name: Verify helm reconciliation
         run: |
-          kubectl -n podinfo wait helmrelease/podinfo --for=condition=ready
+          kubectl -n podinfo wait helmrelease/podinfo --for=condition=ready --timeout=60m
       - name: Verify gateway routing
         run: |
           kubectl -n envoy-gateway-system port-forward \

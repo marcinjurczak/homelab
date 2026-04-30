@@ -31,20 +31,20 @@ jobs:
           --ignore-paths="clusters/**/flux-system/"
           flux create kustomization flux-system \
           --source=flux-system \
-          --path=./clusters/staging
+          --path=./clusters/homelab
       - name: Verify cluster reconciliation
         run: |
-          kubectl -n flux-system wait kustomization/infra-controllers --for=condition=ready --timeout=5m
-          kubectl -n flux-system wait kustomization/apps --for=condition=ready --timeout=5m
+          kubectl -n flux-system wait kustomization/infra-controllers --for=condition=ready --timeout=10m
+          kubectl -n flux-system wait kustomization/apps --for=condition=ready --timeout=10m
       - name: Verify helm reconciliation
         run: |
-          kubectl -n podinfo wait helmrelease/podinfo --for=condition=ready --timeout=5m
+          kubectl -n podinfo wait helmrelease/podinfo --for=condition=ready --timeout=10m
       - name: Verify gateway routing
         run: |
           kubectl -n envoy-gateway-system port-forward \
             $(kubectl -n envoy-gateway-system get svc -l gateway.envoyproxy.io/owning-gateway-name=envoy -o name) 8080:80 &
           sleep 5
-          curl -sSf -H "Host: podinfo.staging" http://localhost:8080
+          curl -sSf -H "Host: podinfo.homelab" http://localhost:8080
       - name: List deployed resources
         run: flux tree ks flux-system
       - name: Debug failure

@@ -17,7 +17,7 @@ spec:
         node-type: "minipc"
       containers:
         - name: qbittorrent
-          image: linuxserver/qbittorrent
+          image: linuxserver/qbittorrent:5.1.4
           env:
             - name: TZ
               value: "Europe/Warsaw"
@@ -37,7 +37,7 @@ spec:
               mountPath: /media
 
         - name: gluetun
-          image: qmcgaw/gluetun
+          image: qmcgaw/gluetun:v3.41.1
           imagePullPolicy: Always
           securityContext:
             capabilities:

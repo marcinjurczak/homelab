@@ -94,7 +94,6 @@ spec:
         memory: 128Mi
     persistentVolumeClaim:
       enabled: true
-      storageClass: longhorn
       size: 1Gi
     nodeSelector:
       node-type: minipc

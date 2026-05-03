@@ -18,4 +18,3 @@ spec:
       - pg_stat_statements
   storage:
     size: 4Gi
-    storageClass: longhorn

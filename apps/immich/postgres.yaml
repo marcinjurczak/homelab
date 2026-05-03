@@ -18,4 +18,3 @@ spec:
         - CREATE EXTENSION earthdistance CASCADE;
   storage:
     size: 4Gi
-    storageClass: longhorn

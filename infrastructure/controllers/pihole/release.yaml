@@ -96,7 +96,7 @@ spec:
       enabled: true
       size: 1Gi
     nodeSelector:
-      is-minipc: true
+      is-minipc: "true"
     extraEnvVars:
       TZ: Europe/Warsaw
       DNSMASQ_USER: root

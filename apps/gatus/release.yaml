@@ -32,7 +32,7 @@ spec:
     mode: enabled
   values:
     nodeSelector:
-      node-type: rpi
+      is-rpi: true
     image:
       tag: v5.33.0
     service:

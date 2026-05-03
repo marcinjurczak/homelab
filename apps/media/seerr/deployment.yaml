@@ -14,7 +14,7 @@ spec:
         app: seerr
     spec:
       nodeSelector:
-        node-type: "minipc"
+        is-minipc: "true"
       containers:
       - name: seerr
         image: seerr/seerr:v3.2.0

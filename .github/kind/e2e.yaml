@@ -9,7 +9,5 @@ nodes:
   - role: control-plane
   - role: worker
     labels:
-      node-type: minipc
-  - role: worker
-    labels:
-      node-type: rpi
+      is-minipc: true
+      is-rpi: true

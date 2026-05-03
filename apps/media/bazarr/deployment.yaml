@@ -13,8 +13,6 @@ spec:
       labels:
         app: bazarr
     spec:
-      # nodeSelector:
-      #   node-type: "rpi"
       containers:
       - name: bazarr
         image: linuxserver/bazarr:1.5.6

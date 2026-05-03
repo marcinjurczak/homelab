@@ -14,7 +14,7 @@ spec:
         app: jellyfin
     spec:
       nodeSelector:
-        node-type: "minipc"
+        is-minipc: "true"
       containers:
       - name: jellyfin
         image: jellyfin/jellyfin:10.11.8

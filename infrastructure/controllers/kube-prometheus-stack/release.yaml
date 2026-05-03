@@ -215,6 +215,6 @@ spec:
         scrapeInterval: 30s
         evaluationInterval: 30s
         nodeSelector:
-          node-type: minipc
+          is-minipc: true
     thanosRuler:
       enabled: false

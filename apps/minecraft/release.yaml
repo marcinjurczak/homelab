@@ -53,7 +53,7 @@ spec:
     strategyType: RollingUpdate
 
     nodeSelector:
-      is-minipc: true
+      is-minipc: "true"
 
     minecraftServer:
       # This must be overridden, since we can't accept this for the user.

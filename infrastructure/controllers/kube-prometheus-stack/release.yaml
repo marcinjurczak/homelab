@@ -19,14 +19,14 @@ spec:
   install:
     strategy:
       name: RetryOnFailure
-      retryInterval: 5m
+      retryInterval: 10m
     crds: CreateReplace
     remediation:
       retries: 3
   upgrade:
     strategy:
       name: RetryOnFailure
-      retryInterval: 5m
+      retryInterval: 10m
     crds: CreateReplace
   driftDetection:
     mode: enabled

@@ -65,7 +65,7 @@ spec:
                     key: password
     defaultPodOptions:
       nodeSelector:
-        is-minipc: true
+        is-minipc: "true"
     immich:
       persistence:
         library:

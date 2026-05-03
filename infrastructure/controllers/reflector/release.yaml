@@ -30,3 +30,7 @@ spec:
     crds: CreateReplace
   driftDetection:
     mode: enabled
+  values:
+    nodeSelector:
+      is-rpi: "true"
+    

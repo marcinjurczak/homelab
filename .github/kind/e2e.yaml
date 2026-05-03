@@ -9,5 +9,5 @@ nodes:
   - role: control-plane
   - role: worker
     labels:
-      is-minipc: true
-      is-rpi: true
+      is-minipc: "true"
+      is-rpi: "true"

@@ -35,8 +35,6 @@ spec:
       tag: 2.1.1
     service:
       servicename: stirling-pdf
-    nodeSelector:
-      node-type: minipc
     probes:
       liveness:
         enabled: false

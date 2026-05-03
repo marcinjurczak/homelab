@@ -13,8 +13,6 @@ spec:
       labels:
         app: prowlarr
     spec:
-      # nodeSelector:
-      #   node-type: "rpi"
       containers:
       - name: prowlarr
         image: linuxserver/prowlarr:2.3.5

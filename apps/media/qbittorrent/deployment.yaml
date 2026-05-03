@@ -14,7 +14,7 @@ spec:
         app: qbittorrent
     spec:
       nodeSelector:
-        node-type: "minipc"
+        is-minipc: "true"
       containers:
         - name: qbittorrent
           image: linuxserver/qbittorrent:5.1.4

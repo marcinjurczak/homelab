@@ -13,8 +13,6 @@ spec:
       labels:
         app: radarr
     spec:
-      # nodeSelector:
-      #   node-type: "rpi"
       containers:
       - name: radarr
         image: linuxserver/radarr:6.1.1

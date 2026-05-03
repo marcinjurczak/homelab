@@ -3,6 +3,7 @@ kind: Kustomization
 resources:
   - cert-manager
   - traefik
+  - longhorn
   - notifications
-  # - logging
   - kube-prometheus-stack
+  # - logging

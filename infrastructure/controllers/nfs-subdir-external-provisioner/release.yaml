@@ -37,5 +37,5 @@ spec:
       name: nfs-client
       reclaimPolicy: Retain
     nfs:
-      server: ${NFS_SERVER_IP:=192.168.0.200}
+      server: 192.168.0.200
       path: /media

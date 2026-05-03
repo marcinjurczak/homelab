@@ -35,9 +35,8 @@ jobs:
             --from-file=age.agekey="${RUNNER_TEMP}/sops/age.agekey"
       - name: Setup cluster reconciliation
         run: |
-          kubectl -n flux-system create configmap cluster-vars \
-            --from-literal=NFS_SERVER_IP=127.0.0.1 \
-            --from-literal=NFS_PATH=/tmp
+          sed -i 's/server: 192.168.1.200/server: 127.0.0.1/g' infrastructure/controllers/nfs-subdir-external-provisioner/release.yaml
+          sed -i 's/path: \/media/path: \/tmp/g' infrastructure/controllers/nfs-subdir-external-provisioner/release.yaml
 
           flux create source git flux-system \
           --url=${{ github.event.repository.html_url }} \
@@ -58,7 +57,7 @@ jobs:
           kubectl -n flux-system wait kustomization/infra-configs \
             --for=condition=ready \
             --timeout=20m
-            
+
           kubectl -n flux-system wait kustomization/apps \
             --for=condition=ready \
             --timeout=20m

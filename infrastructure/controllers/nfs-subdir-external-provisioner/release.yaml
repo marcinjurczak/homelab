@@ -38,4 +38,4 @@ spec:
       reclaimPolicy: Retain
     nfs:
       server: ${NFS_SERVER_IP:=192.168.0.200}
-      path: ${NFS_PATH:=/media}
+      path: /media

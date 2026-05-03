@@ -21,6 +21,16 @@ jobs:
           node_image: kindest/node:v1.33.4
       - name: Install Flux in Kubernetes Kind
         run: flux install --components-extra source-watcher
+      - name: Create SOPS age secret
+        env:
+          SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
+        run: |
+          test -n "${SOPS_AGE_KEY}"
+          mkdir -p "${RUNNER_TEMP}/sops"
+          umask 077
+          printf '%s\n' "${SOPS_AGE_KEY}" > "${RUNNER_TEMP}/sops/age.agekey"
+          kubectl -n flux-system create secret generic sops-age \
+            --from-file=age.agekey="${RUNNER_TEMP}/sops/age.agekey"
       - name: Setup cluster reconciliation
         run: |
           flux create source git flux-system \

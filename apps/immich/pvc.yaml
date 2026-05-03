@@ -21,7 +21,6 @@ metadata:
 spec:
   accessModes:
     - ReadWriteMany
-  storageClassName: longhorn
   resources:
     requests:
       storage: 10Gi
@@ -34,7 +33,6 @@ metadata:
 spec:
   accessModes:
     - ReadWriteOnce
-  storageClassName: longhorn
   resources:
     requests:
       storage: 1Gi

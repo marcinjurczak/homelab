@@ -31,6 +31,8 @@ spec:
   driftDetection:
     mode: enabled
   values:
+    persistence:
+      defaultClass: true
     longhornManager:
       tolerations:
       - key: node-role.kubernetes.io/master

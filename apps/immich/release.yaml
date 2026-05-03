@@ -78,7 +78,6 @@ spec:
           size: 1Gi
           type: persistentVolumeClaim
           accessMode: ReadWriteOnce
-          storageClass: longhorn
     server:
       enabled: true
       service:
@@ -93,4 +92,3 @@ spec:
           size: 10Gi
           type: persistentVolumeClaim
           accessMode: ReadWriteMany
-          storageClass: longhorn

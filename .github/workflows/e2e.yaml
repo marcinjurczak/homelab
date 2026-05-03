@@ -35,12 +35,17 @@ jobs:
             --from-file=age.agekey="${RUNNER_TEMP}/sops/age.agekey"
       - name: Setup cluster reconciliation
         run: |
+          kubectl -n flux-system create configmap cluster-vars \
+            --from-literal=NFS_SERVER_IP=127.0.0.1 \
+            --from-literal=NFS_PATH=/tmp
+
           flux create source git flux-system \
           --url=${{ github.event.repository.html_url }} \
           --branch=${GITHUB_REF#refs/heads/} \
           --username=${GITHUB_ACTOR} \
           --password=${{ secrets.GITHUB_TOKEN }} \
           --ignore-paths="clusters/**/flux-system/"
+
           flux create kustomization flux-system \
           --source=flux-system \
           --path=./clusters/homelab
@@ -49,12 +54,12 @@ jobs:
           kubectl -n flux-system wait kustomization/infra-controllers \
             --for=condition=ready \
             --timeout=20m
-          kubectl -n flux-system wait kustomization/apps \
+
+          kubectl -n flux-system wait kustomization/infra-configs \
             --for=condition=ready \
             --timeout=20m
-      - name: Verify helm reconciliation
-        run: |
-          kubectl -n podinfo wait helmrelease/podinfo \
+            
+          kubectl -n flux-system wait kustomization/apps \
             --for=condition=ready \
             --timeout=20m
       - name: List deployed resources

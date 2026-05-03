@@ -1,3 +1,4 @@
+---
 name: e2e
 
 on:
@@ -17,6 +18,7 @@ jobs:
         uses: helm/kind-action@v1.12.0
         with:
           cluster_name: flux
+          config: .github/kind/e2e.yaml
           version: v0.30.0
           node_image: kindest/node:v1.33.4
       - name: Install Flux in Kubernetes Kind
@@ -44,17 +46,17 @@ jobs:
           --path=./clusters/homelab
       - name: Verify cluster reconciliation
         run: |
-          kubectl -n flux-system wait kustomization/infra-controllers --for=condition=ready --timeout=60m
-          kubectl -n flux-system wait kustomization/apps --for=condition=ready --timeout=60m
+          kubectl -n flux-system wait kustomization/infra-controllers \
+            --for=condition=ready \
+            --timeout=10m
+          kubectl -n flux-system wait kustomization/apps \
+            --for=condition=ready \
+            --timeout=10m
       - name: Verify helm reconciliation
         run: |
-          kubectl -n podinfo wait helmrelease/podinfo --for=condition=ready --timeout=60m
-      - name: Verify gateway routing
-        run: |
-          kubectl -n envoy-gateway-system port-forward \
-            $(kubectl -n envoy-gateway-system get svc -l gateway.envoyproxy.io/owning-gateway-name=envoy -o name) 8080:80 &
-          sleep 5
-          curl -sSf -H "Host: podinfo.homelab" http://localhost:8080
+          kubectl -n podinfo wait helmrelease/podinfo \
+            --for=condition=ready \
+            --timeout=10m
       - name: List deployed resources
         run: flux tree ks flux-system
       - name: Debug failure

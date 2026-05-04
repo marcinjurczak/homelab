@@ -25,6 +25,13 @@ spec:
           main:
             image:
               tag: v2.3.1
+            resources:
+              requests:
+                cpu: 200m
+                memory: 512Mi
+              limits:
+                cpu: 1000m
+                memory: 1Gi
             env:
               DB_HOSTNAME:
                 valueFrom:
@@ -60,6 +67,13 @@ spec:
           existingClaim: immich-media
     valkey:
       enabled: true
+      resources:
+        requests:
+          cpu: 50m
+          memory: 64Mi
+        limits:
+          cpu: 200m
+          memory: 128Mi
       persistence:
         data:
           enabled: true
@@ -74,6 +88,13 @@ spec:
             tailscale.com/expose: 'true'
     machine-learning:
       enabled: true
+      resources:
+        requests:
+          cpu: 500m
+          memory: 1Gi
+        limits:
+          cpu: 2000m
+          memory: 2Gi
       persistence:
         cache:
           enabled: true

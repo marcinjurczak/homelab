@@ -27,6 +27,13 @@ spec:
         operator: Equal
         value: 'true'
         effect: NoSchedule
+      resources:
+        requests:
+          cpu: "100m"
+          memory: "128Mi"
+        limits:
+          cpu: "500m"
+          memory: "512Mi"
     longhornDriver:
       tolerations: []
     defaultSettings:

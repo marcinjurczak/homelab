@@ -25,6 +25,13 @@ spec:
           main:
             image:
               tag: v3.6.1
+            resources:
+              requests:
+                cpu: "100m"
+                memory: "256Mi"
+              limits:
+                cpu: "500m"
+                memory: "512Mi"
             env:
               BASE_URL: https://mealie.jurczak.site
               DB_ENGINE: postgres

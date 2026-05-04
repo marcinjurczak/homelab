@@ -21,6 +21,18 @@ spec:
   values:
     image:
       tag: 2.7.3
+    
+    resources:
+      requests:
+        cpu: 10m
+        memory: 24Mi
+      limits:
+        cpu: 100m
+        memory: 64Mi
+
+    nodeSelector:
+      is-rpi: "true"
+
   postRenderers:
   - kustomize:
       patches:
@@ -28,5 +40,10 @@ spec:
           version: v1
           kind: Service
           name: gotify-headless
-        patch: "apiVersion: v1\nkind: Service\nmetadata:\n  name: gotify-headless\n\
-          \  annotations:\n    tailscale.com/expose: \"true\"\n"
+        patch: |
+          apiVersion: v1
+          kind: Service
+          metadata:
+            name: gotify-headless
+            annotations:
+              tailscale.com/expose: "true"

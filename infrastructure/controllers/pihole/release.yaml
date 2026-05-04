@@ -74,12 +74,12 @@ spec:
       - NET_ADMIN
     hostNetwork: true
     resources:
-      limits:
-        cpu: 200m
-        memory: 256Mi
       requests:
-        cpu: 100m
-        memory: 128Mi
+        cpu: "100m"
+        memory: "256Mi"
+      limits:
+        cpu: "500m"
+        memory: "512Mi" 
     persistentVolumeClaim:
       enabled: true
       size: 1Gi

@@ -35,9 +35,31 @@ spec:
         name: authentik
         user: authentik
     server:
-      ingress:
-        enabled: false
+      replicas: 1
+      resources:
+        requests:
+          cpu: "100m"
+          memory: "256Mi"
+        limits:
+          cpu: "500m"
+          memory: "512Mi"
+    worker:
+      replicas: 1
+      resources:
+        requests:
+          cpu: "100m"
+          memory: "300Mi" # Worker usually needs more RAM than the Server
+        limits:
+          cpu: "1000m"    # Allow burst for task processing
+          memory: "768Mi"
     postgresql:
       enabled: false
     redis:
       enabled: true
+      resources:
+        requests:
+          cpu: "50m"
+          memory: "64Mi"
+        limits:
+          cpu: "200m"
+          memory: "128Mi"

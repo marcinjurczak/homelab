@@ -23,6 +23,13 @@ spec:
       is-rpi: "true"
     image:
       tag: v5.33.0
+    resources:
+      requests:
+        cpu: "10m"
+        memory: "32Mi"
+      limits:
+        cpu: "100m"
+        memory: "128Mi"
     service:
       annotations:
         tailscale.com/expose: 'true'

@@ -41,11 +41,25 @@ spec:
 
     minio:
       enabled: true
+      resources:
+        requests:
+          cpu: "100m"
+          memory: "128Mi"
+        limits:
+          cpu: "500m"
+          memory: "512Mi"
           
-    deploymentMode: SingleBinary
+    deploymentMode: Monolithic
 
     singleBinary:
       replicas: 1
+      resources:
+        requests:
+          cpu: "200m"
+          memory: "512Mi" # Minimum to keep the Go runtime stable
+        limits:
+          cpu: "1000m"    # Allow it to use a full core during heavy Grep/Regex searches
+          memory: "2Gi"
 
     # Zero out replica counts of other deployment modes
     backend:

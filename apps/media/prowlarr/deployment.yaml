@@ -16,6 +16,13 @@ spec:
       containers:
       - name: prowlarr
         image: linuxserver/prowlarr:2.3.5
+        resources:
+          requests:
+            cpu: 100m
+            memory: 160Mi
+          limits:
+            cpu: 500m
+            memory: 384Mi
         env:
         - name: TZ
           value: "Europe/Warsaw"
@@ -31,6 +38,13 @@ spec:
 
       - name: flaresolverr
         image: flaresolverr/flaresolverr:v3.4.6
+        resources:
+          requests:
+            cpu: 50m
+            memory: 256Mi
+          limits:
+            cpu: 500m
+            memory: 512Mi
         ports:
         - containerPort: 8191
 

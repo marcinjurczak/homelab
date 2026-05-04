@@ -43,6 +43,14 @@ spec:
     nodeSelector:
       is-minipc: "true"
 
+    resources:
+      requests:
+        cpu: 1000m
+        memory: 1536Mi
+      limits:
+        cpu: 2000m
+        memory: 2Gi
+
     minecraftServer:
       # This must be overridden, since we can't accept this for the user.
       eula: "TRUE"
@@ -342,8 +350,11 @@ spec:
 
       resources:
         requests:
-          memory: 512Mi
+          cpu: 100m
+          memory: 128Mi
+        limits:
           cpu: 500m
+          memory: 512Mi
 
       persistence:
         annotations: {}

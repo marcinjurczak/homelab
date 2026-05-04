@@ -16,6 +16,13 @@ spec:
       containers:
       - name: sonarr
         image: linuxserver/sonarr:4.0.17
+        resources:
+          requests:
+            cpu: 100m
+            memory: 512Mi
+          limits:
+            cpu: 1000m
+            memory: 1Gi
         env:
         - name: TZ
           value: "Europe/Warsaw"
@@ -37,4 +44,3 @@ spec:
       - name: media
         persistentVolumeClaim:
           claimName: media
-

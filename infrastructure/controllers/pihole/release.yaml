@@ -4,6 +4,7 @@ metadata:
   name: pihole
   namespace: pihole
 spec:
+  interval: 10m
   chart:
     spec:
       chart: pihole
@@ -17,35 +18,35 @@ spec:
   values:
     dnsmasq:
       customDnsEntries:
-      - address=/jurczak.site/192.168.0.211
-      - address=/pihole.jurczak.site/192.168.0.212
-      - address=/pi.hole/192.168.0.212
+        - address=/jurczak.site/192.168.0.211
+        - address=/pihole.jurczak.site/192.168.0.212
+        - address=/pi.hole/192.168.0.212
     adlists:
-    - https://raw.githubusercontent.com/hagezi/dns-blocklists/main/hosts/multi.txt
-    - https://raw.githubusercontent.com/PolishFiltersTeam/KADhosts/master/KADhosts.txt
-    - https://raw.githubusercontent.com/FadeMind/hosts.extras/master/add.Spam/hosts
-    - https://v.firebog.net/hosts/static/w3kbl.txt
-    - https://adaway.org/hosts.txt
-    - https://v.firebog.net/hosts/AdguardDNS.txt
-    - https://v.firebog.net/hosts/Admiral.txt
-    - https://raw.githubusercontent.com/anudeepND/blacklist/master/adservers.txt
-    - https://v.firebog.net/hosts/Easylist.txt
-    - https://pgl.yoyo.org/adservers/serverlist.php?hostformat=hosts&showintro=0&mimetype=plaintext
-    - https://raw.githubusercontent.com/FadeMind/hosts.extras/master/UncheckyAds/hosts
-    - https://raw.githubusercontent.com/bigdargon/hostsVN/master/hosts
+      - https://raw.githubusercontent.com/hagezi/dns-blocklists/main/hosts/multi.txt
+      - https://raw.githubusercontent.com/PolishFiltersTeam/KADhosts/master/KADhosts.txt
+      - https://raw.githubusercontent.com/FadeMind/hosts.extras/master/add.Spam/hosts
+      - https://v.firebog.net/hosts/static/w3kbl.txt
+      - https://adaway.org/hosts.txt
+      - https://v.firebog.net/hosts/AdguardDNS.txt
+      - https://v.firebog.net/hosts/Admiral.txt
+      - https://raw.githubusercontent.com/anudeepND/blacklist/master/adservers.txt
+      - https://v.firebog.net/hosts/Easylist.txt
+      - https://pgl.yoyo.org/adservers/serverlist.php?hostformat=hosts&showintro=0&mimetype=plaintext
+      - https://raw.githubusercontent.com/FadeMind/hosts.extras/master/UncheckyAds/hosts
+      - https://raw.githubusercontent.com/bigdargon/hostsVN/master/hosts
     replicaCount: 1
     ingress:
       enabled: true
       hosts:
-      - pihole.jurczak.site
+        - pihole.jurczak.site
       annotations:
         kubernetes.io/ingress.class: traefik
         traefik.ingress.kubernetes.io/router.entrypoints: websecure
       tls:
-      - secretName: jurczak-site-tls
-        hosts:
-        - pihole.jurczak.site
-        - pi.hole
+        - secretName: jurczak-site-tls
+          hosts:
+            - pihole.jurczak.site
+            - pi.hole
     admin:
       enabled: true
       existingSecret: pihole-secret
@@ -67,7 +68,7 @@ spec:
       type: LoadBalancer
     capabilities:
       add:
-      - NET_ADMIN
+        - NET_ADMIN
     hostNetwork: true
     resources:
       requests:

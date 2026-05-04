@@ -4,6 +4,7 @@ metadata:
   name: mealie
   namespace: mealie
 spec:
+  interval: 10m
   chart:
     spec:
       chart: mealie

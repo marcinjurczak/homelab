@@ -4,6 +4,7 @@ metadata:
   name: traefik
   namespace: traefik
 spec:
+  interval: 10m
   chart:
     spec:
       chart: traefik
@@ -16,11 +17,11 @@ spec:
   releaseName: traefik
   values:
     globalArguments:
-    - --global.sendanonymoususage=false
-    - --global.checknewversion=false
+      - --global.sendanonymoususage=false
+      - --global.checknewversion=false
     additionalArguments:
-    - --serversTransport.insecureSkipVerify=true
-    - --log.level=info
+      - --serversTransport.insecureSkipVerify=true
+      - --log.level=info
     deployment:
       enabled: true
       replicas: 3

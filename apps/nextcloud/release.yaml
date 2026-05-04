@@ -4,6 +4,7 @@ metadata:
   name: nextcloud
   namespace: nextcloud
 spec:
+  interval: 10m
   chart:
     spec:
       chart: nextcloud

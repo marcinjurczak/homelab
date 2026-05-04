@@ -4,6 +4,7 @@ metadata:
   name: authentik
   namespace: authentik
 spec:
+  interval: 10m
   chart:
     spec:
       chart: authentik
@@ -17,11 +18,11 @@ spec:
   values:
     global:
       env:
-      - name: AUTHENTIK_POSTGRESQL__PASSWORD
-        valueFrom:
-          secretKeyRef:
-            name: authentik-postgres-app
-            key: password
+        - name: AUTHENTIK_POSTGRESQL__PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: authentik-postgres-app
+              key: password
     authentik:
       existingSecret:
         secretName: authentik-secret

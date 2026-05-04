@@ -4,6 +4,7 @@ metadata:
   name: arc-controller
   namespace: arc-systems
 spec:
+  interval: 10m
   chartRef:
     kind: OCIRepository
     name: arc-controller-chart

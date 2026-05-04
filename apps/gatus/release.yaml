@@ -4,8 +4,6 @@ metadata:
   name: gatus
   namespace: gatus
 spec:
-  interval: 10m
-  timeout: 5m
   chart:
     spec:
       chart: gatus
@@ -16,8 +14,6 @@ spec:
         namespace: flux-system
       interval: 10m
   releaseName: gatus
-  driftDetection:
-    mode: enabled
   values:
     nodeSelector:
       is-rpi: "true"

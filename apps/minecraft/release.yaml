@@ -4,8 +4,6 @@ metadata:
   name: minecraft
   namespace: minecraft
 spec:
-  interval: 10m
-  timeout: 5m
   chart:
     spec:
       chart: minecraft
@@ -16,33 +14,26 @@ spec:
         namespace: flux-system
       interval: 10m
   releaseName: minecraft
-  driftDetection:
-    mode: enabled
   values:
     image:
       repository: itzg/minecraft-server
       tag: java21-jdk
-
     # ### WARNING ###
     # Minecraft is not horizontally scalable, adjusting this will most likely break your setup.
     # ### WARNING ###
     replicaCount: 1
-
     # If true the workload is defined as a StatefulSet instead of a Deployment.
     # Make sure to also update the strategyType!
     # All configuration options for the Deployment (e.g. annotations) are used for the StatefulSet.
     # Regarding persistence: When an existing PVC is provided it will be shared between all Pods.
     # Otherwise the PVC configuration is used as a template to create PVCs for each replica.
     workloadAsStatefulSet: true
-
     # upgrade strategy type, depending on workload type:
     # - for Deployment sets strategy: Recreate or RollingUpdate
     # - for StatefulSet sets updateStrategy: OnDelete or RollingUpdate
     strategyType: RollingUpdate
-
     nodeSelector:
       is-minipc: "true"
-
     resources:
       requests:
         cpu: 1000m
@@ -50,7 +41,6 @@ spec:
       limits:
         cpu: 2000m
         memory: 2Gi
-
     minecraftServer:
       # This must be overridden, since we can't accept this for the user.
       eula: "TRUE"
@@ -163,7 +153,6 @@ spec:
       ## Set the externalTrafficPolicy in the Service to either Cluster or Local
       # externalTrafficPolicy: Cluster
       externalIPs:
-
       # List with URLs and paths to jar files, additionally may be a directory with jars
       # This works for both mods and plugins depending on server type
       modUrls:
@@ -176,13 +165,10 @@ spec:
         - "https://cdn.modrinth.com/data/uXXizFIs/versions/eRLwt73x/ferritecore-8.0.3-fabric.jar"
         - "https://cdn.modrinth.com/data/Wnxd13zP/versions/OgBE8Rz4/Clumps-fabric-1.21.11-29.0.0.1.jar"
       pluginUrls: []
-
       # A list of Spigot resources/plugins IDs to download.
       spigetResources: []
-
       # Additional service specs to be defined
       extraServiceSpec: {}
-
       # A list of Modrinth project slugs with optional version after colon
       modrinth:
         projects: []
@@ -190,7 +176,6 @@ spec:
         downloadDependencies: none
         # The version type is used to determine the newest version to use from each project. The allowed values are: release, beta, alpha
         allowedVersionType: default
-
       rcon:
         # If you enable this, make SURE to change your password below.
         enabled: true
@@ -211,10 +196,8 @@ spec:
         # loadBalancerSourceRanges: []
         ## Set the externalTrafficPolicy in the Service to either Cluster or Local
         # externalTrafficPolicy: Cluster
-
       ## set this to false to not have colorized logs
       tty: true
-
     persistence:
       labels: {}
       annotations: {}
@@ -237,55 +220,41 @@ spec:
         # existingClaim: nil
         ## specify a subpath in the volume where the data is. Useful when sharing volumes with other apps.
         # subPath: /path/to/dataDir
-
     podAnnotations: {}
     podLabels: {}
-
     deploymentAnnotations: {}
     deploymentLabels: {}
-
     serviceAnnotations:
-        tailscale.com/expose: "true"
+      tailscale.com/expose: "true"
     serviceLabels: {}
-
     rconServiceAnnotations: {}
     rconServiceLabels: {}
-
     # PLEASE NOTE! rcon must be enabled above!  It does NOT require a nodePort or loadBalancerIP
     mcbackup:
       enabled: true
-
       image:
         repository: itzg/mc-backup
         tag: latest
         pullPolicy: IfNotPresent
-
       #  wait 2 minutes before starting
       initialDelay: 2m
-
       # Sets `BACKUP_NAME`, defaults to `minecraftServer.worldSaveName`
       # WARN: When using restic and sharing the `mcbackup.resticRepository` across multiple minecraft server deployments: either `mcbackup.backupName` or `mcbackup.resticHostname` must be unique!
       backupName:
-
       # ***set to 0 or smaller, script will run once and exit.  DO NOT SET TO 0 or smaller, this will cause K8s to kill your pod!***
       # backupInterval="1.5d" -> backup every one and a half days (36 hours)
       # backupInterval="2h 30m" -> backup every two and a half hours
       backupInterval: 24h
-
       # option lets you pause backups if no players are online.
       pauseIfNoPlayers: "false"
-
       # is set to a positive number, it'll delete old .tgz backup files from DEST_DIR. By default deletes backups older than a week.
       pruneBackupsDays: 7
-
       # Set to a negative value to retry indefinitely
       rconRetries: 5
       rconRetryInterval: 10s
-
       # is a comma-separated list of glob(3) patterns to exclude from backups. By default excludes all jar files (plugins, server files),
       # logs folder and cache (used by i.e. PaperMC server).
       excludes: "*.jar,cache,logs"
-
       # backup methods, see https://github.com/itzg/docker-mc-backup e.g. tar, rclone, restic, rsync
       backupMethod: tar
       # tar and rclone methods
@@ -301,7 +270,6 @@ spec:
       rcloneRemote:
       rcloneDestDir:
       rcloneCompressMethod: gzip
-
       # see https://rclone.org/ for details
       # this value is evaluated as a template
       rcloneConfig:
@@ -316,7 +284,6 @@ spec:
 
       # if you prefer to create a secret from file (e.g. kubectl create secret generic my-rclone-config --from-file=~/.config/rclone/rclone.conf)
       # rcloneConfigExistingSecret: my-rclone-config
-
       resticRepository: ""
       # variable to define a space separated list of additional restic tags. see https://hub.docker.com/r/itzg/mc-backup
       resticAdditionalTags: "mc_backups"
@@ -326,28 +293,24 @@ spec:
       # Required because the container hostname changes on every recreate of the pod which prevents restic from pruning snapshots from previous pods/hostnames
       # WARN: When using restic and sharing the `mcbackup.resticRepository` across multiple minecraft server deployments: either `mcbackup.backupName` or `mcbackup.resticHostname` must be unique!
       resticHostname:
-
       # At least one of RESTIC_PASSWORD* env variables need to be defined, see https://restic.readthedocs.io/en/latest/030_preparing_a_new_repo.html
-      resticEnvs:
-        {}
-        # RESTIC_PASSWORD: restic-password
+      resticEnvs: {}
+      # RESTIC_PASSWORD: restic-password
 
       ## Additional minecraft container environment variables
       ## Values can be either variable values or `valueFrom` yaml
       ##
-      extraEnv:
-        {}
-        # some_variable: some value
-        # another_variable:
-        #   valueFrom:
-        #     fieldRef:
-        #       fieldPath: status.hostIP
+      extraEnv: {}
+      # some_variable: some value
+      # another_variable:
+      #   valueFrom:
+      #     fieldRef:
+      #       fieldPath: status.hostIP
 
       ## Additional environment variables to add to the mc-backup container from
       ## ConfigMaps and Secrets
       ##
       envFrom: []
-
       resources:
         requests:
           cpu: 100m
@@ -355,7 +318,6 @@ spec:
         limits:
           cpu: 500m
           memory: 512Mi
-
       persistence:
         annotations: {}
         ## minecraft data Persistent Volume Storage Class

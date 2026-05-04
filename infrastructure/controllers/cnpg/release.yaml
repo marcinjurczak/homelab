@@ -4,8 +4,6 @@ metadata:
   name: cnpg
   namespace: cnpg-system
 spec:
-  interval: 10m
-  timeout: 5m
   chart:
     spec:
       chart: cloudnative-pg
@@ -16,8 +14,6 @@ spec:
         namespace: flux-system
       interval: 10m
   releaseName: cnpg
-  driftDetection:
-    mode: enabled
   values:
     nodeSelector:
       is-rpi: "true"

@@ -10,6 +10,6 @@ resources:
   - nfs-subdir-external-provisioner
   - longhorn
   - kube-prometheus-stack
-  # - logging
+  - logging
   - tailscale
   - arc

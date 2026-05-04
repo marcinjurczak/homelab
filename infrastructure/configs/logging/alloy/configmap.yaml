@@ -1,6 +1,9 @@
 apiVersion: v1
 kind: ConfigMap
+  
 metadata:
+  labels:
+    reconcile.fluxcd.io/watch: Enabled
   name: alloy-config
   namespace: logging
 data:

@@ -11,18 +11,6 @@ spec:
     name: arc-runner-set-chart
     namespace: flux-system
   releaseName: arc-runner-set
-  install:
-    strategy:
-      name: RetryOnFailure
-      retryInterval: 5m
-    crds: CreateReplace
-    remediation:
-      retries: 3
-  upgrade:
-    strategy:
-      name: RetryOnFailure
-      retryInterval: 5m
-    crds: CreateReplace
   driftDetection:
     mode: enabled
   dependsOn:

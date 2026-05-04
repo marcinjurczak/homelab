@@ -4,8 +4,6 @@ metadata:
   name: loki
   namespace: logging
 spec:
-  interval: 10m
-  timeout: 5m
   chart:
     spec:
       chart: loki
@@ -16,8 +14,6 @@ spec:
         namespace: flux-system
       interval: 10m
   releaseName: loki
-  driftDetection:
-    mode: enabled
   values:
     loki:
       commonConfig:
@@ -38,7 +34,6 @@ spec:
         volume_enabled: true
       ruler:
         enable_api: true
-
     minio:
       enabled: true
       resources:
@@ -48,7 +43,6 @@ spec:
         limits:
           cpu: "500m"
           memory: "512Mi"
-          
     chunksCache:
       allocatedCPU: 100m
       allocatedMemory: 512
@@ -59,7 +53,6 @@ spec:
         limits:
           cpu: "200m"
           memory: "640Mi"
-
     resultsCache:
       allocatedCPU: 50m
       allocatedMemory: 256
@@ -70,19 +63,16 @@ spec:
         limits:
           cpu: "100m"
           memory: "320Mi"
-
     deploymentMode: Monolithic
-
     singleBinary:
       replicas: 1
       resources:
         requests:
           cpu: "200m"
-          memory: "512Mi" # Minimum to keep the Go runtime stable
+          memory: "512Mi"
         limits:
-          cpu: "1000m"    # Allow it to use a full core during heavy Grep/Regex searches
+          cpu: "1000m"
           memory: "2Gi"
-
     # Zero out replica counts of other deployment modes
     backend:
       replicas: 0
@@ -90,7 +80,6 @@ spec:
       replicas: 0
     write:
       replicas: 0
-
     ingester:
       replicas: 0
     querier:

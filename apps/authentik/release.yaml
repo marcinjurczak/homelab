@@ -4,8 +4,6 @@ metadata:
   name: authentik
   namespace: authentik
 spec:
-  interval: 10m
-  timeout: 5m
   chart:
     spec:
       chart: authentik
@@ -16,8 +14,6 @@ spec:
         namespace: flux-system
       interval: 10m
   releaseName: authentik
-  driftDetection:
-    mode: enabled
   values:
     global:
       env:
@@ -48,9 +44,9 @@ spec:
       resources:
         requests:
           cpu: "100m"
-          memory: "300Mi" # Worker usually needs more RAM than the Server
+          memory: "300Mi"
         limits:
-          cpu: "1000m"    # Allow burst for task processing
+          cpu: "1000m"
           memory: "768Mi"
     postgresql:
       enabled: false

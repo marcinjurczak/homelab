@@ -3,6 +3,7 @@ kind: ConfigMap
 metadata:
   labels:
     grafana_dashboard: "1"
+    reconcile.fluxcd.io/watch: Enabled
   name: dashboard-configmap
   namespace: monitoring
 data:

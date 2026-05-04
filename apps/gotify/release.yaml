@@ -4,8 +4,6 @@ metadata:
   name: gotify
   namespace: gotify
 spec:
-  interval: 10m
-  timeout: 5m
   chart:
     spec:
       chart: gotify
@@ -16,12 +14,9 @@ spec:
         namespace: flux-system
       interval: 10m
   releaseName: gotify
-  driftDetection:
-    mode: enabled
   values:
     image:
       tag: 2.7.3
-    
     resources:
       requests:
         cpu: 10m
@@ -29,10 +24,8 @@ spec:
       limits:
         cpu: 100m
         memory: 64Mi
-
     nodeSelector:
       is-rpi: "true"
-
   postRenderers:
   - kustomize:
       patches:

@@ -4,15 +4,11 @@ metadata:
   name: arc-controller
   namespace: arc-systems
 spec:
-  interval: 10m
-  timeout: 5m
   chartRef:
     kind: OCIRepository
     name: arc-controller-chart
     namespace: flux-system
   releaseName: arc-controller
-  driftDetection:
-    mode: enabled
   values:
     resources:
       requests:

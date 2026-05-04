@@ -1,0 +1,39 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  labels:
+    reconcile.fluxcd.io/watch: Enabled
+  name: coredns
+  namespace: kube-system
+data:
+  Corefile: |
+    .:53 {
+        errors
+        health
+        ready
+        kubernetes cluster.local in-addr.arpa ip6.arpa {
+          pods insecure
+          fallthrough in-addr.arpa ip6.arpa
+        }
+        hosts /etc/coredns/NodeHosts {
+          ttl 60
+          reload 15s
+          fallthrough
+        }
+        prometheus :9153
+        cache 30
+        loop
+        reload
+        loadbalance
+        import /etc/coredns/custom/*.override
+        forward . 8.8.8.8 1.1.1.1
+    }
+    import /etc/coredns/custom/*.server
+  NodeHosts: |
+    192.168.1.10 rpi5-1
+    192.168.1.11 rpi5-2
+    192.168.1.12 rpi5-3
+    192.168.1.13 rpi4-1
+    192.168.1.21 minipc-1
+    192.168.1.22 minipc-2
+    192.168.1.23 minipc-3

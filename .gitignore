@@ -2,3 +2,5 @@
 *.env
 *.pub
 *.key
+.codex
+.claude

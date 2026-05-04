@@ -4,6 +4,7 @@ metadata:
   name: cert-manager
   namespace: cert-manager
 spec:
+  interval: 10m
   chart:
     spec:
       chart: cert-manager
@@ -18,13 +19,13 @@ spec:
     installCRDs: true
     replicaCount: 1
     extraArgs:
-    - --dns01-recursive-nameservers=1.1.1.1:53,9.9.9.9:53
-    - --dns01-recursive-nameservers-only
+      - --dns01-recursive-nameservers=1.1.1.1:53,9.9.9.9:53
+      - --dns01-recursive-nameservers-only
     podDnsPolicy: None
     podDnsConfig:
       nameservers:
-      - 1.1.1.1
-      - 9.9.9.9
+        - 1.1.1.1
+        - 9.9.9.9
     resources:
       requests:
         cpu: "10m"

@@ -4,6 +4,7 @@ metadata:
   name: gotify
   namespace: gotify
 spec:
+  interval: 10m
   chart:
     spec:
       chart: gotify
@@ -27,16 +28,16 @@ spec:
     nodeSelector:
       is-rpi: "true"
   postRenderers:
-  - kustomize:
-      patches:
-      - target:
-          version: v1
-          kind: Service
-          name: gotify-headless
-        patch: |
-          apiVersion: v1
-          kind: Service
-          metadata:
-            name: gotify-headless
-            annotations:
-              tailscale.com/expose: "true"
+    - kustomize:
+        patches:
+          - target:
+              version: v1
+              kind: Service
+              name: gotify-headless
+            patch: |
+              apiVersion: v1
+              kind: Service
+              metadata:
+                name: gotify-headless
+                annotations:
+                  tailscale.com/expose: "true"

@@ -4,6 +4,7 @@ metadata:
   name: minecraft
   namespace: minecraft
 spec:
+  interval: 10m
   chart:
     spec:
       chart: minecraft
@@ -217,9 +218,9 @@ spec:
         Size: 10Gi
         accessModes:
           - ReadWriteOnce
-        # existingClaim: nil
-        ## specify a subpath in the volume where the data is. Useful when sharing volumes with other apps.
-        # subPath: /path/to/dataDir
+          # existingClaim: nil
+          ## specify a subpath in the volume where the data is. Useful when sharing volumes with other apps.
+          # subPath: /path/to/dataDir
     podAnnotations: {}
     podLabels: {}
     deploymentAnnotations: {}

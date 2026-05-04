@@ -4,6 +4,7 @@ metadata:
   name: stirling-pdf
   namespace: stirling-pdf
 spec:
+  interval: 10m
   chart:
     spec:
       chart: stirling-pdf-chart

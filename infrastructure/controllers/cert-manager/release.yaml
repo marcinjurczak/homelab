@@ -20,7 +20,7 @@ spec:
     mode: enabled
   values:
     installCRDs: true
-    replicaCount: 3
+    replicaCount: 1
     extraArgs:
     - --dns01-recursive-nameservers=1.1.1.1:53,9.9.9.9:53
     - --dns01-recursive-nameservers-only
@@ -29,3 +29,31 @@ spec:
       nameservers:
       - 1.1.1.1
       - 9.9.9.9
+      
+    resources:
+      requests:
+        cpu: "10m"
+        memory: "32Mi"
+      limits:
+        cpu: "100m"
+        memory: "128Mi"
+
+    webhook:
+      replicaCount: 1
+      resources:
+        requests:
+          cpu: "10m"
+          memory: "32Mi"
+        limits:
+          cpu: "100m"
+          memory: "64Mi"
+
+    cainjector:
+      replicaCount: 1
+      resources:
+        requests:
+          cpu: "10m"
+          memory: "64Mi"
+        limits:
+          cpu: "100m"
+          memory: "128Mi"

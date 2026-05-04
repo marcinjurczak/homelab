@@ -84,6 +84,13 @@ spec:
             - send_resolved: true
               api_url_file: /etc/alertmanager/secrets/alertmanager-discord-webhook-secret/webhook-url
           inhibit_rules: []
+        resources:
+          requests:
+            cpu: "10m"
+            memory: "64Mi"
+          limits:
+            cpu: "100m"
+            memory: "128Mi"
     grafana:
       enabled: true
       fullnameOverride: grafana
@@ -110,6 +117,13 @@ spec:
           tailscale.com/expose: 'true'
       serviceMonitor:
         enabled: true
+      resources:
+        requests:
+          cpu: "100m"
+          memory: "256Mi"
+        limits:
+          cpu: "500m"
+          memory: "512Mi"
     kubeApiServer:
       enabled: true
     kubelet:
@@ -154,6 +168,13 @@ spec:
             sourceLabels:
             - __meta_kubernetes_pod_node_name
             targetLabel: kubernetes_node
+      resources:
+        requests:
+          cpu: "10m"
+          memory: "128Mi"
+        limits:
+          cpu: "100m"
+          memory: "256Mi"
     nodeExporter:
       enabled: true
       serviceMonitor:
@@ -185,10 +206,11 @@ spec:
             targetLabel: kubernetes_node
       resources:
         requests:
-          memory: 512Mi
-          cpu: 250m
+          memory: "64Mi"
+          cpu: "100m"
         limits:
-          memory: 2048Mi
+          memory: "128Mi"
+          cpu: "200m"
     prometheusOperator:
       enabled: true
       prometheusConfigReloader:
@@ -207,12 +229,19 @@ spec:
         serviceMonitorSelectorNilUsesHelmValues: false
         podMonitorSelectorNilUsesHelmValues: false
         probeSelectorNilUsesHelmValues: false
-        retention: 6h
+        retention: 168h
         enableAdminAPI: true
         walCompression: true
         scrapeInterval: 30s
         evaluationInterval: 30s
         nodeSelector:
           is-minipc: "true"
+        resources:
+          requests:
+            cpu: "250m"
+            memory: "1Gi"
+          limits:
+            cpu: "1000m"
+            memory: "2Gi"
     thanosRuler:
       enabled: false

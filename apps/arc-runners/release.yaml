@@ -32,8 +32,21 @@ spec:
         - name: listener
           resources:
             requests:
-              cpu: 100m
-              memory: 128Mi
+              cpu: "50m"
+              memory: "64Mi"
             limits:
+              cpu: "200m"
+              memory: "128Mi"
+    template:
+      spec:
+        nodeSelector:
+          is-minipc: "true"
+        containers:
+        - name: runner
+          resources:
+            requests:
               cpu: 500m
-              memory: 512Mi
+              memory: 1Gi
+            limits:
+              cpu: 2000m
+              memory: 2Gi

@@ -18,3 +18,13 @@ spec:
   releaseName: cnpg
   driftDetection:
     mode: enabled
+  values:
+    nodeSelector:
+      is-rpi: "true"
+    resources:
+      requests:
+        cpu: "100m"
+        memory: "100Mi"
+      limits:
+        cpu: "200m"
+        memory: "200Mi"

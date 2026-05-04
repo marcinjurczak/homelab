@@ -21,6 +21,15 @@ spec:
   values:
     image:
       tag: 2.1.1
+    nodeSelector:
+      is-minipc: "true"
+    resources:
+      requests:
+        cpu: "100m"
+        memory: "512Mi"
+      limits:
+        cpu: "2000m"
+        memory: "1.5Gi"
     service:
       servicename: stirling-pdf
     probes:

@@ -19,6 +19,8 @@ spec:
   driftDetection:
     mode: enabled
   values:
+    nodeSelector:
+      is-rpi: "true"
     storageClass:
       create: true
       defaultClass: false
@@ -27,3 +29,10 @@ spec:
     nfs:
       server: 192.168.1.200
       path: /media
+    resources:
+      requests:
+        cpu: "10m"
+        memory: "32Mi"
+      limits:
+        cpu: "100m"
+        memory: "64Mi"

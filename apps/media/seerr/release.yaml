@@ -4,6 +4,7 @@ metadata:
   name: seerr
   namespace: media
 spec:
+  interval: 10m
   chartRef:
     kind: OCIRepository
     name: seerr-chart

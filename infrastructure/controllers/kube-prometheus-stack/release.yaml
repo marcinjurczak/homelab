@@ -4,6 +4,7 @@ metadata:
   name: kube-prometheus-stack
   namespace: monitoring
 spec:
+  interval: 10m
   chart:
     spec:
       chart: kube-prometheus-stack
@@ -59,26 +60,26 @@ spec:
         enabled: false
       alertmanagerSpec:
         secrets:
-        - alertmanager-discord-webhook-secret
+          - alertmanager-discord-webhook-secret
         config:
           global:
             resolve_timeout: 5m
           route:
             group_by:
-            - alertname
+              - alertname
             group_wait: 30s
             group_interval: 5m
             repeat_interval: 1h
             receiver: default-receiver
             routes:
-            - receiver: discord-receiver
-              continue: true
+              - receiver: discord-receiver
+                continue: true
           receivers:
-          - name: default-receiver
-          - name: discord-receiver
-            webhook_configs:
-            - send_resolved: true
-              api_url_file: /etc/alertmanager/secrets/alertmanager-discord-webhook-secret/webhook-url
+            - name: default-receiver
+            - name: discord-receiver
+              webhook_configs:
+                - send_resolved: true
+                  api_url_file: /etc/alertmanager/secrets/alertmanager-discord-webhook-secret/webhook-url
           inhibit_rules: []
         resources:
           requests:
@@ -95,15 +96,15 @@ spec:
       defaultDashboardsEnabled: true
       defaultDashboardsTimezone: Europe/Warsaw
       additionalDataSources:
-      - name: Loki
-        uid: loki
-        type: loki
-        access: proxy
-        url: http://loki.logging.svc.cluster.local:3100
-        jsonData:
-          httpHeaderName1: X-Scope-OrgID
-        secureJsonData:
-          httpHeaderValue1: "1"
+        - name: Loki
+          uid: loki
+          type: loki
+          access: proxy
+          url: http://loki.logging.svc.cluster.local:3100
+          jsonData:
+            httpHeaderName1: X-Scope-OrgID
+          secureJsonData:
+            httpHeaderValue1: "1"
       admin:
         existingSecret: grafana-secret
         userKey: admin-user
@@ -126,14 +127,14 @@ spec:
       enabled: true
       serviceMonitor:
         metricRelabelings:
-        - action: replace
-          sourceLabels:
-          - node
-          targetLabel: instance
+          - action: replace
+            sourceLabels:
+              - node
+            targetLabel: instance
     kubeControllerManager:
       enabled: true
       endpoints:
-      - 192.168.0.201
+        - 192.168.0.201
     coreDns:
       enabled: true
     kubeDns:
@@ -143,11 +144,11 @@ spec:
     kubeScheduler:
       enabled: true
       endpoints:
-      - 192.168.0.201
+        - 192.168.0.201
     kubeProxy:
       enabled: true
       endpoints:
-      - 192.168.0.201
+        - 192.168.0.201
     kubeStateMetrics:
       enabled: true
     kube-state-metrics:
@@ -158,12 +159,12 @@ spec:
         monitor:
           enabled: true
           relabelings:
-          - action: replace
-            regex: (.*)
-            replacement: $1
-            sourceLabels:
-            - __meta_kubernetes_pod_node_name
-            targetLabel: kubernetes_node
+            - action: replace
+              regex: (.*)
+              replacement: $1
+              sourceLabels:
+                - __meta_kubernetes_pod_node_name
+              targetLabel: kubernetes_node
       resources:
         requests:
           cpu: "10m"
@@ -175,31 +176,31 @@ spec:
       enabled: true
       serviceMonitor:
         relabelings:
-        - action: replace
-          regex: (.*)
-          replacement: $1
-          sourceLabels:
-          - __meta_kubernetes_pod_node_name
-          targetLabel: kubernetes_node
+          - action: replace
+            regex: (.*)
+            replacement: $1
+            sourceLabels:
+              - __meta_kubernetes_pod_node_name
+            targetLabel: kubernetes_node
     prometheus-node-exporter:
       fullnameOverride: node-exporter
       podLabels:
         jobLabel: node-exporter
       extraArgs:
-      - --collector.filesystem.mount-points-exclude=^/(dev|proc|sys|var/lib/docker/.+|var/lib/kubelet/.+)($|/)
-      - --collector.filesystem.fs-types-exclude=^(autofs|binfmt_misc|bpf|cgroup2?|configfs|debugfs|devpts|devtmpfs|fusectl|hugetlbfs|iso9660|mqueue|nsfs|overlay|proc|procfs|pstore|rpc_pipefs|securityfs|squashfs|sysfs|tracefs)$
+        - --collector.filesystem.mount-points-exclude=^/(dev|proc|sys|var/lib/docker/.+|var/lib/kubelet/.+)($|/)
+        - --collector.filesystem.fs-types-exclude=^(autofs|binfmt_misc|bpf|cgroup2?|configfs|debugfs|devpts|devtmpfs|fusectl|hugetlbfs|iso9660|mqueue|nsfs|overlay|proc|procfs|pstore|rpc_pipefs|securityfs|squashfs|sysfs|tracefs)$
       service:
         portName: http-metrics
       prometheus:
         monitor:
           enabled: true
           relabelings:
-          - action: replace
-            regex: (.*)
-            replacement: $1
-            sourceLabels:
-            - __meta_kubernetes_pod_node_name
-            targetLabel: kubernetes_node
+            - action: replace
+              regex: (.*)
+              replacement: $1
+              sourceLabels:
+                - __meta_kubernetes_pod_node_name
+              targetLabel: kubernetes_node
       resources:
         requests:
           memory: "64Mi"

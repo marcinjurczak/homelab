@@ -4,6 +4,7 @@ metadata:
   name: longhorn
   namespace: longhorn-system
 spec:
+  interval: 10m
   chart:
     spec:
       chart: longhorn
@@ -19,10 +20,10 @@ spec:
       defaultClass: true
     longhornManager:
       tolerations:
-      - key: node-role.kubernetes.io/master
-        operator: Equal
-        value: 'true'
-        effect: NoSchedule
+        - key: node-role.kubernetes.io/master
+          operator: Equal
+          value: 'true'
+          effect: NoSchedule
       resources:
         requests:
           cpu: "100m"

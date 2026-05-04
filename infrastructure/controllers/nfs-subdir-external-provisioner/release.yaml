@@ -4,6 +4,7 @@ metadata:
   name: nfs-subdir-external-provisioner
   namespace: default
 spec:
+  interval: 10m
   chart:
     spec:
       chart: nfs-subdir-external-provisioner

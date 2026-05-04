@@ -49,6 +49,28 @@ spec:
           cpu: "500m"
           memory: "512Mi"
           
+    chunksCache:
+      allocatedCPU: 100m
+      allocatedMemory: 512
+      resources:
+        requests:
+          cpu: "50m"
+          memory: "640Mi"
+        limits:
+          cpu: "200m"
+          memory: "640Mi"
+
+    resultsCache:
+      allocatedCPU: 50m
+      allocatedMemory: 256
+      resources:
+        requests:
+          cpu: "25m"
+          memory: "320Mi"
+        limits:
+          cpu: "100m"
+          memory: "320Mi"
+
     deploymentMode: Monolithic
 
     singleBinary:

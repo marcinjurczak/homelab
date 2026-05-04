@@ -33,6 +33,27 @@ spec:
   values:
     deploymentMode: Monolithic
     loki:
+      storage:
+        type: s3
+        s3:
+          endpoint: loki-minio.logging.svc.cluster.local:9000
+          bucketnames: loki-chunks-data
+          region: main
+          access_key_id: ${ACCESS_KEY_ID}
+          secret_access_key: ${SECRET_ACCESS_KEY}
+          s3forcepathstyle: true
+          insecure: true
+      extraEnv:
+      - name: ACCESS_KEY_ID
+        valueFrom:
+          secretKeyRef:
+            name: loki-secret
+            key: access-key-id
+      - name: SECRET_ACCESS_KEY
+        valueFrom:
+          secretKeyRef:
+            name: loki-secret
+            key: secret-access-key
       commonConfig:
         replication_factor: 1
       compactor:
@@ -86,7 +107,10 @@ spec:
     bloomGateway:
       replicas: 0
     minio:
-      address: http://loki-minio.logging.svc.cluster.local:9000
+      buckets:
+        - name: loki-chunks-data
+          policy: public
+          purge: false
       enabled: true
       persistence:
         enabled: true

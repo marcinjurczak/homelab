@@ -31,7 +31,7 @@ spec:
   driftDetection:
     mode: enabled
   values:
-    deploymentMode: SingleBinary
+    deploymentMode: Monolithic
     loki:
       commonConfig:
         replication_factor: 1

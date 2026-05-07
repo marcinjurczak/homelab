@@ -23,14 +23,22 @@ spec:
             secretKeyRef:
               name: authentik-postgres-app
               key: password
+        - name: AUTHENTIK_POSTGRESQL__HOST
+          value: authentik-postgres-rw.authentik.svc.cluster.local
+        - name: AUTHENTIK_POSTGRESQL__PORT
+          value: "5432"
+        - name: AUTHENTIK_POSTGRESQL__NAME
+          value: authentik
+        - name: AUTHENTIK_POSTGRESQL__USER
+          value: authentik
     authentik:
       existingSecret:
         secretName: authentik-secret
-      postgresql:
-        host: authentik-postgres-rw.authentik.svc.cluster.local
-        port: 5432
-        name: authentik
-        user: authentik
+      # postgresql:
+      #   host: authentik-postgres-rw.authentik.svc.cluster.local
+      #   port: 5432
+      #   name: authentik
+      #   user: authentik
     server:
       replicas: 1
       resources:

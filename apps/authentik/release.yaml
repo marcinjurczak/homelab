@@ -44,19 +44,19 @@ spec:
       resources:
         requests:
           cpu: "100m"
-          memory: "256Mi"
+          memory: "512Mi"
         limits:
           cpu: "500m"
-          memory: "512Mi"
+          memory: "1Gi"
     worker:
       replicas: 1
       resources:
         requests:
           cpu: "100m"
-          memory: "300Mi"
+          memory: "512Mi"
         limits:
           cpu: "1000m"
-          memory: "768Mi"
+          memory: "1Gi"
     postgresql:
       enabled: false
     redis:

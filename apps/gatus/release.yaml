@@ -37,24 +37,24 @@ spec:
     envFrom:
       - secretRef:
           name: gatus-secret
-      - secretRef:
-          name: gatus-authentik-secret
-          optional: true
+      # - secretRef:
+      #     name: gatus-authentik-secret
+      #     optional: true
     config:
-      sso:
-        enabled: true
-        provider: generic
-        client_id: ${AUTHENTIK_CLIENT_ID}
-        client_secret: ${AUTHENTIK_CLIENT_SECRET}
-        auth_url: ${AUTHENTIK_BASE_URL}/application/o/authorize/
-        token_url: ${AUTHENTIK_BASE_URL}/application/o/token/
-        user_info_url: ${AUTHENTIK_BASE_URL}/application/o/userinfo/
-        redirect_url: https://gatus.homelab.example.com/
-        scopes:
-          - openid
-          - profile
-          - email
-        default_redirect_url: https://gatus.homelab.example.com/
+      # sso:
+      #   enabled: true
+      #   provider: generic
+      #   client_id: ${AUTHENTIK_CLIENT_ID}
+      #   client_secret: ${AUTHENTIK_CLIENT_SECRET}
+      #   auth_url: ${AUTHENTIK_BASE_URL}/application/o/authorize/
+      #   token_url: ${AUTHENTIK_BASE_URL}/application/o/token/
+      #   user_info_url: ${AUTHENTIK_BASE_URL}/application/o/userinfo/
+      #   redirect_url: https://gatus.homelab.example.com/
+      #   scopes:
+      #     - openid
+      #     - profile
+      #     - email
+      #   default_redirect_url: https://gatus.homelab.example.com/
       alerting:
         discord:
           default-alert:
@@ -81,22 +81,22 @@ spec:
             - type: discord
         - name: seerr
           group: media
-          url: http://seerr.media.svc.cluster.local/api/v1/status
+          url: http://seerr-seerr-chart.media.svc.cluster.local/api/v1/status
           interval: 30s
           conditions:
             - '[STATUS] == 200'
             - '[RESPONSE_TIME] < 300ms'
           alerts:
             - type: discord
-        - name: immich
-          group: media
-          url: http://immich-server.immich.svc.cluster.local:2283/api/server/ping
-          interval: 30s
-          conditions:
-            - '[STATUS] == 200'
-            - '[RESPONSE_TIME] < 100ms'
-          alerts:
-            - type: discord
+        # - name: immich
+        #   group: media
+        #   url: http://immich-server.immich.svc.cluster.local:2283/api/server/ping
+        #   interval: 30s
+        #   conditions:
+        #     - '[STATUS] == 200'
+        #     - '[RESPONSE_TIME] < 100ms'
+        #   alerts:
+        #     - type: discord
         - name: traefik-tcp
           group: traefik
           url: tcp://traefik.traefik.svc.cluster.local:443
@@ -169,6 +169,24 @@ spec:
         - name: grafana
           group: monitoring
           url: http://grafana.monitoring.svc.cluster.local/api/health
+          interval: 30s
+          conditions:
+            - '[STATUS] == 200'
+            - '[RESPONSE_TIME] < 100ms'
+          alerts:
+            - type: discord
+        - name: loki
+          group: monitoring
+          url: http://loki.logging.svc.cluster.local:3100/ready
+          interval: 30s
+          conditions:
+            - '[STATUS] == 200'
+            - '[RESPONSE_TIME] < 100ms'
+          alerts:
+            - type: discord
+        - name: alloy
+          group: monitoring
+          url: http://alloy.logging.svc.cluster.local:12345/-/healthy
           interval: 30s
           conditions:
             - '[STATUS] == 200'
@@ -314,58 +332,58 @@ spec:
           alerts:
             - type: discord
             - type: gotify
-        - name: mealie
-          group: services
-          url: http://mealie.mealie.svc.cluster.local:9000
-          interval: 30s
-          conditions:
-            - '[STATUS] == 200'
-            - '[RESPONSE_TIME] < 250ms'
-          alerts:
-            - type: discord
-        - name: stirling-pdf
-          group: services
-          url: http://stirling-pdf.stirling-pdf.svc.cluster.local:8080/api/v1/info/status
-          interval: 30s
-          conditions:
-            - '[STATUS] == 200'
-            - '[BODY].status == UP'
-            - '[RESPONSE_TIME] < 250ms'
-          alerts:
-            - type: discord
-        - name: authentik-server
-          group: services
-          url: http://authentik-server.authentik.svc.cluster.local
-          interval: 30s
-          conditions:
-            - '[STATUS] == 200'
-            - '[RESPONSE_TIME] < 250ms'
-          alerts:
-            - type: discord
-        - name: authentik-postgres
-          group: postgres
-          url: tcp://authentik-postgres-rw.authentik.svc.cluster.local:5432
-          interval: 30s
-          conditions:
-            - '[CONNECTED] == true'
-            - '[RESPONSE_TIME] < 50ms'
-          alerts:
-            - type: discord
-        - name: immich-postgres
-          group: postgres
-          url: tcp://immich-postgres-rw.immich.svc.cluster.local:5432
-          interval: 30s
-          conditions:
-            - '[CONNECTED] == true'
-            - '[RESPONSE_TIME] < 50ms'
-          alerts:
-            - type: discord
-        - name: mealie-postgres
-          group: postgres
-          url: tcp://mealie-postgres-rw.mealie.svc.cluster.local:5432
-          interval: 30s
-          conditions:
-            - '[CONNECTED] == true'
-            - '[RESPONSE_TIME] < 50ms'
-          alerts:
-            - type: discord
+        # - name: mealie
+        #   group: services
+        #   url: http://mealie.mealie.svc.cluster.local:9000
+        #   interval: 30s
+        #   conditions:
+        #     - '[STATUS] == 200'
+        #     - '[RESPONSE_TIME] < 250ms'
+        #   alerts:
+        #     - type: discord
+        # - name: stirling-pdf
+        #   group: services
+        #   url: http://stirling-pdf.stirling-pdf.svc.cluster.local:8080/api/v1/info/status
+        #   interval: 30s
+        #   conditions:
+        #     - '[STATUS] == 200'
+        #     - '[BODY].status == UP'
+        #     - '[RESPONSE_TIME] < 250ms'
+        #   alerts:
+        #     - type: discord
+        # - name: authentik-server
+        #   group: services
+        #   url: http://authentik-server.authentik.svc.cluster.local
+        #   interval: 30s
+        #   conditions:
+        #     - '[STATUS] == 200'
+        #     - '[RESPONSE_TIME] < 250ms'
+        #   alerts:
+        #     - type: discord
+        # - name: authentik-postgres
+        #   group: postgres
+        #   url: tcp://authentik-postgres-rw.authentik.svc.cluster.local:5432
+        #   interval: 30s
+        #   conditions:
+        #     - '[CONNECTED] == true'
+        #     - '[RESPONSE_TIME] < 50ms'
+        #   alerts:
+        #     - type: discord
+        # - name: immich-postgres
+        #   group: postgres
+        #   url: tcp://immich-postgres-rw.immich.svc.cluster.local:5432
+        #   interval: 30s
+        #   conditions:
+        #     - '[CONNECTED] == true'
+        #     - '[RESPONSE_TIME] < 50ms'
+        #   alerts:
+        #     - type: discord
+        # - name: mealie-postgres
+        #   group: postgres
+        #   url: tcp://mealie-postgres-rw.mealie.svc.cluster.local:5432
+        #   interval: 30s
+        #   conditions:
+        #     - '[CONNECTED] == true'
+        #     - '[RESPONSE_TIME] < 50ms'
+        #   alerts:
+        #     - type: discord

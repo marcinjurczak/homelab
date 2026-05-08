@@ -9,7 +9,7 @@ resources:
   - pihole
   - nfs-subdir-external-provisioner
   - longhorn
-  - authentik
+  # - authentik
   - kube-prometheus-stack
   - logging
   - tailscale

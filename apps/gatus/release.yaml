@@ -37,7 +37,24 @@ spec:
     envFrom:
       - secretRef:
           name: gatus-secret
+      - secretRef:
+          name: gatus-authentik-secret
+          optional: true
     config:
+      sso:
+        enabled: true
+        provider: generic
+        client_id: ${AUTHENTIK_CLIENT_ID}
+        client_secret: ${AUTHENTIK_CLIENT_SECRET}
+        auth_url: ${AUTHENTIK_BASE_URL}/application/o/authorize/
+        token_url: ${AUTHENTIK_BASE_URL}/application/o/token/
+        user_info_url: ${AUTHENTIK_BASE_URL}/application/o/userinfo/
+        redirect_url: https://gatus.jurczak.site/
+        scopes:
+          - openid
+          - profile
+          - email
+        default_redirect_url: https://gatus.jurczak.site/
       alerting:
         discord:
           default-alert:

@@ -122,13 +122,13 @@ spec:
             httpHeaderValue1: "1"
       grafana.ini:
         auth:
-            signout_redirect_url: "https://authentik.homelab.example.com/application/o/<application_slug>/end-session/"
+            signout_redirect_url: "https://authentik.homelab.example.com/application/o/grafana/end-session/"
             oauth_auto_login: true
         auth.generic_oauth:
             name: authentik
             enabled: true
-            client_id: ${GRAFANA_AUTHENTIK_CLIENT_ID}
-            client_secret: ${GRAFANA_AUTHENTIK_CLIENT_SECRET}
+            client_id: $__env{GRAFANA_AUTHENTIK_CLIENT_ID}
+            client_secret: $__env{GRAFANA_AUTHENTIK_CLIENT_SECRET}
             scopes: "openid profile email entitlements"
             auth_url: "https://authentik.homelab.example.com/application/o/authorize/"
             token_url: "https://authentik.homelab.example.com/application/o/token/"

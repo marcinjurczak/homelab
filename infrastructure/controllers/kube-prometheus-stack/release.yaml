@@ -95,6 +95,21 @@ spec:
       forceDeployDashboards: false
       defaultDashboardsEnabled: true
       defaultDashboardsTimezone: Europe/Warsaw
+      envFrom:
+        - secretRef:
+            name: grafana-authentik-secret
+            optional: true
+      env:
+        GRAFANA_AUTHENTIK_CLIENT_ID:
+          valueFrom:
+            secretKeyRef:
+              name: grafana-authentik-secret
+              key: GRAFANA_AUTHENTIK_CLIENT_ID
+        GRAFANA_AUTHENTIK_CLIENT_SECRET:
+          valueFrom:
+            secretKeyRef:
+              name: grafana-authentik-secret
+              key: GRAFANA_AUTHENTIK_CLIENT_SECRET
       additionalDataSources:
         - name: Loki
           uid: loki
@@ -105,6 +120,19 @@ spec:
             httpHeaderName1: X-Scope-OrgID
           secureJsonData:
             httpHeaderValue1: "1"
+      grafana.ini:
+        auth:
+            signout_redirect_url: "https://authentik.jurczak.site/application/o/<application_slug>/end-session/"
+            oauth_auto_login: true
+        auth.generic_oauth:
+            name: authentik
+            enabled: true
+            client_id: ${GRAFANA_AUTHENTIK_CLIENT_ID}
+            client_secret: ${GRAFANA_AUTHENTIK_CLIENT_SECRET}
+            scopes: "openid profile email entitlements"
+            auth_url: "https://authentik.jurczak.site/application/o/authorize/"
+            token_url: "https://authentik.jurczak.site/application/o/token/"
+            api_url: "https://authentik.jurczak.site/application/o/userinfo/"
       admin:
         existingSecret: grafana-secret
         userKey: admin-user

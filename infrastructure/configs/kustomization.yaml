@@ -6,6 +6,6 @@ resources:
   - traefik
   - longhorn
   - notifications
-  - authentik
+  # - authentik
   - kube-prometheus-stack
   - logging

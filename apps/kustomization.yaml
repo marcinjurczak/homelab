@@ -3,8 +3,8 @@ kind: Kustomization
 resources:
   - gatus
   - media
-  # - immich
-  # - mealie
+  - immich
+  - mealie
   - gotify
   # - minecraft
   # - nextcloud

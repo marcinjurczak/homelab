@@ -87,14 +87,16 @@ spec:
     persistentVolumeClaim:
       enabled: true
       size: 1Gi
+      accessModes:
+      - ReadWriteMany
     nodeSelector:
       is-minipc: "true"
     extraEnvVars:
-      TZ: Europe/Warsaw
-      DNSMASQ_USER: root
-      DHCP_ACTIVE: true
-      DHCP_START: 192.168.0.10
-      DHCP_END: 192.168.0.199
-      DHCP_ROUTER: 192.168.0.1
-      FTLCONF_LOCAL_IPV4: 192.168.1.101
-      INTERFACE: eth0
+      TZ: 'Europe/Warsaw'
+      DNSMASQ_USER: 'root'
+      FTLCONF_dhcp_active: 'true'
+      FTLCONF_dhcp_range_v4_start: '192.168.0.10'
+      FTLCONF_dhcp_range_v4_end: '192.168.0.199'
+      FTLCONF_dhcp_gateway_v4: '192.168.0.1'
+      FTLCONF_dns_reply_host_IPv4: '192.168.1.101'
+      FTLCONF_dns_interface: 'eth0'

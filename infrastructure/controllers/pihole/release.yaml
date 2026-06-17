@@ -34,7 +34,7 @@ spec:
       - https://pgl.yoyo.org/adservers/serverlist.php?hostformat=hosts&showintro=0&mimetype=plaintext
       - https://raw.githubusercontent.com/FadeMind/hosts.extras/master/UncheckyAds/hosts
       - https://raw.githubusercontent.com/bigdargon/hostsVN/master/hosts
-    replicaCount: 3
+    replicaCount: 1
     affinity:
         podAntiAffinity:
           requiredDuringSchedulingIgnoredDuringExecution:
@@ -95,8 +95,7 @@ spec:
       TZ: 'Europe/Warsaw'
       DNSMASQ_USER: 'root'
       FTLCONF_dhcp_active: 'true'
-      FTLCONF_dhcp_range_v4_start: '192.168.0.10'
-      FTLCONF_dhcp_range_v4_end: '192.168.0.199'
-      FTLCONF_dhcp_gateway_v4: '192.168.0.1'
-      FTLCONF_dns_reply_host_IPv4: '192.168.0.212'
+      FTLCONF_dhcp_start: '192.168.0.10'
+      FTLCONF_dhcp_end: '192.168.0.199'
+      FTLCONF_dhcp_router: '192.168.0.1'
       FTLCONF_dns_interface: 'eth0'

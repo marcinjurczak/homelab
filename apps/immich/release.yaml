@@ -76,7 +76,8 @@ spec:
           enabled: true
           size: 1Gi
           type: persistentVolumeClaim
-          accessMode: ReadWriteOnce
+          accessModes:
+            - ReadWriteOnce
     server:
       enabled: true
       service:
@@ -97,4 +98,5 @@ spec:
           enabled: true
           size: 10Gi
           type: persistentVolumeClaim
-          accessMode: ReadWriteOnce
+          accessModes:
+            - ReadWriteOnce

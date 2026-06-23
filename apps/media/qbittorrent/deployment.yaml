@@ -15,6 +15,9 @@ spec:
     spec:
       nodeSelector:
         is-minipc: "true"
+      securityContext:
+        readOnlyRootFilesystem: true
+        allowPrivilegeEscalation: false
       containers:
         - name: qbittorrent
           image: linuxserver/qbittorrent:5.1.4

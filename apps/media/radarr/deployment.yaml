@@ -13,6 +13,9 @@ spec:
       labels:
         app: radarr
     spec:
+      securityContext:
+        readOnlyRootFilesystem: true
+        allowPrivilegeEscalation: false
       containers:
       - name: radarr
         image: linuxserver/radarr:6.1.1

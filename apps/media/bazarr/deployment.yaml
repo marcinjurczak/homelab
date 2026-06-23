@@ -13,6 +13,9 @@ spec:
       labels:
         app: bazarr
     spec:
+      securityContext:
+        readOnlyRootFilesystem: true
+        allowPrivilegeEscalation: false
       containers:
       - name: bazarr
         image: linuxserver/bazarr:1.5.6

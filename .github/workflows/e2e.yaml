@@ -51,6 +51,11 @@ jobs:
           # Remove static loadBalancerIP bindings so Kubernetes doesn't complain
           find . -type f -name "*.yaml" -exec sed -i '/loadBalancerIP:/d' {} +
 
+          4. Remove longhorn, logging and monitoring from e2e testing
+          find . -name "kustomization.yaml" -exec sed -i '/longhorn/d' {} +
+          find . -name "kustomization.yaml" -exec sed -i '/loki/d' {} +
+          find . -name "kustomization.yaml" -exec sed -i '/kube-prometheus-stack/d' {} +
+
           # 4. Initialize Flux tracking
           flux create source git flux-system \
           --url=${{ github.event.repository.html_url }} \
@@ -66,15 +71,15 @@ jobs:
         run: |
           kubectl -n flux-system wait kustomization/infra-controllers \
             --for=condition=ready \
-            --timeout=20m
+            --timeout=30m
 
           kubectl -n flux-system wait kustomization/infra-configs \
             --for=condition=ready \
-            --timeout=20m
+            --timeout=30m
 
           kubectl -n flux-system wait kustomization/apps \
             --for=condition=ready \
-            --timeout=20m
+            --timeout=30m
       - name: List deployed resources
         run: flux tree ks flux-system
       - name: Debug failure

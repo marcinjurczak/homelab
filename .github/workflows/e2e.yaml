@@ -35,26 +35,29 @@ jobs:
             --from-file=age.agekey="${RUNNER_TEMP}/sops/age.agekey"
       - name: Setup cluster reconciliation
         run: |
-          # 1. Patch the NFS provisioner
+          # Patch the NFS provisioner
           sed -i 's/server: 192.168.1.200/server: 127.0.0.1/g' infrastructure/controllers/nfs-subdir-external-provisioner/release.yaml
           sed -i 's/path: \/media/path: \/tmp/g' infrastructure/controllers/nfs-subdir-external-provisioner/release.yaml
 
-          # 2. Global Storage Fix
+          # Global Storage Fix
           # Force custom storage classes to redirect to KinD's built-in default 'standard' class
-          # find . -type f -name "*.yaml" -exec sed -i 's/storageClassName: nfs-client/storageClassName: standard/g' {} +
-          # find . -type f -name "*.yaml" -exec sed -i 's/storageClassName: longhorn/storageClassName: standard/g' {} +
+          find . -type f -name "*.yaml" -exec sed -i 's/storageClassName: nfs-client/storageClassName: standard/g' {} +
+          find . -type f -name "*.yaml" -exec sed -i 's/storageClassName: longhorn/storageClassName: standard/g' {} +
 
-          # 3. Homelab IP & LoadBalancer bypass
+          # Homelab IP & LoadBalancer bypass
           # Switch type LoadBalancer to ClusterIP so services get internal IPs instantly in CI
           find . -type f -name "*.yaml" -exec sed -i 's/type: LoadBalancer/type: ClusterIP/g' {} +
 
           # Remove static loadBalancerIP bindings so Kubernetes doesn't complain
           find . -type f -name "*.yaml" -exec sed -i '/loadBalancerIP:/d' {} +
 
-          4. Remove longhorn, logging and monitoring from e2e testing
+          # Remove some components from e2e testing
           find . -name "kustomization.yaml" -exec sed -i '/longhorn/d' {} +
           find . -name "kustomization.yaml" -exec sed -i '/loki/d' {} +
           find . -name "kustomization.yaml" -exec sed -i '/kube-prometheus-stack/d' {} +
+          find . -name "kustomization.yaml" -exec sed -i '/arc-systems/d' {} +
+          find . -name "kustomization.yaml" -exec sed -i '/arc-runners/d' {} +
+          find . -name "kustomization.yaml" -exec sed -i '/tailscale/d' {} +
 
           # 4. Initialize Flux tracking
           flux create source git flux-system \

@@ -19,7 +19,7 @@ jobs:
         with:
           cluster_name: flux
           config: .github/kind/e2e.yaml
-          version: v0.30.0
+          version: v0.34.0
           node_image: kindest/node:v1.33.4
       - name: Install Flux in Kubernetes Kind
         run: flux install --components-extra source-watcher
@@ -35,9 +35,23 @@ jobs:
             --from-file=age.agekey="${RUNNER_TEMP}/sops/age.agekey"
       - name: Setup cluster reconciliation
         run: |
+          # 1. Patch the NFS provisioner
           sed -i 's/server: 192.168.0.200/server: 127.0.0.1/g' infrastructure/controllers/nfs-subdir-external-provisioner/release.yaml
           sed -i 's/path: \/media/path: \/tmp/g' infrastructure/controllers/nfs-subdir-external-provisioner/release.yaml
 
+          # 2. Global Storage Fix
+          # Force custom storage classes to redirect to KinD's built-in default 'standard' class
+          # find . -type f -name "*.yaml" -exec sed -i 's/storageClassName: nfs-client/storageClassName: standard/g' {} +
+          # find . -type f -name "*.yaml" -exec sed -i 's/storageClassName: longhorn/storageClassName: standard/g' {} +
+
+          # 3. Homelab IP & LoadBalancer bypass
+          # Switch type LoadBalancer to ClusterIP so services get internal IPs instantly in CI
+          find . -type f -name "*.yaml" -exec sed -i 's/type: LoadBalancer/type: ClusterIP/g' {} +
+          
+          # Remove static loadBalancerIP bindings so Kubernetes doesn't complain
+          find . -type f -name "*.yaml" -exec sed -i '/loadBalancerIP:/d' {} +
+
+          # 4. Initialize Flux tracking
           flux create source git flux-system \
           --url=${{ github.event.repository.html_url }} \
           --branch=${GITHUB_REF#refs/heads/} \

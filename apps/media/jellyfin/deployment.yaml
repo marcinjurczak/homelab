@@ -15,9 +15,6 @@ spec:
     spec:
       nodeSelector:
         is-minipc: "true"
-      securityContext:
-        readOnlyRootFilesystem: true
-        allowPrivilegeEscalation: false
       containers:
       - name: jellyfin
         image: jellyfin/jellyfin:10.11.8

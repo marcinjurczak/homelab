@@ -13,9 +13,6 @@ spec:
       labels:
         app: prowlarr
     spec:
-      securityContext:
-        readOnlyRootFilesystem: true
-        allowPrivilegeEscalation: false
       containers:
       - name: prowlarr
         image: linuxserver/prowlarr:2.3.5

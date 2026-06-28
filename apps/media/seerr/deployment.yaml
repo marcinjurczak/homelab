@@ -15,9 +15,6 @@ spec:
     spec:
       nodeSelector:
         is-minipc: "true"
-      securityContext:
-        readOnlyRootFilesystem: true
-        allowPrivilegeEscalation: false
       containers:
       - name: seerr
         image: seerr/seerr:v3.2.0

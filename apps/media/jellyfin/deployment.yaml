@@ -17,7 +17,7 @@ spec:
         is-minipc: "true"
       containers:
       - name: jellyfin
-        image: jellyfin/jellyfin:10.11.8
+        image: jellyfin/jellyfin:10.11.11
         resources:
           requests:
             cpu: 500m

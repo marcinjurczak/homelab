@@ -17,7 +17,7 @@ spec:
         is-minipc: "true"
       containers:
       - name: seerr
-        image: seerr/seerr:v3.2.0
+        image: seerr/seerr:v3.3.0
         env:
         volumeMounts:
         - name: config

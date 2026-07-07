@@ -4,3 +4,4 @@ resources:
   - namespace.yaml
   - tailscale-secret.yaml
   - release.yaml
+  - connector.yaml

@@ -8,3 +8,13 @@ spec:
   subnetRouter:
     advertiseRoutes:
       - "10.40.0.0/14"
+---
+apiVersion: tailscale.com/v1alpha1
+kind: Connector
+metadata:
+  name: ts-exit-node
+  namespace: tailscale
+spec:
+  replicas: 1
+  hostnamePrefix: ts-exit-node
+  exitNode: true

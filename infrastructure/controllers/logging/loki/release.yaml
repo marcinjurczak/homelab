@@ -32,6 +32,9 @@ spec:
 
       storage:
         type: s3
+        bucketNames:
+          chunks: loki-chunks
+          ruler: loki-chunks
         s3:
           endpoint: rustfs.logging.svc.cluster.local:9000 
           bucketnames: loki-chunks

@@ -3,3 +3,5 @@ kind: Kustomization
 resources:
   - namespace.yaml
   - loki/release.yaml
+  - rustfs/rustfs-secret.yaml
+  - rustfs/release.yaml

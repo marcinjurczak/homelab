@@ -22,14 +22,8 @@ spec:
       distributed:
         enabled: false
 
-    auth:
+    secret:
       existingSecret: "rustfs-s3-credentials"
-      existingSecretAccessKeyKey: "access-key"
-      existingSecretSecretKeyKey: "secret-key"
 
-    dataPersistence:
-      enabled: true
-      size: 50Gi
-
-    buckets:
-      - name: loki-chunks
+    storageclass:
+      dataStorageSize: "10Gi"

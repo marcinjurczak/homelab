@@ -30,14 +30,3 @@ spec:
   url: oci://ghcr.io/seerr-team/seerr/seerr-chart
   ref:
     tag: "3.7.0"
----
-apiVersion: source.toolkit.fluxcd.io/v1
-kind: OCIRepository
-metadata:
-  name: rustfs-chart
-  namespace: flux-system
-spec:
-  interval: 1h
-  url: oci://registry-1.docker.io/cloudpirates/rustfs
-  ref:
-    tag: "0.9.2"

@@ -218,6 +218,16 @@ spec:
         - --collector.filesystem.mount-points-exclude=^/(mnt|dev|proc|sys|var/lib/docker/.+|var/lib/kubelet/.+)($|/)
         - --collector.filesystem.fs-types-exclude=^(autofs|binfmt_misc|bpf|cgroup2?|configfs|debugfs|devpts|devtmpfs|fusectl|hugetlbfs|iso9660|mqueue|nsfs|overlay|proc|procfs|pstore|rpc_pipefs|securityfs|squashfs|sysfs|tracefs)$
         - --collector.rapl
+      containerSecurityContext:
+        runAsNonRoot: false
+        runAsUser: 0
+        runAsGroup: 0
+      extraHostVolumeMounts:
+        - name: sys
+          hostPath: /sys
+          mountPath: /host/sys
+          readOnly: true
+          mountPropagation: HostToContainer
       service:
         portName: http-metrics
       prometheus:

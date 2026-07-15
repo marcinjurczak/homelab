@@ -8,10 +8,10 @@ spec:
   chart:
     spec:
       chart: rustfs
-      version: 0.9.2
+      version: 0.8.0
       sourceRef:
-        kind: OCIRepository
-        name: rustfs-chart
+        kind: HelmRepository
+        name: rustfs
         namespace: flux-system
       interval: 10m
   releaseName: rustfs

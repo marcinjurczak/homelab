@@ -8,7 +8,7 @@ spec:
   chart:
     spec:
       chart: traefik
-      version: 38.0.2
+      version: 41.0.2
       sourceRef:
         kind: HelmRepository
         name: traefik
@@ -16,10 +16,9 @@ spec:
       interval: 10m
   releaseName: traefik
   values:
-    globalArguments:
+    additionalArguments:
       - --global.sendanonymoususage=false
       - --global.checknewversion=false
-    additionalArguments:
       - --serversTransport.insecureSkipVerify=true
       - --log.level=info
     deployment:
@@ -38,10 +37,12 @@ spec:
         memory: "512Mi"
     ports:
       web:
-        redirections:
-          entrypoint:
-            to: websecure
-            priority: 10
+        http:
+          redirections:
+            entryPoint:
+              to: websecure
+              scheme: https
+              permanent: true
       websecure:
         http3:
           enabled: true

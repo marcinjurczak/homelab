@@ -9,7 +9,7 @@ spec:
   entryPoints:
     - minecraft
   routes:
-    - match: HostSNI(`*`)
+    - match: HostSNI("*")
       services:
         - name: minecraft
           port: 25565

@@ -9,7 +9,7 @@ spec:
   entryPoints:
     - websecure
   routes:
-    - match: Host(`seerr.jurczak.site`)
+    - match: Host("seerr.jurczak.site")
       kind: Rule
       services:
         - name: seerr-seerr-chart

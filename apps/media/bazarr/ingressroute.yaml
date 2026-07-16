@@ -9,7 +9,7 @@ spec:
   entryPoints:
     - websecure
   routes:
-    - match: Host(`bazarr.jurczak.site`)
+    - match: Host("bazarr.jurczak.site")
       kind: Rule
       services:
         - name: bazarr

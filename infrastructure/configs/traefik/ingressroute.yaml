@@ -9,7 +9,7 @@ spec:
   entryPoints:
     - websecure
   routes:
-    - match: Host(`traefik.jurczak.site`)
+    - match: Host("traefik.jurczak.site")
       kind: Rule
       middlewares:
         - name: traefik-dashboard-basicauth

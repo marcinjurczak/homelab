@@ -9,7 +9,7 @@ spec:
   entryPoints:
     - websecure
   routes:
-    - match: Host(`jellyfin.jurczak.site`)
+    - match: Host("jellyfin.jurczak.site")
       kind: Rule
       services:
         - name: jellyfin

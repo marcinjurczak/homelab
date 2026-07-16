@@ -9,7 +9,7 @@ spec:
   entryPoints:
     - websecure
   routes:
-    - match: Host(`mealie.homelab.example.com`)
+    - match: Host("mealie.homelab.example.com")
       kind: Rule
       services:
         - name: mealie

@@ -9,7 +9,7 @@ spec:
   entryPoints:
     - websecure
   routes:
-    - match: Host(`immich.homelab.example.com`)
+    - match: Host("immich.homelab.example.com")
       kind: Rule
       services:
         - name: immich-server

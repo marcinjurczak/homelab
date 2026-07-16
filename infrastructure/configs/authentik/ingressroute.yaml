@@ -9,7 +9,7 @@ spec:
   entryPoints:
     - websecure
   routes:
-    - match: Host(`authentik.homelab.example.com`)
+    - match: Host("authentik.homelab.example.com")
       kind: Rule
       services:
         - name: authentik-server

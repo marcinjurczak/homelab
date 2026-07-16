@@ -9,7 +9,7 @@ spec:
   entryPoints:
     - websecure
   routes:
-    - match: Host(`sonarr.homelab.example.com`)
+    - match: Host("sonarr.homelab.example.com")
       kind: Rule
       services:
         - name: sonarr

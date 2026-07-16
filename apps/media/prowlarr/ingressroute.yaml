@@ -9,7 +9,7 @@ spec:
   entryPoints:
     - websecure
   routes:
-    - match: Host(`prowlarr.homelab.example.com`)
+    - match: Host("prowlarr.homelab.example.com")
       kind: Rule
       services:
         - name: prowlarr

@@ -9,7 +9,7 @@ spec:
   entryPoints:
     - websecure
   routes:
-    - match: Host(`qbittorrent.homelab.example.com`)
+    - match: Host("qbittorrent.homelab.example.com")
       kind: Rule
       services:
         - name: qbittorrent

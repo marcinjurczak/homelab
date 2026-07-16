@@ -9,7 +9,7 @@ spec:
   entryPoints:
     - websecure
   routes:
-    - match: Host(`traefik.homelab.example.com`)
+    - match: Host("traefik.homelab.example.com")
       kind: Rule
       middlewares:
         - name: traefik-dashboard-basicauth

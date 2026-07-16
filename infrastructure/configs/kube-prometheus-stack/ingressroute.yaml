@@ -9,7 +9,7 @@ spec:
   entryPoints:
     - websecure
   routes:
-    - match: Host(`grafana.homelab.example.com`)
+    - match: Host("grafana.homelab.example.com")
       kind: Rule
       services:
         - name: grafana

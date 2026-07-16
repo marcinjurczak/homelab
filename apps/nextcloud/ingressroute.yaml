@@ -9,7 +9,7 @@ spec:
   entryPoints:
     - websecure
   routes:
-    - match: Host(`nextcloud.homelab.example.com`)
+    - match: Host("nextcloud.homelab.example.com")
       kind: Rule
       services:
         - name: nextcloud

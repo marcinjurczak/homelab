@@ -9,7 +9,7 @@ spec:
   entryPoints:
     - websecure
   routes:
-    - match: Host(`longhorn.jurczak.site`)
+    - match: Host("longhorn.jurczak.site")
       kind: Rule
       middlewares:
         - name: svc-longhorn-headers

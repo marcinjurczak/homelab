@@ -9,7 +9,7 @@ spec:
   entryPoints:
     - websecure
   routes:
-    - match: Host(`gotify.jurczak.site`)
+    - match: Host("gotify.jurczak.site")
       kind: Rule
       services:
         - name: gotify-headless

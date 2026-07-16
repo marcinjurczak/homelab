@@ -9,7 +9,7 @@ spec:
   entryPoints:
     - websecure
   routes:
-    - match: Host(`stirlingpdf.jurczak.site`)
+    - match: Host("stirlingpdf.jurczak.site")
       kind: Rule
       services:
         - name: stirling-pdf

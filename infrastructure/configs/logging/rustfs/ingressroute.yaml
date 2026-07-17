@@ -1,0 +1,17 @@
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: rustfs-ingress
+  namespace: logging
+spec:
+  ingressClassName: traefik-external
+  entryPoints:
+    - websecure
+  routes:
+    - match: Host("rustfs.jurczak.site")
+      kind: Rule
+      services:
+        - name: rustfs-svc
+          port: 9001
+  tls:
+    secretName: jurczak-site-tls

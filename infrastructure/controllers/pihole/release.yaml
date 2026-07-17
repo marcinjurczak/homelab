@@ -34,7 +34,7 @@ spec:
       - https://pgl.yoyo.org/adservers/serverlist.php?hostformat=hosts&showintro=0&mimetype=plaintext
       - https://raw.githubusercontent.com/FadeMind/hosts.extras/master/UncheckyAds/hosts
       - https://raw.githubusercontent.com/bigdargon/hostsVN/master/hosts
-    replicaCount: 3
+    replicaCount: 1
     affinity:
         podAntiAffinity:
           requiredDuringSchedulingIgnoredDuringExecution:

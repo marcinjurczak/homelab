@@ -3,9 +3,8 @@ kind: IngressRouteTCP
 metadata:
   name: minecraft-route
   namespace: minecraft
-  annotations:
-    kubernetes.io/ingress.class: traefik-external
 spec:
+  ingressClassName: traefik-external
   entryPoints:
     - minecraft
   routes:

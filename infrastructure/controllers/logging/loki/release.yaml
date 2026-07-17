@@ -91,13 +91,13 @@ spec:
           valueFrom:
             secretKeyRef:
               name: rustfs-s3-credentials
-              key: access-key
+              key: RUSTFS_ACCESS_KEY
         - name: S3_SECRET_KEY
           valueFrom:
             secretKeyRef:
               name: rustfs-s3-credentials
-              key: secret-key
-              
+              key: RUSTFS_SECRET_KEY
+
     # Zero out replica counts of other deployment modes
     backend:
       replicas: 0

@@ -3,3 +3,4 @@ kind: Kustomization
 resources:
   - alloy/release.yaml
   - alloy/configmap.yaml
+  - rustfs/ingressroute.yaml

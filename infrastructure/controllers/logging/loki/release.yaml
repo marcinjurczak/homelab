@@ -15,6 +15,15 @@ spec:
         namespace: flux-system
       interval: 10m
   releaseName: loki
+  valuesFrom:
+    - kind: Secret
+      name: rustfs-s3-credentials
+      targetPath: loki.storage.s3.access_key_id
+      valuesKey: access-key
+    - kind: Secret
+      name: rustfs-s3-credentials
+      targetPath: loki.storage.s3.secret_access_key
+      valuesKey: secret-key
   values:
     loki:
       commonConfig:
@@ -40,8 +49,6 @@ spec:
           bucketnames: loki-chunks
           insecure: true 
           s3forcepathstyle: true
-          access_key_id: $(S3_ACCESS_KEY)
-          secret_access_key: $(S3_SECRET_KEY)
 
       pattern_ingester:
         enabled: true
@@ -85,18 +92,6 @@ spec:
         limits:
           cpu: "1000m"
           memory: "2Gi"
-
-      extraEnv:
-        - name: S3_ACCESS_KEY
-          valueFrom:
-            secretKeyRef:
-              name: rustfs-s3-credentials
-              key: access-key
-        - name: S3_SECRET_KEY
-          valueFrom:
-            secretKeyRef:
-              name: rustfs-s3-credentials
-              key: secret-key
               
     # Zero out replica counts of other deployment modes
     backend:

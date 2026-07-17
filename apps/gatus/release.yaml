@@ -79,6 +79,7 @@ spec:
             - '[RESPONSE_TIME] < 100ms'
           alerts:
             - type: discord
+            - type: gotify
         - name: seerr
           group: media
           url: http://seerr-seerr-chart.media.svc.cluster.local/api/v1/status
@@ -88,6 +89,7 @@ spec:
             - '[RESPONSE_TIME] < 300ms'
           alerts:
             - type: discord
+            - type: gotify
         # - name: immich
         #   group: media
         #   url: http://immich-server.immich.svc.cluster.local:2283/api/server/ping
@@ -97,6 +99,7 @@ spec:
         #     - '[RESPONSE_TIME] < 100ms'
         #   alerts:
         #     - type: discord
+        #     - type: gotify
         - name: traefik-tcp
           group: traefik
           url: tcp://traefik.traefik.svc.cluster.local:443
@@ -106,6 +109,7 @@ spec:
             - '[RESPONSE_TIME] < 50ms'
           alerts:
             - type: discord
+            - type: gotify
         - name: traefik-udp
           group: traefik
           url: udp://traefik.traefik.svc.cluster.local:443
@@ -115,6 +119,7 @@ spec:
             - '[RESPONSE_TIME] < 50ms'
           alerts:
             - type: discord
+            - type: gotify
         - name: pihole-web
           group: pihole
           url: http://pihole-web.pihole.svc.cluster.local/admin
@@ -124,6 +129,7 @@ spec:
             - '[RESPONSE_TIME] < 250ms'
           alerts:
             - type: discord
+            - type: gotify
         - name: pihole-dns-udp-resolve
           group: pihole
           url: pihole-dns-udp.pihole.svc.cluster.local:53
@@ -136,6 +142,7 @@ spec:
             query-type: A
           alerts:
             - type: discord
+            - type: gotify
         - name: pihole-dns-udp-block
           group: pihole
           url: pihole-dns-udp.pihole.svc.cluster.local:53
@@ -148,6 +155,7 @@ spec:
             query-type: A
           alerts:
             - type: discord
+            - type: gotify
         - name: pihole-dns-tcp
           group: pihole
           url: tcp://pihole-dns-tcp.pihole.svc.cluster.local:53
@@ -157,6 +165,7 @@ spec:
             - '[RESPONSE_TIME] < 100ms'
           alerts:
             - type: discord
+            - type: gotify
         - name: prometheus
           group: monitoring
           url: http://prometheus-prometheus.monitoring.svc.cluster.local:9090/-/healthy
@@ -166,6 +175,7 @@ spec:
             - '[RESPONSE_TIME] < 100ms'
           alerts:
             - type: discord
+            - type: gotify
         - name: grafana
           group: monitoring
           url: http://grafana.monitoring.svc.cluster.local/api/health
@@ -175,6 +185,7 @@ spec:
             - '[RESPONSE_TIME] < 100ms'
           alerts:
             - type: discord
+            - type: gotify
         - name: loki
           group: monitoring
           url: http://loki.logging.svc.cluster.local:3100/ready
@@ -184,6 +195,7 @@ spec:
             - '[RESPONSE_TIME] < 100ms'
           alerts:
             - type: discord
+            - type: gotify
         - name: alloy
           group: monitoring
           url: http://alloy.logging.svc.cluster.local:12345/-/healthy
@@ -193,6 +205,7 @@ spec:
             - '[RESPONSE_TIME] < 100ms'
           alerts:
             - type: discord
+            - type: gotify
         - name: sonarr
           group: servarr
           url: http://sonarr.media.svc.cluster.local/ping
@@ -202,6 +215,7 @@ spec:
             - '[RESPONSE_TIME] < 100ms'
           alerts:
             - type: discord
+            - type: gotify
         - name: radarr
           group: servarr
           url: http://radarr.media.svc.cluster.local/ping
@@ -211,6 +225,7 @@ spec:
             - '[RESPONSE_TIME] < 100ms'
           alerts:
             - type: discord
+            - type: gotify
         - name: bazarr
           group: servarr
           url: http://bazarr.media.svc.cluster.local
@@ -220,6 +235,7 @@ spec:
             - '[RESPONSE_TIME] < 100ms'
           alerts:
             - type: discord
+            - type: gotify
         - name: prowlarr
           group: servarr
           url: http://prowlarr.media.svc.cluster.local/ping
@@ -229,6 +245,7 @@ spec:
             - '[RESPONSE_TIME] < 100ms'
           alerts:
             - type: discord
+            - type: gotify
         - name: qbittorrent
           group: servarr
           url: http://qbittorrent.media.svc.cluster.local
@@ -238,6 +255,7 @@ spec:
             - '[RESPONSE_TIME] < 100ms'
           alerts:
             - type: discord
+            - type: gotify
         - name: minipc-1
           group: nodes
           url: tcp://minipc-1:22
@@ -247,6 +265,7 @@ spec:
             - '[RESPONSE_TIME] < 10ms'
           alerts:
             - type: discord
+            - type: gotify
         - name: minipc-2
           group: nodes
           url: tcp://minipc-2:22
@@ -256,6 +275,7 @@ spec:
             - '[RESPONSE_TIME] < 10ms'
           alerts:
             - type: discord
+            - type: gotify
         - name: minipc-3
           group: nodes
           url: tcp://minipc-3:22
@@ -265,6 +285,7 @@ spec:
             - '[RESPONSE_TIME] < 10ms'
           alerts:
             - type: discord
+            - type: gotify
         - name: rpi5-1
           group: nodes
           url: tcp://rpi5-1:22
@@ -274,6 +295,7 @@ spec:
             - '[RESPONSE_TIME] < 10ms'
           alerts:
             - type: discord
+            - type: gotify
         - name: rpi5-2
           group: nodes
           url: tcp://rpi5-2:22
@@ -283,6 +305,7 @@ spec:
             - '[RESPONSE_TIME] < 10ms'
           alerts:
             - type: discord
+            - type: gotify
         - name: rpi5-3
           group: nodes
           url: tcp://rpi5-3:22
@@ -292,6 +315,7 @@ spec:
             - '[RESPONSE_TIME] < 10ms'
           alerts:
             - type: discord
+            - type: gotify
         - name: rpi4-1
           group: nodes
           url: tcp://rpi4-1:22
@@ -301,6 +325,7 @@ spec:
             - '[RESPONSE_TIME] < 10ms'
           alerts:
             - type: discord
+            - type: gotify
         - name: nas
           group: nodes
           url: tcp://192.168.0.200:22
@@ -310,6 +335,7 @@ spec:
             - '[RESPONSE_TIME] < 10ms'
           alerts:
             - type: discord
+            - type: gotify
         - name: dns-tcp
           group: dns
           url: tcp://8.8.8.8:443
@@ -341,6 +367,7 @@ spec:
         #     - '[RESPONSE_TIME] < 250ms'
         #   alerts:
         #     - type: discord
+        #     - type: gotify
         # - name: stirling-pdf
         #   group: services
         #   url: http://stirling-pdf.stirling-pdf.svc.cluster.local:8080/api/v1/info/status
@@ -351,6 +378,7 @@ spec:
         #     - '[RESPONSE_TIME] < 250ms'
         #   alerts:
         #     - type: discord
+        #     - type: gotify
         # - name: authentik-server
         #   group: services
         #   url: http://authentik-server.authentik.svc.cluster.local
@@ -360,6 +388,7 @@ spec:
         #     - '[RESPONSE_TIME] < 250ms'
         #   alerts:
         #     - type: discord
+        #     - type: gotify
         # - name: authentik-postgres
         #   group: postgres
         #   url: tcp://authentik-postgres-rw.authentik.svc.cluster.local:5432
@@ -369,6 +398,7 @@ spec:
         #     - '[RESPONSE_TIME] < 50ms'
         #   alerts:
         #     - type: discord
+        #     - type: gotify
         # - name: immich-postgres
         #   group: postgres
         #   url: tcp://immich-postgres-rw.immich.svc.cluster.local:5432
@@ -378,6 +408,7 @@ spec:
         #     - '[RESPONSE_TIME] < 50ms'
         #   alerts:
         #     - type: discord
+        #     - type: gotify
         # - name: mealie-postgres
         #   group: postgres
         #   url: tcp://mealie-postgres-rw.mealie.svc.cluster.local:5432
@@ -387,3 +418,4 @@ spec:
         #     - '[RESPONSE_TIME] < 50ms'
         #   alerts:
         #     - type: discord
+        #     - type: gotify

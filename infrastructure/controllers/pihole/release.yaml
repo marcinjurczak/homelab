@@ -34,7 +34,7 @@ spec:
       - https://pgl.yoyo.org/adservers/serverlist.php?hostformat=hosts&showintro=0&mimetype=plaintext
       - https://raw.githubusercontent.com/FadeMind/hosts.extras/master/UncheckyAds/hosts
       - https://raw.githubusercontent.com/bigdargon/hostsVN/master/hosts
-    replicaCount: 1
+    replicaCount: 3
     affinity:
         podAntiAffinity:
           requiredDuringSchedulingIgnoredDuringExecution:
@@ -85,7 +85,7 @@ spec:
         cpu: "500m"
         memory: "512Mi"
     persistentVolumeClaim:
-      enabled: true
+      enabled: false
       size: 1Gi
     nodeSelector:
       is-minipc: "true"
@@ -97,3 +97,5 @@ spec:
       FTLCONF_dhcp_end: '192.168.0.199'
       FTLCONF_dhcp_router: '192.168.0.1'
       FTLCONF_dns_interface: 'eth0'
+      FTLCONF_dns_rateLimit_count: 0
+      FTLCONF_dns_rateLimit_interval: 0

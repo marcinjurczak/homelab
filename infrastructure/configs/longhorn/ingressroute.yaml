@@ -3,9 +3,8 @@ kind: IngressRoute
 metadata:
   name: longhorn-ingress
   namespace: longhorn-system
-  annotations:
-    kubernetes.io/ingress.class: traefik-external
 spec:
+  ingressClassName: traefik-external
   entryPoints:
     - websecure
   routes:

@@ -177,3 +177,12 @@ metadata:
 spec:
   interval: 1h
   url: https://charts.rustfs.com
+---
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: HelmRepository
+metadata:
+  name: piraeus-charts
+  namespace: flux-system
+spec:
+  interval: 1h
+  url: https://piraeus.io/helm-charts/

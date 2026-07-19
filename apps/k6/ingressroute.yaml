@@ -1,0 +1,17 @@
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: k6-dashboard
+  namespace: k6
+spec:
+  ingressClassName: traefik-internal
+  entryPoints:
+    - websecure
+  routes:
+    - match: Host("k6.jurczak.site")
+      kind: Rule
+      services:
+        - name: k6-sample
+          port: 5665
+  tls:
+    secretName: jurczak-site-tls

@@ -21,50 +21,14 @@ spec:
         enabled: true
     fullnameOverride: prometheus
     defaultRules:
-      create: true
       rules:
-        alertmanager: true
-        etcd: true
-        configReloaders: true
-        general: true
-        k8sContainerCpuUsageSecondsTotal: true
-        k8sContainerMemoryCache: true
-        k8sContainerMemoryRss: true
-        k8sContainerMemorySwap: true
-        k8sContainerResource: true
-        k8sContainerMemoryWorkingSetBytes: true
-        k8sPodOwner: true
         kubeApiserverAvailability: false
         kubeApiserverBurnrate: false
         kubeApiserverHistogram: false
         kubeApiserverSlos: false
-        kubeControllerManager: true
-        kubelet: true
-        kubeProxy: true
-        kubePrometheusGeneral: true
-        kubernetesApps: true
-        kubernetesResources: true
-        kubernetesStorage: true
-        kubernetesSystem: true
-        kubeSchedulerAlerting: true
-        kubeSchedulerRecording: true
-        kubeStateMetrics: true
-        network: true
-        node: true
-        nodeExporterAlerting: true
-        nodeExporterRecording: true
-        prometheus: true
-        prometheusOperator: true
-        windows: true
     alertmanager:
       fullnameOverride: alertmanager
-      enabled: true
-      ingress:
-        enabled: false
       alertmanagerSpec:
-        image:
-          repository: prometheus/alertmanager
-          tag: v0.33.1
         secrets:
           - alertmanager-discord-webhook-secret
         config:
@@ -95,14 +59,7 @@ spec:
             cpu: "100m"
             memory: "128Mi"
     grafana:
-      image:
-        repository: grafana/grafana
-        tag: 13.1.0
-      enabled: true
       fullnameOverride: grafana
-      forceDeployDatasources: false
-      forceDeployDashboards: false
-      defaultDashboardsEnabled: true
       defaultDashboardsTimezone: Europe/Warsaw
       # envFrom:
       #   - secretRef:
@@ -144,13 +101,9 @@ spec:
       #       api_url: "https://authentik.homelab.example.com/application/o/userinfo/"
       admin:
         existingSecret: grafana-secret
-        userKey: admin-user
-        passwordKey: admin-password
       service:
         annotations:
           tailscale.com/expose: 'true'
-      serviceMonitor:
-        enabled: true
       resources:
         requests:
           cpu: "100m"
@@ -158,10 +111,7 @@ spec:
         limits:
           cpu: "500m"
           memory: "512Mi"
-    kubeApiServer:
-      enabled: true
     kubelet:
-      enabled: true
       serviceMonitor:
         metricRelabelings:
           - action: replace
@@ -169,35 +119,20 @@ spec:
               - node
             targetLabel: instance
     kubeControllerManager:
-      enabled: true
       endpoints:
         - 192.168.1.10
-    coreDns:
-      enabled: true
-    kubeDns:
-      enabled: false
-    kubeEtcd:
-      enabled: true
     kubeScheduler:
-      enabled: true
       endpoints:
         - 192.168.1.10
     kubeProxy:
-      enabled: true
       endpoints:
         - 192.168.1.10
-    kubeStateMetrics:
-      enabled: true
     kube-state-metrics:
-      image:
-        repository: kube-state-metrics/kube-state-metrics
-        tag: v2.19.1
       fullnameOverride: kube-state-metrics
       selfMonitor:
         enabled: true
       prometheus:
         monitor:
-          enabled: true
           relabelings:
             - action: replace
               regex: (.*)
@@ -213,7 +148,6 @@ spec:
           cpu: "100m"
           memory: "256Mi"
     nodeExporter:
-      enabled: true
       serviceMonitor:
         relabelings:
           - action: replace
@@ -223,23 +157,15 @@ spec:
               - __meta_kubernetes_pod_node_name
             targetLabel: kubernetes_node
     prometheus-node-exporter:
-      image:
-        repository: prometheus/node-exporter
-        tag: v1.12.1
       fullnameOverride: node-exporter
-      podLabels:
-        jobLabel: node-exporter
       extraArgs:
         - --collector.filesystem.mount-points-exclude=^/(mnt|dev|proc|sys|var/lib/docker/.+|var/lib/kubelet/.+)($|/)
         - --collector.filesystem.fs-types-exclude=^(autofs|binfmt_misc|bpf|cgroup2?|configfs|debugfs|devpts|devtmpfs|fusectl|hugetlbfs|iso9660|mqueue|nsfs|overlay|proc|procfs|pstore|rpc_pipefs|securityfs|squashfs|sysfs|tracefs)$
         - --collector.rapl
       hostSysFsMount:
         mountPropagation: HostToContainer
-      service:
-        portName: http-metrics
       prometheus:
         monitor:
-          enabled: true
           relabelings:
             - action: replace
               regex: (.*)
@@ -255,19 +181,7 @@ spec:
           memory: "128Mi"
           cpu: "200m"
     prometheusOperator:
-      image:
-        repository: prometheus-operator/prometheus-operator
-        tag: v0.92.1
-      admissionWebhooks:
-        patch:
-          image:
-            repository: jkroepke/kube-webhook-certgen
-            tag: 1.8.4
-      enabled: true
       prometheusConfigReloader:
-        image:
-          repository: prometheus-operator/prometheus-config-reloader
-          tag: v0.92.1
         resources:
           requests:
             cpu: 200m
@@ -275,12 +189,7 @@ spec:
           limits:
             memory: 100Mi
     prometheus:
-      enabled: true
       prometheusSpec:
-        image:
-          repository: prometheus/prometheus
-          tag: v3.13.1-distroless
-        replicas: 1
         replicaExternalLabelName: replica
         ruleSelectorNilUsesHelmValues: false
         serviceMonitorSelectorNilUsesHelmValues: false
@@ -288,7 +197,6 @@ spec:
         probeSelectorNilUsesHelmValues: false
         retention: 168h
         enableAdminAPI: true
-        walCompression: true
         scrapeInterval: 30s
         evaluationInterval: 30s
         nodeSelector:
@@ -300,5 +208,3 @@ spec:
           limits:
             cpu: "1000m"
             memory: "2Gi"
-    thanosRuler:
-      enabled: false

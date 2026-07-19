@@ -11,6 +11,9 @@ spec:
     namespace: flux-system
   releaseName: arc-controller
   values:
+    image:
+      repository: ghcr.io/actions/gha-runner-scale-set-controller
+      tag: "0.14.2"
     resources:
       requests:
         cpu: "300m"

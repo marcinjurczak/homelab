@@ -16,6 +16,9 @@ spec:
       interval: 10m
   releaseName: immich
   values:
+    defaultPodOptions:
+      nodeSelector:
+        is-minipc: "true"
     controllers:
       main:
         containers:
@@ -55,9 +58,6 @@ spec:
                   secretKeyRef:
                     name: immich-postgres-app
                     key: password
-    defaultPodOptions:
-      nodeSelector:
-        is-minipc: "true"
     immich:
       persistence:
         library:

@@ -16,6 +16,8 @@ spec:
       interval: 10m
   releaseName: gotify
   values:
+    nodeSelector:
+      is-rpi: "true"
     image:
       tag: 2.7.3
     resources:
@@ -25,8 +27,6 @@ spec:
       limits:
         cpu: 100m
         memory: 64Mi
-    nodeSelector:
-      is-rpi: "true"
   postRenderers:
     - kustomize:
         patches:

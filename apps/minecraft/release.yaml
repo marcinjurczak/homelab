@@ -16,9 +16,18 @@ spec:
       interval: 10m
   releaseName: minecraft
   values:
+    nodeSelector:
+      is-minipc: "true"
     image:
       repository: itzg/minecraft-server
       tag: java21-jdk
+    resources:
+      requests:
+        cpu: 1000m
+        memory: 1536Mi
+      limits:
+        cpu: 2000m
+        memory: 2Gi
     # ### WARNING ###
     # Minecraft is not horizontally scalable, adjusting this will most likely break your setup.
     # ### WARNING ###
@@ -33,15 +42,6 @@ spec:
     # - for Deployment sets strategy: Recreate or RollingUpdate
     # - for StatefulSet sets updateStrategy: OnDelete or RollingUpdate
     strategyType: RollingUpdate
-    nodeSelector:
-      is-minipc: "true"
-    resources:
-      requests:
-        cpu: 1000m
-        memory: 1536Mi
-      limits:
-        cpu: 2000m
-        memory: 2Gi
     minecraftServer:
       # This must be overridden, since we can't accept this for the user.
       eula: "TRUE"
@@ -235,7 +235,7 @@ spec:
       enabled: true
       image:
         repository: itzg/mc-backup
-        tag: latest
+        tag: "2026.7.2"
         pullPolicy: IfNotPresent
       #  wait 2 minutes before starting
       initialDelay: 2m

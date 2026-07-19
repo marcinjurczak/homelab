@@ -18,6 +18,8 @@ spec:
   values:
     nodeSelector:
       is-rpi: "true"
+    image:
+      tag: "10.0.58"
     resources:
       requests:
         cpu: 10m

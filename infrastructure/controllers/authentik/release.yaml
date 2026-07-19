@@ -16,6 +16,9 @@ spec:
       interval: 10m
   releaseName: authentik
   values:
+    image:
+      repository: ghcr.io/goauthentik/server
+      tag: "2026.5.5"
     global:
       env:
         - name: AUTHENTIK_POSTGRESQL__PASSWORD

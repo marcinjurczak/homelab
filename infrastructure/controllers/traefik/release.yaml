@@ -16,6 +16,15 @@ spec:
       interval: 10m
   releaseName: traefik
   values:
+    image:
+      tag: "v3.7.6"
+    resources:
+      requests:
+        cpu: "100m"
+        memory: "150Mi"
+      limits:
+        cpu: "500m"
+        memory: "512Mi"
     additionalArguments:
       - --global.sendanonymoususage=false
       - --global.checknewversion=false
@@ -28,13 +37,6 @@ spec:
       podAnnotations: {}
       additionalContainers: []
       initContainers: []
-    resources:
-      requests:
-        cpu: "100m"
-        memory: "150Mi"
-      limits:
-        cpu: "500m"
-        memory: "512Mi"
     ports:
       web:
         http:

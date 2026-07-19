@@ -27,7 +27,7 @@ spec:
     volumeMounts:
       - name: results
         mountPath: /results
-  volumes:
-    - name: results
-      persistentVolumeClaim:
-        claimName: k6-results
+    volumes:
+      - name: results
+        persistentVolumeClaim:
+          claimName: k6-results

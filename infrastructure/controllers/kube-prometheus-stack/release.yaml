@@ -97,7 +97,7 @@ spec:
     grafana:
       image:
         repository: grafana/grafana
-        tag: 11.5.0
+        tag: 13.1.0
       enabled: true
       fullnameOverride: grafana
       forceDeployDatasources: false

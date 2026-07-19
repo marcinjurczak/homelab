@@ -16,6 +16,9 @@ spec:
       interval: 10m
   releaseName: rustfs
   values:
+    image:
+      tag: "v0.4.2"
+      
     mode:
       standalone:
         enabled: true

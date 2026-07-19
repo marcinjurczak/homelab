@@ -16,6 +16,9 @@ spec:
       interval: 10m
   releaseName: loki
   values:
+    image:
+      tag: "3.7.3"
+      
     loki:
       commonConfig:
         replication_factor: 1

@@ -16,6 +16,9 @@ spec:
       interval: 10m
   releaseName: nextcloud
   values:
+    image:
+      repository: nextcloud
+      tag: "34.0.1"
     ingress:
       enabled: false
     resources:

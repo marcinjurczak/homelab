@@ -62,6 +62,9 @@ spec:
       ingress:
         enabled: false
       alertmanagerSpec:
+        image:
+          repository: quay.io/prometheus/alertmanager
+          tag: v0.33.1
         secrets:
           - alertmanager-discord-webhook-secret
         config:
@@ -92,6 +95,9 @@ spec:
             cpu: "100m"
             memory: "128Mi"
     grafana:
+      image:
+        repository: docker.io/grafana/grafana
+        tag: 11.5.0
       enabled: true
       fullnameOverride: grafana
       forceDeployDatasources: false
@@ -183,6 +189,9 @@ spec:
     kubeStateMetrics:
       enabled: true
     kube-state-metrics:
+      image:
+        repository: registry.k8s.io/kube-state-metrics/kube-state-metrics
+        tag: v2.19.1
       fullnameOverride: kube-state-metrics
       selfMonitor:
         enabled: true
@@ -214,6 +223,9 @@ spec:
               - __meta_kubernetes_pod_node_name
             targetLabel: kubernetes_node
     prometheus-node-exporter:
+      image:
+        repository: quay.io/prometheus/node-exporter
+        tag: v1.12.1
       fullnameOverride: node-exporter
       podLabels:
         jobLabel: node-exporter
@@ -243,8 +255,19 @@ spec:
           memory: "128Mi"
           cpu: "200m"
     prometheusOperator:
+      image:
+        repository: quay.io/prometheus-operator/prometheus-operator
+        tag: v0.92.1
+      admissionWebhooks:
+        patch:
+          image:
+            repository: ghcr.io/jkroepke/kube-webhook-certgen
+            tag: 1.8.4
       enabled: true
       prometheusConfigReloader:
+        image:
+          repository: quay.io/prometheus-operator/prometheus-config-reloader
+          tag: v0.92.1
         resources:
           requests:
             cpu: 200m
@@ -254,6 +277,9 @@ spec:
     prometheus:
       enabled: true
       prometheusSpec:
+        image:
+          repository: quay.io/prometheus/prometheus
+          tag: v3.13.1-distroless
         replicas: 1
         replicaExternalLabelName: replica
         ruleSelectorNilUsesHelmValues: false

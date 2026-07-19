@@ -16,6 +16,17 @@ spec:
       interval: 10m
   releaseName: pihole
   values:
+    nodeSelector:
+      is-minipc: "true"
+    image:
+      tag: "2026.07.2"
+    resources:
+      requests:
+        cpu: "100m"
+        memory: "256Mi"
+      limits:
+        cpu: "500m"
+        memory: "512Mi"
     dnsmasq:
       customDnsEntries:
         - address=/jurczak.site/192.168.0.211
@@ -77,18 +88,9 @@ spec:
       add:
         - NET_ADMIN
     hostNetwork: true
-    resources:
-      requests:
-        cpu: "100m"
-        memory: "256Mi"
-      limits:
-        cpu: "500m"
-        memory: "512Mi"
     persistentVolumeClaim:
       enabled: false
       size: 1Gi
-    nodeSelector:
-      is-minipc: "true"
     extraEnvVars:
       TZ: 'Europe/Warsaw'
       DNSMASQ_USER: 'root'

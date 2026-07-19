@@ -10,3 +10,4 @@ resources:
   # - nextcloud
   # - stirling-pdf
   - arc-runners
+  - k6

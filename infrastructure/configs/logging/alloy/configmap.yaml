@@ -93,6 +93,14 @@ data:
         regex = "^(\\S+):\\/\\/.+$"
         replacement = "$1"
       }
+
+      rule {
+        source_labels = ["__meta_kubernetes_namespace"]
+        regex = "k6"
+        action = "replace"
+        target_label = "workload_type"
+        replacement = "load_test"
+      }
     }
 
     loki.source.kubernetes "pod_logs" {

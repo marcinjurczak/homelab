@@ -1,0 +1,33 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: k6-scripts
+  namespace: k6
+data:
+  test.js: |
+    import http from 'k6/http';
+    import { check, sleep } from 'k6';
+
+    export const options = {
+      stages: [
+        { duration: '30s', target: 10 },
+        { duration: '1m', target: 10 },
+        { duration: '30s', target: 0 },
+      ],
+    };
+
+    const services = [
+      'http://jellyfin.media.svc.cluster.local:8096',
+      'http://mealie.media.svc.cluster.local:80',
+      'http://immich.immich.svc.cluster.local:2283',
+    ];
+
+    export default function () {
+      const service = services[Math.floor(Math.random() * services.length)];
+      const res = http.get(service);
+      check(res, {
+        'status was 200': (r) => r.status == 200,
+        'response time < 500ms': (r) => r.timings.duration < 500,
+      });
+      sleep(1);
+    }

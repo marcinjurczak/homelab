@@ -1,0 +1,22 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: kured
+  namespace: kured
+spec:
+  interval: 10m
+  chartRef:
+    kind: OCIRepository
+    name: kured-chart
+    namespace: flux-system
+  releaseName: kured
+  values:
+    image:
+      tag: "1.23.0"
+    resources:
+      limits:
+        cpu: 100m
+        memory: 128Mi
+      requests:
+        cpu: 50m
+        memory: 64Mi

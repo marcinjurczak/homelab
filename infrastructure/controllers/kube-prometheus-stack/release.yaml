@@ -63,7 +63,7 @@ spec:
         enabled: false
       alertmanagerSpec:
         image:
-          repository: quay.io/prometheus/alertmanager
+          repository: prometheus/alertmanager
           tag: v0.33.1
         secrets:
           - alertmanager-discord-webhook-secret
@@ -96,7 +96,7 @@ spec:
             memory: "128Mi"
     grafana:
       image:
-        repository: docker.io/grafana/grafana
+        repository: grafana/grafana
         tag: 11.5.0
       enabled: true
       fullnameOverride: grafana
@@ -190,7 +190,7 @@ spec:
       enabled: true
     kube-state-metrics:
       image:
-        repository: registry.k8s.io/kube-state-metrics/kube-state-metrics
+        repository: kube-state-metrics/kube-state-metrics
         tag: v2.19.1
       fullnameOverride: kube-state-metrics
       selfMonitor:
@@ -224,7 +224,7 @@ spec:
             targetLabel: kubernetes_node
     prometheus-node-exporter:
       image:
-        repository: quay.io/prometheus/node-exporter
+        repository: prometheus/node-exporter
         tag: v1.12.1
       fullnameOverride: node-exporter
       podLabels:
@@ -256,17 +256,17 @@ spec:
           cpu: "200m"
     prometheusOperator:
       image:
-        repository: quay.io/prometheus-operator/prometheus-operator
+        repository: prometheus-operator/prometheus-operator
         tag: v0.92.1
       admissionWebhooks:
         patch:
           image:
-            repository: ghcr.io/jkroepke/kube-webhook-certgen
+            repository: jkroepke/kube-webhook-certgen
             tag: 1.8.4
       enabled: true
       prometheusConfigReloader:
         image:
-          repository: quay.io/prometheus-operator/prometheus-config-reloader
+          repository: prometheus-operator/prometheus-config-reloader
           tag: v0.92.1
         resources:
           requests:
@@ -278,7 +278,7 @@ spec:
       enabled: true
       prometheusSpec:
         image:
-          repository: quay.io/prometheus/prometheus
+          repository: prometheus/prometheus
           tag: v3.13.1-distroless
         replicas: 1
         replicaExternalLabelName: replica

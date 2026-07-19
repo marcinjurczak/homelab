@@ -16,6 +16,8 @@ spec:
       interval: 10m
   releaseName: longhorn
   values:
+    image:
+      tag: "v1.8.1"
     persistence:
       defaultClass: true
     longhornManager:

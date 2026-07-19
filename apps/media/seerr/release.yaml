@@ -13,6 +13,9 @@ spec:
   values:
     nodeSelector:
       is-minipc: "true"
+    image:
+      repository: ghcr.io/seerr-team/seerr
+      tag: v3.3.0
     resources:
       requests:
         cpu: 100m
@@ -20,9 +23,6 @@ spec:
       limits:
         cpu: 500m
         memory: 512Mi
-    image:
-      repository: ghcr.io/seerr-team/seerr
-      tag: v3.3.0
     service:
       annotations:
         tailscale.com/expose: "true"

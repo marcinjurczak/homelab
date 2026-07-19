@@ -16,6 +16,8 @@ spec:
       interval: 10m
   releaseName: alloy
   values:
+    image:
+      tag: "v1.17.1"
     alloy:
       configMap:
         create: false

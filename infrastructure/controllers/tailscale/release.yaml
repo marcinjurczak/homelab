@@ -16,9 +16,8 @@ spec:
       interval: 10m
   releaseName: tailscale-operator
   values:
-    oauth:
-      secretName: operator-oauth
-      secretNamespace: tailscale
+    image:
+      tag: "v1.98.4"
     resources:
       requests:
         cpu: "50m"
@@ -26,3 +25,7 @@ spec:
       limits:
         cpu: "200m"
         memory: "128Mi"
+    oauth:
+      secretName: operator-oauth
+      secretNamespace: tailscale
+    

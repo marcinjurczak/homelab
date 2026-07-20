@@ -1,27 +1,28 @@
+---
 apiVersion: v1
 kind: Secret
 metadata:
-    name: grafana-authentik-secret
-    namespace: monitoring
-    labels:
-        reconcile.fluxcd.io/watch: Enabled
+  name: grafana-authentik-secret
+  namespace: monitoring
+  labels:
+    reconcile.fluxcd.io/watch: Enabled
 type: Opaque
 stringData:
-    GRAFANA_AUTHENTIK_CLIENT_ID: ENC[AES256_GCM,data:XugZD7oORO0bs+pW32tSjr1Wre1nlB90bM7wDiO43T7lSg9ROst9Xw==,iv:7ETRDI45tAwp0dr23DdmRomEDbj3NX5LivWXXOagbeM=,tag:7FmbntUV7GZV9ke8TLY9Lg==,type:str]
-    GRAFANA_AUTHENTIK_CLIENT_SECRET: ENC[AES256_GCM,data:Vwachpi01eflmX0814pgT8JVGn9OSrLS2rBkO/QvIPXwhftKA5i8aSpR7jj8C4Jd41e4XKo4vf7Aid/hkfPnZl0kiIFjRXRLgNS3sOyud+hpukdjIHHT7pHi9SLSxLXAJNDj1wmQahvG8TIAWKCFnLr3A5ZMnLlvgSVU1Yn1PmE=,iv:MwduiVwXtkdwakz2GItsgxGDijO2WkSQg3tSDdxe6to=,tag:xD4r9qFYOuCSv6pLyW6NIg==,type:str]
-    GRAFANA_AUTHENTIK_BASE_URL: ENC[AES256_GCM,data:cbwMK1Sbc9Th4V89tUk8dRVXioLsszbCRKmC2zNe,iv:/pKfiOcpLE/6zr39vhLcCZAWyctlKOa6FPIwgiZLi5U=,tag:W3P3yz33WQuqfEPqpGa6Ww==,type:str]
+  GRAFANA_AUTHENTIK_CLIENT_ID: ENC[AES256_GCM,data:XugZD7oORO0bs+pW32tSjr1Wre1nlB90bM7wDiO43T7lSg9ROst9Xw==,iv:7ETRDI45tAwp0dr23DdmRomEDbj3NX5LivWXXOagbeM=,tag:7FmbntUV7GZV9ke8TLY9Lg==,type:str]
+  GRAFANA_AUTHENTIK_CLIENT_SECRET: ENC[AES256_GCM,data:Vwachpi01eflmX0814pgT8JVGn9OSrLS2rBkO/QvIPXwhftKA5i8aSpR7jj8C4Jd41e4XKo4vf7Aid/hkfPnZl0kiIFjRXRLgNS3sOyud+hpukdjIHHT7pHi9SLSxLXAJNDj1wmQahvG8TIAWKCFnLr3A5ZMnLlvgSVU1Yn1PmE=,iv:MwduiVwXtkdwakz2GItsgxGDijO2WkSQg3tSDdxe6to=,tag:xD4r9qFYOuCSv6pLyW6NIg==,type:str]
+  GRAFANA_AUTHENTIK_BASE_URL: ENC[AES256_GCM,data:cbwMK1Sbc9Th4V89tUk8dRVXioLsszbCRKmC2zNe,iv:/pKfiOcpLE/6zr39vhLcCZAWyctlKOa6FPIwgiZLi5U=,tag:W3P3yz33WQuqfEPqpGa6Ww==,type:str]
 sops:
-    age:
-        - recipient: age1rpj7y96m787940zmw9h5xyvmzus596crh7qj2wv50kfgknhspehs659hq4
-          enc: |
-            -----BEGIN AGE ENCRYPTED FILE-----
-            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSA5OWNVVTRrSEsreHBqT21X
-            N1hEak5JdEpDelBlUFJhYVBmMHQ5TnlDTWtvCk1PTXNxN0c0SHM2MnNFVlBHLzdm
-            ZUhTbElwN2EvMThxdmRTcjVRWHBya28KLS0tIEVwY2pwMlVWb25UMnlhQjE5eGR3
-            czdMWlZzVnJ6YU5rQlBVOXo5dkgzVUEKUIEBJYBZsHWzDdTi85Ka+rKJRiZf5XRH
-            H8aZ1RYdQkj8WtwY1cae5wbIknzkCgE+ywuhXlXr/5whRSA3Lr9/cA==
-            -----END AGE ENCRYPTED FILE-----
-    lastmodified: "2026-05-08T11:49:51Z"
-    mac: ENC[AES256_GCM,data:HPy+n92MJQ4ydCcQTP6maSvPS++stjP5g0jHSDfUcblk0ZzvY3xDTUtIPaRgf76F7RTkuYZFaQhBpbIPdnA4qkjfuLR1fRtpdZa2bphyhzoM1O16eaFlW9E6imW3G1Xj9jzGtDk+QTBNF/nkfWoo1hMNVuB0TSAEfMtjFBruT1c=,iv:DjHElGT5YiDhc8xFK0FrAmSMvY0RMN+JattdAGCs4tA=,tag:7eALkRN7j2a7jsyWkmvFGQ==,type:str]
-    encrypted_regex: ^(data|stringData)$
-    version: 3.12.2
+  age:
+    - recipient: age1rpj7y96m787940zmw9h5xyvmzus596crh7qj2wv50kfgknhspehs659hq4
+      enc: |
+        -----BEGIN AGE ENCRYPTED FILE-----
+        YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSA5OWNVVTRrSEsreHBqT21X
+        N1hEak5JdEpDelBlUFJhYVBmMHQ5TnlDTWtvCk1PTXNxN0c0SHM2MnNFVlBHLzdm
+        ZUhTbElwN2EvMThxdmRTcjVRWHBya28KLS0tIEVwY2pwMlVWb25UMnlhQjE5eGR3
+        czdMWlZzVnJ6YU5rQlBVOXo5dkgzVUEKUIEBJYBZsHWzDdTi85Ka+rKJRiZf5XRH
+        H8aZ1RYdQkj8WtwY1cae5wbIknzkCgE+ywuhXlXr/5whRSA3Lr9/cA==
+        -----END AGE ENCRYPTED FILE-----
+  lastmodified: "2026-05-08T11:49:51Z"
+  mac: ENC[AES256_GCM,data:HPy+n92MJQ4ydCcQTP6maSvPS++stjP5g0jHSDfUcblk0ZzvY3xDTUtIPaRgf76F7RTkuYZFaQhBpbIPdnA4qkjfuLR1fRtpdZa2bphyhzoM1O16eaFlW9E6imW3G1Xj9jzGtDk+QTBNF/nkfWoo1hMNVuB0TSAEfMtjFBruT1c=,iv:DjHElGT5YiDhc8xFK0FrAmSMvY0RMN+JattdAGCs4tA=,tag:7eALkRN7j2a7jsyWkmvFGQ==,type:str]
+  encrypted_regex: ^(data|stringData)$
+  version: 3.12.2

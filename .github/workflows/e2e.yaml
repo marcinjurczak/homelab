@@ -1,10 +1,10 @@
 ---
 name: e2e
 
-on:
+on:  # yamllint disable-line rule:truthy
   workflow_dispatch:
   push:
-    branches: [ main ]
+    branches: [main]
 
 jobs:
   kubernetes:

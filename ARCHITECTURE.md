@@ -51,12 +51,14 @@ graph TD
 ## Component Overview
 
 ### FluxCD GitOps Controller
+
 - **Entry Point**: `clusters/homelab/`
 - **Reconciliation Interval**: Every 10 minutes
 - **Dependency Chain**: `infra-controllers` → `infra-configs` → `apps`
 - **Secret Decryption**: SOPS + Age (key stored in `flux-system` namespace)
 
 ### Infrastructure Controllers
+
 Helm charts and operators that provide core cluster capabilities:
 
 - **sources**: Flux source controllers
@@ -74,6 +76,7 @@ Helm charts and operators that provide core cluster capabilities:
 - **kured**: Kubernetes reboot daemon
 
 ### Infrastructure Configs
+
 Configuration manifests for the controllers:
 
 - **coredns**: Cluster DNS configuration
@@ -85,6 +88,7 @@ Configuration manifests for the controllers:
 - **logging**: Loki and Alloy configuration
 
 ### Applications
+
 User-facing services deployed via Helm releases:
 
 - **gatus**: Health monitoring and uptime dashboard
@@ -213,7 +217,7 @@ graph TD
 
 ## File Structure
 
-```
+```text
 homelab/
 ├── clusters/homelab/          # Flux entry point
 │   ├── infrastructure.yaml    # Infrastructure Kustomizations

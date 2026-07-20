@@ -1,0 +1,27 @@
+---
+apiVersion: k6.io/v1alpha1
+kind: TestRun
+metadata:
+  name: k6-infrastructure
+  namespace: k6
+spec:
+  parallelism: 2
+  script:
+    configMap:
+      name: k6-scripts
+      file: infrastructure.js
+  runner:
+    env:
+      - name: K6_WEB_DASHBOARD
+        value: "true"
+      - name: K6_WEB_DASHBOARD_PORT
+        value: "6565"
+      - name: K6_PROMETHEUS_REMOTE_URL
+        value: "http://prometheus-prometheus.monitoring.svc.cluster.local:9090/api/v1/write"
+    resources:
+      requests:
+        cpu: "100m"
+        memory: "256Mi"
+      limits:
+        cpu: "500m"
+        memory: "512Mi"

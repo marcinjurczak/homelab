@@ -1,6 +1,7 @@
+---
 apiVersion: v1
 kind: ConfigMap
-  
+
 metadata:
   labels:
     reconcile.fluxcd.io/watch: Enabled

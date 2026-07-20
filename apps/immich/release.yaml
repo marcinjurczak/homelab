@@ -1,3 +1,4 @@
+---
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
@@ -83,7 +84,7 @@ spec:
       service:
         main:
           annotations:
-            tailscale.com/expose: 'true'
+            tailscale.com/expose: "true"
     machine-learning:
       enabled: true
       resources:

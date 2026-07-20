@@ -1,3 +1,4 @@
+---
 creation_rules:
   - encrypted_regex: ^(data|stringData)$
     age: age1rpj7y96m787940zmw9h5xyvmzus596crh7qj2wv50kfgknhspehs659hq4

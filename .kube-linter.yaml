@@ -1,0 +1,4 @@
+---
+ignorePaths:
+  - "**/*-secret.yaml"
+  - "**/*.sops.yaml"

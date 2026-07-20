@@ -1,10 +1,14 @@
 apiVersion: apps/v1
-kind: StatefulSet
+kind: Deployment
 metadata:
   name: jellyfin
   namespace: media
+  labels:
+    app: jellyfin
 spec:
   replicas: 1
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: jellyfin
@@ -13,36 +17,63 @@ spec:
       labels:
         app: jellyfin
     spec:
+      terminationGracePeriodSeconds: 15
       nodeSelector:
         is-minipc: "true"
       containers:
-      - name: jellyfin
-        image: jellyfin/jellyfin:10.11.11
-        resources:
-          requests:
-            cpu: 500m
-            memory: 1Gi
-          limits:
-            cpu: 4000m
-            memory: 4Gi
-        volumeMounts:
-        - name: config
-          mountPath: /config
-        - name: media
-          mountPath: /media
-        - name: jellyfin-hardware
-          mountPath: /dev/dri
-        securityContext:
-          privileged: true
-        ports:
-        - containerPort: 8096
+        - name: jellyfin
+          image: jellyfin/jellyfin:10.11.11
+          resources:
+            requests:
+              cpu: 500m
+              memory: 1Gi
+            limits:
+              cpu: 4000m
+              memory: 4Gi
+          securityContext:
+            runAsNonRoot: true
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            supplementalGroups: 992
+          ports:
+            - name: http
+              containerPort: 8096
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 15
+            failureThreshold: 3
+          volumeMounts:
+            - name: config
+              mountPath: /config
+            - name: media
+              mountPath: /media
+            - name: jellyfin-hardware
+              mountPath: /dev/dri
+            - name: tmp
+              mountPath: /tmp
+            - name: cache
+              mountPath: /cache
       volumes:
-      - name: config
-        persistentVolumeClaim:
-          claimName: jellyfin-config
-      - name: media
-        persistentVolumeClaim:
-          claimName: media
-      - name: jellyfin-hardware
-        hostPath:
-          path: /dev/dri
+        - name: config
+          persistentVolumeClaim:
+            claimName: jellyfin-config
+        - name: media
+          persistentVolumeClaim:
+            claimName: media
+        - name: jellyfin-hardware
+          hostPath:
+            path: /dev/dri
+        - name: tmp
+          emptyDir: {}
+        - name: cache
+          emptyDir: {}

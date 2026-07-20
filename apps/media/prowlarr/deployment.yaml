@@ -31,14 +31,7 @@ spec:
           env:
             - name: TZ
               value: "Europe/Warsaw"
-            - name: PUID
-              value: "1000"
-            - name: PGID
-              value: "1000"
           securityContext:
-            runAsNonRoot: true
-            runAsUser: 1000
-            runAsGroup: 1000
             readOnlyRootFilesystem: true
             allowPrivilegeEscalation: false
           ports:
@@ -74,7 +67,6 @@ spec:
               cpu: 500m
               memory: 512Mi
           securityContext:
-            runAsNonRoot: true
             readOnlyRootFilesystem: true
             allowPrivilegeEscalation: false
           ports:

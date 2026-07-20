@@ -1,0 +1,102 @@
+---
+name: lint
+
+on:  # yamllint disable-line rule:truthy
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+jobs:
+  ansible:
+    runs-on: arc-runner-set
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Install ansible-lint
+        run: pip install ansible-lint
+      - name: Lint Ansible
+        run: ansible-lint ansible/
+
+  # kubernetes:
+  #   runs-on: arc-runner-set
+  #   steps:
+  #     - name: Checkout
+  #       uses: actions/checkout@v7
+  #     - name: Setup kube-linter
+  #       uses: stackrox/kube-linter-action@v1
+  #       with:
+  #         version: latest
+  #         directory: .
+  #         config: .kube-linter.yaml
+
+  markdown:
+    runs-on: arc-runner-set
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install markdownlint-cli
+        run: npm install -g markdownlint-cli
+      - name: Lint Markdown
+        run: markdownlint "**/*.md"
+
+  shell:
+    runs-on: arc-runner-set
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Lint Shell
+        uses: ludeeus/action-shellcheck@master
+        with:
+          scandir: "./scripts"
+
+  yaml:
+    runs-on: arc-runner-set
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Install yamllint
+        run: pip install yamllint
+      - name: Lint YAML
+        run: yamllint .
+
+  spellcheck:
+    runs-on: arc-runner-set
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Install codespell
+        run: pip install codespell
+      - name: Spellcheck
+        run: codespell .
+
+  secrets:
+    runs-on: arc-runner-set
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: GitLeaks Scan
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

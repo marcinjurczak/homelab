@@ -1,0 +1,10 @@
+
+---
+exclude_paths:
+  - .git
+  - .github
+  - .trae
+  - apps
+  - clusters
+  - infrastructure
+  - scripts

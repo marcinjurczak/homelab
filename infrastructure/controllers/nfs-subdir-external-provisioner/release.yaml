@@ -18,7 +18,7 @@ spec:
   releaseName: nfs-subdir-external-provisioner
   values:
     nodeSelector:
-      is-rpi: "true"
+      is-minipc: "true"
     image:
       tag: "v4.0.2"
     resources:

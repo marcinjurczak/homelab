@@ -65,10 +65,6 @@ spec:
             capabilities:
               add:
                 - NET_ADMIN
-              drop:
-                - NET_RAW
-            readOnlyRootFilesystem: true
-            allowPrivilegeEscalation: false
           resources:
             requests:
               cpu: "100m"

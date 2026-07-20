@@ -30,10 +30,13 @@ spec:
             limits:
               cpu: 4000m
               memory: 4Gi
-          securityContext:
-            readOnlyRootFilesystem: true
-            allowPrivilegeEscalation: false
-            supplementalGroups: 992
+          env:
+            - name: TZ
+              value: "Europe/Warsaw"
+            - name: PGID
+              value: "1000"
+            - name: PUID
+              value: "1000"
           ports:
             - name: http
               containerPort: 8096
@@ -58,10 +61,6 @@ spec:
               mountPath: /media
             - name: jellyfin-hardware
               mountPath: /dev/dri
-            - name: tmp
-              mountPath: /tmp
-            - name: cache
-              mountPath: /cache
       volumes:
         - name: config
           persistentVolumeClaim:
@@ -72,7 +71,3 @@ spec:
         - name: jellyfin-hardware
           hostPath:
             path: /dev/dri
-        - name: tmp
-          emptyDir: {}
-        - name: cache
-          emptyDir: {}

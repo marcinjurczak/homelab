@@ -361,7 +361,7 @@ spec:
             - type: gotify
         - name: mealie
           group: services
-          url: http://mealie.mealie.svc.cluster.local:9000/api/v1/system/health
+          url: http://mealie.mealie.svc.cluster.local:9000
           interval: 30s
           conditions:
             - '[STATUS] == 200'
@@ -452,19 +452,9 @@ spec:
           alerts:
             - type: discord
             - type: gotify
-        - name: arc-runners
-          group: services
-          url: tcp://arc-runner-set.arc-runners.svc.cluster.local
-          interval: 30s
-          conditions:
-            - '[CONNECTED] == true'
-            - '[RESPONSE_TIME] < 100ms'
-          alerts:
-            - type: discord
-            - type: gotify
         - name: longhorn
           group: infrastructure
-          url: http://longhorn-frontend.longhorn-system.svc.cluster.local/v1/healthz
+          url: http://longhorn-backend.longhorn-system.svc.cluster.local/v1/healthz
           interval: 30s
           conditions:
             - '[STATUS] == 200'
@@ -472,69 +462,19 @@ spec:
           alerts:
             - type: discord
             - type: gotify
-        - name: tailscale-operator
-          group: infrastructure
-          url: tcp://tailscale-operator.tailscale.svc.cluster.local
-          interval: 30s
-          conditions:
-            - '[CONNECTED] == true'
-            - '[RESPONSE_TIME] < 100ms'
-          alerts:
-            - type: discord
-            - type: gotify
         - name: rustfs
           group: infrastructure
-          url: tcp://rustfs-svc.logging.svc.cluster.local:9000
+          url: http://rustfs-svc.logging.svc.cluster.local:9000/health
           interval: 30s
           conditions:
-            - '[CONNECTED] == true'
-            - '[RESPONSE_TIME] < 50ms'
-          alerts:
-            - type: discord
-            - type: gotify
-        - name: cnpg-operator
-          group: infrastructure
-          url: tcp://cnpg-webhook-service.cnpg-system.svc.cluster.local
-          interval: 30s
-          conditions:
-            - '[CONNECTED] == true'
+            - '[STATUS] == 200'
             - '[RESPONSE_TIME] < 100ms'
           alerts:
             - type: discord
             - type: gotify
         - name: cert-manager
           group: infrastructure
-          url: tcp://cert-manager.cert-manager.svc.cluster.local
-          interval: 30s
-          conditions:
-            - '[CONNECTED] == true'
-            - '[RESPONSE_TIME] < 100ms'
-          alerts:
-            - type: discord
-            - type: gotify
-        - name: reflector
-          group: infrastructure
-          url: tcp://reflector.reflector-system.svc.cluster.local
-          interval: 30s
-          conditions:
-            - '[CONNECTED] == true'
-            - '[RESPONSE_TIME] < 100ms'
-          alerts:
-            - type: discord
-            - type: gotify
-        - name: kured
-          group: infrastructure
-          url: tcp://kured.kube-system.svc.cluster.local
-          interval: 30s
-          conditions:
-            - '[CONNECTED] == true'
-            - '[RESPONSE_TIME] < 100ms'
-          alerts:
-            - type: discord
-            - type: gotify
-        - name: nfs-provisioner
-          group: infrastructure
-          url: tcp://nfs-subdir-external-provisioner.default.svc.cluster.local
+          url: tcp://cert-manager.cert-manager.svc.cluster.local:9402
           interval: 30s
           conditions:
             - '[CONNECTED] == true'

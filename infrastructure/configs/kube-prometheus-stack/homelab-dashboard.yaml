@@ -8,7 +8,7 @@ metadata:
   name: dashboard-configmap
   namespace: monitoring
 data:
-  new-dashboard.json: |-
+  homelab-dashboard.json: |-
     {
       "annotations": {
         "list": [

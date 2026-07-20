@@ -6,6 +6,7 @@ metadata:
   labels:
     app.kubernetes.io/name: k6-test-runner
 spec:
+  parallelism: 1
   script:
     configMap:
       name: k6-scripts

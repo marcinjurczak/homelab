@@ -1,10 +1,14 @@
 apiVersion: apps/v1
-kind: StatefulSet
+kind: Deployment
 metadata:
   name: sonarr
   namespace: media
+  labels:
+    app: sonarr
 spec:
   replicas: 1
+  strategy:
+    type: Recreate   # RWO PVC — RollingUpdate would hang waiting for the volume
   selector:
     matchLabels:
       app: sonarr
@@ -13,34 +17,60 @@ spec:
       labels:
         app: sonarr
     spec:
+      terminationGracePeriodSeconds: 15
       containers:
-      - name: sonarr
-        image: linuxserver/sonarr:4.0.19
-        resources:
-          requests:
-            cpu: 100m
-            memory: 512Mi
-          limits:
-            cpu: 1000m
-            memory: 1Gi
-        env:
-        - name: TZ
-          value: "Europe/Warsaw"
-        - name: PUID
-          value: "1000"
-        - name: PGID
-          value: "1000"
-        volumeMounts:
-        - name: config
-          mountPath: /config
-        - name: media
-          mountPath: /media
-        ports:
-        - containerPort: 8989
+        - name: sonarr
+          image: linuxserver/sonarr:4.0.19
+          resources:
+            requests:
+              cpu: 100m
+              memory: 512Mi
+            limits:
+              cpu: 1000m
+              memory: 1Gi
+          env:
+            - name: TZ
+              value: "Europe/Warsaw"
+            - name: PUID
+              value: "1000"
+            - name: PGID
+              value: "1000"
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+          ports:
+            - name: http
+              containerPort: 8989
+          readinessProbe:
+            httpGet:
+              path: /ping
+              port: http
+            initialDelaySeconds: 2
+            periodSeconds: 3
+            failureThreshold: 2
+          livenessProbe:
+            httpGet:
+              path: /ping
+              port: http
+            initialDelaySeconds: 20
+            periodSeconds: 15
+            failureThreshold: 3
+          volumeMounts:
+            - name: config
+              mountPath: /config
+            - name: media
+              mountPath: /media
+            - name: tmp
+              mountPath: /tmp
       volumes:
-      - name: config
-        persistentVolumeClaim:
-          claimName: sonarr-config
-      - name: media
-        persistentVolumeClaim:
-          claimName: media
+        - name: config
+          persistentVolumeClaim:
+            claimName: sonarr-config
+        - name: media
+          persistentVolumeClaim:
+            claimName: media
+        - name: tmp
+          emptyDir: {}

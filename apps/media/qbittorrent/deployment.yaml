@@ -1,10 +1,14 @@
 apiVersion: apps/v1
-kind: StatefulSet
+kind: Deployment
 metadata:
   name: qbittorrent
   namespace: media
+  labels:
+    app: qbittorrent
 spec:
   replicas: 1
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: qbittorrent
@@ -13,6 +17,7 @@ spec:
       labels:
         app: qbittorrent
     spec:
+      terminationGracePeriodSeconds: 15
       nodeSelector:
         is-minipc: "true"
       containers:
@@ -20,10 +25,10 @@ spec:
           image: linuxserver/qbittorrent:5.2.3
           resources:
             requests:
-              cpu: "200m"      # Added: Base CPU for management
+              cpu: "200m"
               memory: "512Mi"
             limits:
-              cpu: "2000m"     # Added: Allow 2 cores for hash-checking/heavy I/O
+              cpu: "2000m"
               memory: "2Gi"
           env:
             - name: TZ
@@ -32,11 +37,34 @@ spec:
               value: "1000"
             - name: PUID
               value: "1000"
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+          ports:
+            - name: webui
+              containerPort: 8080
+          readinessProbe:
+            tcpSocket:
+              port: webui
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            tcpSocket:
+              port: webui
+            initialDelaySeconds: 30
+            periodSeconds: 15
+            failureThreshold: 3
           volumeMounts:
             - name: qbitt-config
               mountPath: /config
             - name: media
               mountPath: /media
+            - name: tmp
+              mountPath: /tmp
 
         - name: gluetun
           image: qmcgaw/gluetun:v3.41.1
@@ -44,13 +72,17 @@ spec:
           securityContext:
             capabilities:
               add:
-              - NET_ADMIN
+                - NET_ADMIN
+              drop:
+                - NET_RAW
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
           resources:
             requests:
-              cpu: "100m"     # Added: Baseline for VPN overhead
+              cpu: "100m"
               memory: "128Mi"
             limits:
-              cpu: "1000m"    # Added: Capped at 1 core for encryption
+              cpu: "1000m"
               memory: "512Mi"
           env:
             - name: TZ
@@ -77,14 +109,38 @@ spec:
             - name: FIREWALL_VPN_INPUT_PORTS
               value: "6881"
             - name: VPN_PORT_FORWARDING_UP_COMMAND
-              value: /bin/sh -c 'wget -O- -nv --retry-connrefused --post-data "json={\"listen_port\":{{PORT}},\"current_network_interface\":\"{{VPN_INTERFACE}}\",\"random_port\":false,\"upnp\":false}" http://127.0.0.1:8080/api/v2/app/setPreferences' 
+              value: >-
+                /bin/sh -c 'wget -O- -nv --retry-connrefused
+                --post-data "json={\"listen_port\":{{PORT}},\"current_network_interface\":\"{{VPN_INTERFACE}}\",\"random_port\":false,\"upnp\":false}"
+                http://127.0.0.1:8080/api/v2/app/setPreferences'
             - name: VPN_PORT_FORWARDING_DOWN_COMMAND
-              value: /bin/sh -c 'wget -O- -nv --retry-connrefused --post-data "json={\"listen_port\":0,\"current_network_interface\":\"lo\"}" http://127.0.0.1:8080/api/v2/app/setPreferences'
+              value: >-
+                /bin/sh -c 'wget -O- -nv --retry-connrefused
+                --post-data "json={\"listen_port\":0,\"current_network_interface\":\"lo\"}"
+                http://127.0.0.1:8080/api/v2/app/setPreferences'
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 9999
+              host: 127.0.0.1
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 9999
+              host: 127.0.0.1
+            initialDelaySeconds: 30
+            periodSeconds: 20
+            failureThreshold: 3
           volumeMounts:
             - name: gluetun-config
               mountPath: /gluetun
             - name: tunnel
               mountPath: /dev/net/tun
+            - name: tmp
+              mountPath: /tmp
           ports:
             - containerPort: 8080
               protocol: TCP
@@ -92,6 +148,8 @@ spec:
               protocol: TCP
             - containerPort: 6881
               protocol: UDP
+            - containerPort: 9999
+              protocol: TCP
 
       volumes:
         - name: qbitt-config
@@ -106,3 +164,5 @@ spec:
         - name: tunnel
           hostPath:
             path: /dev/net/tun
+        - name: tmp
+          emptyDir: {}

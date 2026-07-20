@@ -1,10 +1,14 @@
 apiVersion: apps/v1
-kind: StatefulSet
+kind: Deployment
 metadata:
   name: prowlarr
   namespace: media
+  labels:
+    app: prowlarr
 spec:
   replicas: 1
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: prowlarr
@@ -13,42 +17,88 @@ spec:
       labels:
         app: prowlarr
     spec:
+      terminationGracePeriodSeconds: 15
       containers:
-      - name: prowlarr
-        image: linuxserver/prowlarr:2.4.0
-        resources:
-          requests:
-            cpu: 100m
-            memory: 160Mi
-          limits:
-            cpu: 500m
-            memory: 384Mi
-        env:
-        - name: TZ
-          value: "Europe/Warsaw"
-        - name: PUID
-          value: "1000"
-        - name: PGID
-          value: "1000"
-        volumeMounts:
-        - name: config
-          mountPath: /config
-        ports:
-        - containerPort: 9696
+        - name: prowlarr
+          image: linuxserver/prowlarr:2.4.0
+          resources:
+            requests:
+              cpu: 100m
+              memory: 160Mi
+            limits:
+              cpu: 500m
+              memory: 384Mi
+          env:
+            - name: TZ
+              value: "Europe/Warsaw"
+            - name: PUID
+              value: "1000"
+            - name: PGID
+              value: "1000"
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+          ports:
+            - name: http
+              containerPort: 9696
+          readinessProbe:
+            httpGet:
+              path: /ping
+              port: http
+            initialDelaySeconds: 2
+            periodSeconds: 3
+            failureThreshold: 2
+          livenessProbe:
+            httpGet:
+              path: /ping
+              port: http
+            initialDelaySeconds: 20
+            periodSeconds: 15
+            failureThreshold: 3
+          volumeMounts:
+            - name: config
+              mountPath: /config
+            - name: tmp
+              mountPath: /tmp
 
-      - name: flaresolverr
-        image: flaresolverr/flaresolverr:v3.5.0
-        resources:
-          requests:
-            cpu: 50m
-            memory: 256Mi
-          limits:
-            cpu: 500m
-            memory: 512Mi
-        ports:
-        - containerPort: 8191
+        - name: flaresolverr
+          image: flaresolverr/flaresolverr:v3.5.0
+          resources:
+            requests:
+              cpu: 50m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          securityContext:
+            runAsNonRoot: true
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+          ports:
+            - name: http
+              containerPort: 8191
+          readinessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 20
+            periodSeconds: 15
+            failureThreshold: 3
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
 
       volumes:
-      - name: config
-        persistentVolumeClaim:
-          claimName: prowlarr-config
+        - name: config
+          persistentVolumeClaim:
+            claimName: prowlarr-config
+        - name: tmp
+          emptyDir: {}

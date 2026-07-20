@@ -17,17 +17,35 @@ data:
     };
 
     const services = [
-      'http://jellyfin.media.svc.cluster.local:8096',
-      'http://mealie.media.svc.cluster.local:80',
-      'http://immich.immich.svc.cluster.local:2283',
+      // --- Media & Servarr ---
+      'http://jellyfin.media.svc.cluster.local/health',
+      'http://seerr-seerr-chart.media.svc.cluster.local/api/v1/status',
+      'http://sonarr.media.svc.cluster.local/ping',
+      'http://radarr.media.svc.cluster.local/ping',
+      'http://prowlarr.media.svc.cluster.local/ping',
+      'http://bazarr.media.svc.cluster.local',
+      'http://qbittorrent.media.svc.cluster.local',
+
+      // --- Core Services ---
+      'http://mealie.mealie.svc.cluster.local:9000',
+      'http://stirling-pdf.stirling-pdf.svc.cluster.local:8080/api/v1/info/status',
+
+      // --- Infrastructure & Monitoring ---
+      'http://pihole-web.pihole.svc.cluster.local/admin',
+      'http://prometheus-prometheus.monitoring.svc.cluster.local:9090/-/healthy',
+      'http://grafana.monitoring.svc.cluster.local/api/health',
+      'http://loki.logging.svc.cluster.local:3100/ready',
+      'http://alloy.logging.svc.cluster.local:12345/-/healthy'
     ];
 
     export default function () {
       const service = services[Math.floor(Math.random() * services.length)];
       const res = http.get(service);
+      
       check(res, {
-        'status was 200': (r) => r.status == 200,
+        'status is 200': (r) => r.status === 200,
         'response time < 500ms': (r) => r.timings.duration < 500,
       });
+      
       sleep(1);
     }

@@ -38,20 +38,20 @@ spec:
           ports:
             - name: http
               containerPort: 7878
-          readinessProbe:
-            httpGet:
-              path: /ping
-              port: http
-            initialDelaySeconds: 2
-            periodSeconds: 3
-            failureThreshold: 2
-          livenessProbe:
-            httpGet:
-              path: /ping
-              port: http
-            initialDelaySeconds: 20
-            periodSeconds: 15
-            failureThreshold: 3
+          # readinessProbe:
+          #   httpGet:
+          #     path: /ping
+          #     port: http
+          #   initialDelaySeconds: 2
+          #   periodSeconds: 3
+          #   failureThreshold: 2
+          # livenessProbe:
+          #   httpGet:
+          #     path: /ping
+          #     port: http
+          #   initialDelaySeconds: 20
+          #   periodSeconds: 15
+          #   failureThreshold: 3
           volumeMounts:
             - name: config
               mountPath: /config

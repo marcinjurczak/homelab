@@ -90,16 +90,16 @@ spec:
           alerts:
             - type: discord
             - type: gotify
-        # - name: immich
-        #   group: media
-        #   url: http://immich-server.immich.svc.cluster.local:2283/api/server/ping
-        #   interval: 30s
-        #   conditions:
-        #     - '[STATUS] == 200'
-        #     - '[RESPONSE_TIME] < 100ms'
-        #   alerts:
-        #     - type: discord
-        #     - type: gotify
+        - name: immich
+          group: media
+          url: http://immich-server.immich.svc.cluster.local:2283/api/server/ping
+          interval: 30s
+          conditions:
+            - '[STATUS] == 200'
+            - '[RESPONSE_TIME] < 200ms'
+          alerts:
+            - type: discord
+            - type: gotify
         - name: traefik-tcp
           group: traefik
           url: tcp://traefik.traefik.svc.cluster.local:443
@@ -262,7 +262,7 @@ spec:
           interval: 30s
           conditions:
             - '[CONNECTED] == true'
-            - '[RESPONSE_TIME] < 10ms'
+            - '[RESPONSE_TIME] < 50ms'
           alerts:
             - type: discord
             - type: gotify
@@ -272,7 +272,7 @@ spec:
           interval: 30s
           conditions:
             - '[CONNECTED] == true'
-            - '[RESPONSE_TIME] < 10ms'
+            - '[RESPONSE_TIME] < 50ms'
           alerts:
             - type: discord
             - type: gotify
@@ -282,7 +282,7 @@ spec:
           interval: 30s
           conditions:
             - '[CONNECTED] == true'
-            - '[RESPONSE_TIME] < 10ms'
+            - '[RESPONSE_TIME] < 50ms'
           alerts:
             - type: discord
             - type: gotify
@@ -292,7 +292,7 @@ spec:
           interval: 30s
           conditions:
             - '[CONNECTED] == true'
-            - '[RESPONSE_TIME] < 10ms'
+            - '[RESPONSE_TIME] < 50ms'
           alerts:
             - type: discord
             - type: gotify
@@ -302,7 +302,7 @@ spec:
           interval: 30s
           conditions:
             - '[CONNECTED] == true'
-            - '[RESPONSE_TIME] < 10ms'
+            - '[RESPONSE_TIME] < 50ms'
           alerts:
             - type: discord
             - type: gotify
@@ -312,7 +312,7 @@ spec:
           interval: 30s
           conditions:
             - '[CONNECTED] == true'
-            - '[RESPONSE_TIME] < 10ms'
+            - '[RESPONSE_TIME] < 50ms'
           alerts:
             - type: discord
             - type: gotify
@@ -322,7 +322,7 @@ spec:
           interval: 30s
           conditions:
             - '[CONNECTED] == true'
-            - '[RESPONSE_TIME] < 10ms'
+            - '[RESPONSE_TIME] < 50ms'
           alerts:
             - type: discord
             - type: gotify
@@ -332,7 +332,7 @@ spec:
           interval: 30s
           conditions:
             - '[CONNECTED] == true'
-            - '[RESPONSE_TIME] < 10ms'
+            - '[RESPONSE_TIME] < 50ms'
           alerts:
             - type: discord
             - type: gotify
@@ -352,70 +352,193 @@ spec:
           conditions:
             - '[CONNECTED] == true'
             - '[DNS_RCODE] == NOERROR'
+            - '[RESPONSE_TIME] < 100ms'
           dns:
             query-name: google.com
             query-type: A
           alerts:
             - type: discord
             - type: gotify
-        # - name: mealie
-        #   group: services
-        #   url: http://mealie.mealie.svc.cluster.local:9000
-        #   interval: 30s
-        #   conditions:
-        #     - '[STATUS] == 200'
-        #     - '[RESPONSE_TIME] < 250ms'
-        #   alerts:
-        #     - type: discord
-        #     - type: gotify
-        # - name: stirling-pdf
-        #   group: services
-        #   url: http://stirling-pdf.stirling-pdf.svc.cluster.local:8080/api/v1/info/status
-        #   interval: 30s
-        #   conditions:
-        #     - '[STATUS] == 200'
-        #     - '[BODY].status == UP'
-        #     - '[RESPONSE_TIME] < 250ms'
-        #   alerts:
-        #     - type: discord
-        #     - type: gotify
-        # - name: authentik-server
-        #   group: services
-        #   url: http://authentik-server.authentik.svc.cluster.local
-        #   interval: 30s
-        #   conditions:
-        #     - '[STATUS] == 200'
-        #     - '[RESPONSE_TIME] < 250ms'
-        #   alerts:
-        #     - type: discord
-        #     - type: gotify
-        # - name: authentik-postgres
-        #   group: postgres
-        #   url: tcp://authentik-postgres-rw.authentik.svc.cluster.local:5432
-        #   interval: 30s
-        #   conditions:
-        #     - '[CONNECTED] == true'
-        #     - '[RESPONSE_TIME] < 50ms'
-        #   alerts:
-        #     - type: discord
-        #     - type: gotify
-        # - name: immich-postgres
-        #   group: postgres
-        #   url: tcp://immich-postgres-rw.immich.svc.cluster.local:5432
-        #   interval: 30s
-        #   conditions:
-        #     - '[CONNECTED] == true'
-        #     - '[RESPONSE_TIME] < 50ms'
-        #   alerts:
-        #     - type: discord
-        #     - type: gotify
-        # - name: mealie-postgres
-        #   group: postgres
-        #   url: tcp://mealie-postgres-rw.mealie.svc.cluster.local:5432
-        #   interval: 30s
-        #   conditions:
-        #     - '[CONNECTED] == true'
-        #     - '[RESPONSE_TIME] < 50ms'
-        #   alerts:
-        #     - type: discord
-        #     - type: gotify
+        - name: mealie
+          group: services
+          url: http://mealie.mealie.svc.cluster.local:9000/api/v1/system/health
+          interval: 30s
+          conditions:
+            - '[STATUS] == 200'
+            - '[RESPONSE_TIME] < 300ms'
+          alerts:
+            - type: discord
+            - type: gotify
+        - name: stirling-pdf
+          group: services
+          url: http://stirling-pdf.stirling-pdf.svc.cluster.local:8080/api/v1/info/status
+          interval: 30s
+          conditions:
+            - '[STATUS] == 200'
+            - '[BODY].status == UP'
+            - '[RESPONSE_TIME] < 300ms'
+          alerts:
+            - type: discord
+            - type: gotify
+        - name: authentik-server
+          group: services
+          url: http://authentik-server.authentik.svc.cluster.local
+          interval: 30s
+          conditions:
+            - '[STATUS] == 200'
+            - '[RESPONSE_TIME] < 300ms'
+          alerts:
+            - type: discord
+            - type: gotify
+        - name: authentik-postgres
+          group: postgres
+          url: tcp://authentik-postgres-rw.authentik.svc.cluster.local:5432
+          interval: 30s
+          conditions:
+            - '[CONNECTED] == true'
+            - '[RESPONSE_TIME] < 50ms'
+          alerts:
+            - type: discord
+            - type: gotify
+        - name: immich-postgres
+          group: postgres
+          url: tcp://immich-postgres-rw.immich.svc.cluster.local:5432
+          interval: 30s
+          conditions:
+            - '[CONNECTED] == true'
+            - '[RESPONSE_TIME] < 50ms'
+          alerts:
+            - type: discord
+            - type: gotify
+        - name: mealie-postgres
+          group: postgres
+          url: tcp://mealie-postgres-rw.mealie.svc.cluster.local:5432
+          interval: 30s
+          conditions:
+            - '[CONNECTED] == true'
+            - '[RESPONSE_TIME] < 50ms'
+          alerts:
+            - type: discord
+            - type: gotify
+        - name: gotify
+          group: services
+          url: http://gotify-headless.gotify.svc.cluster.local
+          interval: 30s
+          conditions:
+            - '[STATUS] == 200'
+            - '[RESPONSE_TIME] < 100ms'
+          alerts:
+            - type: discord
+            - type: gotify
+        - name: minecraft
+          group: services
+          url: tcp://minecraft.minecraft.svc.cluster.local:25565
+          interval: 30s
+          conditions:
+            - '[CONNECTED] == true'
+            - '[RESPONSE_TIME] < 50ms'
+          alerts:
+            - type: discord
+            - type: gotify
+        - name: nextcloud
+          group: services
+          url: http://nextcloud.nextcloud.svc.cluster.local/status.php
+          interval: 30s
+          conditions:
+            - '[STATUS] == 200'
+            - '[BODY].installed == true'
+            - '[BODY].maintenance == false'
+            - '[RESPONSE_TIME] < 500ms'
+          alerts:
+            - type: discord
+            - type: gotify
+        - name: arc-runners
+          group: services
+          url: tcp://arc-runner-set.arc-runners.svc.cluster.local
+          interval: 30s
+          conditions:
+            - '[CONNECTED] == true'
+            - '[RESPONSE_TIME] < 100ms'
+          alerts:
+            - type: discord
+            - type: gotify
+        - name: longhorn
+          group: infrastructure
+          url: http://longhorn-frontend.longhorn-system.svc.cluster.local/v1/healthz
+          interval: 30s
+          conditions:
+            - '[STATUS] == 200'
+            - '[RESPONSE_TIME] < 200ms'
+          alerts:
+            - type: discord
+            - type: gotify
+        - name: tailscale-operator
+          group: infrastructure
+          url: tcp://tailscale-operator.tailscale.svc.cluster.local
+          interval: 30s
+          conditions:
+            - '[CONNECTED] == true'
+            - '[RESPONSE_TIME] < 100ms'
+          alerts:
+            - type: discord
+            - type: gotify
+        - name: rustfs
+          group: infrastructure
+          url: tcp://rustfs-svc.logging.svc.cluster.local:9000
+          interval: 30s
+          conditions:
+            - '[CONNECTED] == true'
+            - '[RESPONSE_TIME] < 50ms'
+          alerts:
+            - type: discord
+            - type: gotify
+        - name: cnpg-operator
+          group: infrastructure
+          url: tcp://cnpg-webhook-service.cnpg-system.svc.cluster.local
+          interval: 30s
+          conditions:
+            - '[CONNECTED] == true'
+            - '[RESPONSE_TIME] < 100ms'
+          alerts:
+            - type: discord
+            - type: gotify
+        - name: cert-manager
+          group: infrastructure
+          url: tcp://cert-manager.cert-manager.svc.cluster.local
+          interval: 30s
+          conditions:
+            - '[CONNECTED] == true'
+            - '[RESPONSE_TIME] < 100ms'
+          alerts:
+            - type: discord
+            - type: gotify
+        - name: reflector
+          group: infrastructure
+          url: tcp://reflector.reflector-system.svc.cluster.local
+          interval: 30s
+          conditions:
+            - '[CONNECTED] == true'
+            - '[RESPONSE_TIME] < 100ms'
+          alerts:
+            - type: discord
+            - type: gotify
+        - name: kured
+          group: infrastructure
+          url: tcp://kured.kube-system.svc.cluster.local
+          interval: 30s
+          conditions:
+            - '[CONNECTED] == true'
+            - '[RESPONSE_TIME] < 100ms'
+          alerts:
+            - type: discord
+            - type: gotify
+        - name: nfs-provisioner
+          group: infrastructure
+          url: tcp://nfs-subdir-external-provisioner.default.svc.cluster.local
+          interval: 30s
+          conditions:
+            - '[CONNECTED] == true'
+            - '[RESPONSE_TIME] < 100ms'
+          alerts:
+            - type: discord
+            - type: gotify

@@ -1,8 +1,8 @@
-<div align="center">
-
 # 🏠 Homelab GitOps Cluster
 
-**Production-grade Kubernetes cluster managed entirely via GitOps**
+## Overview
+
+Production-grade Kubernetes cluster managed entirely via GitOps.
 
 [![FluxCD](https://img.shields.io/badge/FluxCD-GitOps-blue)](https://fluxcd.io/)
 [![Kubernetes](https://img.shields.io/badge/Kubernetes-Cluster-326ce5)](https://kubernetes.io/)
@@ -10,33 +10,33 @@
 
 A single source of truth for my Kubernetes homelab, continuously reconciled by **FluxCD** to match the declarations in this repository.
 
-</div>
-
 ---
 
 ## 🚀 Quick Overview
 
-This repository contains the complete infrastructure and application definitions for a self-hosted Kubernetes cluster. All changes are made through Git, with FluxCD automatically applying them to the cluster.
+This repository contains complete infrastructure and application definitions
+for a self-hosted Kubernetes cluster. All changes are made through Git,
+with FluxCD automatically applying them to the cluster.
 
 ### Core Technologies
 
-| Component | Technology | Purpose |
-|-----------|------------|---------|
-| **GitOps** | [FluxCD](https://fluxcd.io/) | Continuous reconciliation & deployment |
-| **Ingress** | [Traefik](https://traefik.io/) | Reverse proxy & load balancing |
-| **Networking** | [Tailscale](https://tailscale.com/) | Secure VPN mesh |
-| **Certificates** | [cert-manager](https://cert-manager.io/) | TLS automation (Let's Encrypt + Cloudflare) |
-| **Storage** | [Longhorn](https://longhorn.io/) | Distributed block storage |
-| **Secrets** | [SOPS](https://github.com/getsops/sops) + [Age](https://github.com/FiloSottile/age) | Encrypted secrets in Git |
-| **Monitoring** | [Prometheus](https://prometheus.io/) + [Grafana](https://grafana.com/) + [Loki](https://grafana.com/oss/loki/) + [Alloy](https://grafana.com/oss/alloy/) | Metrics, logs & dashboards |
-| **Health** | [Gatus](https://github.com/TwiN/gatus) | Uptime monitoring |
-| **Updates** | [Renovate](https://github.com/renovatebot/renovate) | Automated dependency updates |
+| Component       | Technology                                          | Purpose                                      |
+|-----------------|-----------------------------------------------------|----------------------------------------------|
+| **GitOps**      | [FluxCD](https://fluxcd.io/)                        | Continuous reconciliation & deployment       |
+| **Ingress**     | [Traefik](https://traefik.io/)                      | Reverse proxy & load balancing               |
+| **Networking**  | [Tailscale](https://tailscale.com/)                 | Secure VPN mesh                              |
+| **Certificates**| [cert-manager](https://cert-manager.io/)            | TLS automation (Let's Encrypt + Cloudflare)  |
+| **Storage**     | [Longhorn](https://longhorn.io/)                    | Distributed block storage                    |
+| **Secrets**     | [SOPS](https://github.com/getsops/sops) + [Age](https://github.com/FiloSottile/age) | Encrypted secrets in Git |
+| **Monitoring**  | [Prometheus](https://prometheus.io/) + [Grafana](https://grafana.com/) + [Loki](https://grafana.com/oss/loki/) + [Alloy](https://grafana.com/oss/alloy/) | Metrics, logs & dashboards |
+| **Health**      | [Gatus](https://github.com/TwiN/gatus)              | Uptime monitoring                            |
+| **Updates**     | [Renovate](https://github.com/renovatebot/renovate) | Automated dependency updates                 |
 
 ---
 
 ## 📂 Repository Structure
 
-```
+```text
 homelab/
 ├── clusters/homelab/              # Flux entry point
 │   ├── infrastructure.yaml        # Infrastructure Kustomizations
@@ -86,22 +86,29 @@ homelab/
 
 FluxCD applies changes in a specific order to ensure dependencies are met:
 
-```
+```text
 namespaces → infrastructure/controllers → infrastructure/configs → apps
 ```
 
+---
+
 ## 🔒 Secrets Management
 
-All sensitive information (API tokens, passwords) is encrypted using **SOPS** and **Age**. Encrypted secrets are safely committed to this repository. Flux decrypts them on the fly inside the cluster using an `age` key stored in the `flux-system` namespace.
+All sensitive information (API tokens, passwords) is encrypted using **SOPS**
+and **Age**. Encrypted secrets are safely committed to this repository.
+Flux decrypts them on the fly inside the cluster using an `age` key
+stored in the `flux-system` namespace.
 
 ### Editing Secrets
 
 **Edit an existing secret:**
+
 ```bash
 sops apps/pihole/pihole-secret.yaml
 ```
 
 **Encrypt a new secret:**
+
 ```bash
 sops -e --in-place new-secret.yaml
 ```
@@ -115,6 +122,7 @@ The `.sops.yaml` configuration automatically targets the correct `data` and `str
 ### Step-by-Step Guide
 
 1. **Create application directory**
+
    ```bash
    mkdir apps/my-app
    ```
@@ -124,11 +132,13 @@ The `.sops.yaml` configuration automatically targets the correct `data` and `str
    - `ingressroute.yaml` - Traefik ingress configuration
 
 3. **Handle secrets** (if needed):
+
    ```bash
    sops apps/my-app/my-app-secret.yaml
    ```
 
 4. **Create kustomization.yaml**:
+
    ```yaml
    apiVersion: kustomize.config.k8s.io/v1beta1
    kind: Kustomization
@@ -140,6 +150,7 @@ The `.sops.yaml` configuration automatically targets the correct `data` and `str
 
 5. **Add to apps kustomization**:
    Edit `apps/kustomization.yaml` and add your app:
+
    ```yaml
    resources:
      - gatus
@@ -148,6 +159,7 @@ The `.sops.yaml` configuration automatically targets the correct `data` and `str
    ```
 
 6. **Commit and push**:
+
    ```bash
    git add apps/
    git commit -m "Add my-app"
@@ -162,12 +174,12 @@ Flux will automatically detect the change and deploy your application.
 
 If setting up from scratch, the following must be manually configured on the cluster before installing Flux:
 
-| Requirement | Details |
-|-------------|---------|
-| **Node Labels** | `node-type=minipc`, `node-type=rpi` |
-| **MetalLB IPs** | `192.168.1.100` (Traefik), `192.168.1.101` (Pi-hole) |
-| **Age Key** | Secret named `sops-age` in `flux-system` namespace |
-| **Git Credentials** | Flux needs access to read this repository |
+| Requirement         | Details                                                               |
+|---------------------|-----------------------------------------------------------------------|
+| **Node Labels**     | `node-type=minipc`, `node-type=rpi`                                   |
+| **MetalLB IPs**     | `192.168.1.100` (Traefik), `192.168.1.101` (Pi-hole)                  |
+| **Age Key**         | Secret named `sops-age` in `flux-system` namespace                    |
+| **Git Credentials** | Flux needs access to read this repository                             |
 
 ---
 
@@ -181,6 +193,7 @@ Flux sends reconciliation events to Discord:
 ### Configuration
 
 Set these environment variables before encrypting `discord-webhook-secret.yaml`:
+
 - `DISCORD_WEBHOOK_ID` - Discord webhook ID
 - `DISCORD_WEBHOOK_TOKEN` - Discord webhook token
 
@@ -197,6 +210,7 @@ Set these environment variables before encrypting `discord-webhook-secret.yaml`:
 ### Configuration
 
 Located in `renovate.json`:
+
 - Groups all non-major updates together
 - Auto-merges minor, patch, pin, and digest updates
 - Runs daily at 4:00 AM on self-hosted arc-runners
@@ -222,12 +236,12 @@ ansible-playbook ansible/update_nodes.yml
 
 The cluster includes comprehensive monitoring:
 
-| Stack | Components |
-|-------|------------|
+| Stack       | Components           |
+|-------------|----------------------|
 | **Metrics** | Prometheus + Grafana |
-| **Logs** | Loki + Alloy |
-| **Health** | Gatus |
-| **Alerts** | Discord webhooks |
+| **Logs**    | Loki + Alloy         |
+| **Health**  | Gatus                |
+| **Alerts**  | Discord webhooks     |
 
 Access dashboards through Grafana, and health status via Gatus.
 

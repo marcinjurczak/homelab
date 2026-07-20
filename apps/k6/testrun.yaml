@@ -1,3 +1,4 @@
+---
 apiVersion: k6.io/v1alpha1
 kind: TestRun
 metadata:
@@ -6,7 +7,7 @@ metadata:
   labels:
     app.kubernetes.io/name: k6-test-runner
 spec:
-  parallelism: 1
+  parallelism: 2
   script:
     configMap:
       name: k6-scripts

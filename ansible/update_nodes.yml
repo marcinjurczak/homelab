@@ -1,7 +1,7 @@
 ---
 - name: Update and Maintain K3S Nodes
   hosts: k3s_nodes
-  become: yes
+  become: true
   vars:
     # List of packages to ensure are installed on all nodes
     # Example: packages_to_install: ["vim", "htop", "curl", "tmux"]
@@ -9,29 +9,29 @@
 
   tasks:
     - name: Update apt cache
-      apt:
-        update_cache: yes
+      ansible.builtin.apt:
+        update_cache: true
         cache_valid_time: 3600
 
     - name: Upgrade all packages to the latest version
-      apt:
+      ansible.builtin.apt:
         upgrade: dist
-        autoremove: yes
-        autoclean: yes
+        autoremove: true
+        autoclean: true
 
     - name: Install specified packages
-      apt:
+      ansible.builtin.apt:
         name: "{{ item }}"
         state: present
       loop: "{{ packages_to_install }}"
       when: packages_to_install | length > 0
 
     - name: Check if reboot is required
-      stat:
+      ansible.builtin.stat:
         path: /var/run/reboot-required
       register: reboot_required_file
 
     - name: Notify if reboot is required
-      debug:
+      ansible.builtin.debug:
         msg: "Reboot is required on {{ inventory_hostname }}"
       when: reboot_required_file.stat.exists

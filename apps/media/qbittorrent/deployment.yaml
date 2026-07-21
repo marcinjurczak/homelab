@@ -11,6 +11,10 @@ metadata:
       init-run-perms requires root to chown /run and /tmp before the app starts;
       gluetun requires root for iptables/netfilter firewall management (NET_ADMIN
       alone is insufficient - see qdm12/gluetun issue history)
+    ignore-check.kube-linter.io/no-read-only-root-fs: >-
+      gluetun's entrypoint writes /etc/passwd at startup to create a matching
+      user for PUID/PGID handling, before any privilege drop occurs - this write
+      is incompatible with a read-only rootfs regardless of capabilities granted
 spec:
   replicas: 1
   strategy:

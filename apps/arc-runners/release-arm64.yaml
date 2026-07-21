@@ -2,7 +2,7 @@
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
-  name: arc-runner-set-arm
+  name: arc-runner-set-arm64
   namespace: arc-runners
 spec:
   interval: 10m
@@ -10,7 +10,7 @@ spec:
     kind: OCIRepository
     name: arc-runner-set-chart
     namespace: flux-system
-  releaseName: arc-runner-set
+  releaseName: arc-runner-set-arm64
   dependsOn:
     - name: arc-controller
       namespace: arc-systems

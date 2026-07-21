@@ -28,7 +28,7 @@ spec:
       initContainers:
         - name: init-run-perms
           image: busybox:1.36
-          command: ["sh", "-c", "cp -a /app/. /app-writable/ && chown -R 1000:1000 /app-writable /run /tmp"]
+          command: ["sh", "-c", "chown -R 1000:1000 /app /run /tmp"]
           resources:
             requests:
               cpu: 10m
@@ -47,7 +47,7 @@ spec:
             - name: tmp
               mountPath: /tmp
             - name: app
-              mountPath: /app-writable
+              mountPath: /app
       terminationGracePeriodSeconds: 15
       containers:
         - name: prowlarr

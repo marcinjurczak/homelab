@@ -10,7 +10,7 @@ spec:
     kind: OCIRepository
     name: arc-runner-set-chart
     namespace: flux-system
-  releaseName: arc-runner-set
+  releaseName: arc-runner-set-x64
   dependsOn:
     - name: arc-controller
       namespace: arc-systems

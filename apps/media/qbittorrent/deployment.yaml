@@ -18,6 +18,9 @@ spec:
       labels:
         app: qbittorrent
     spec:
+      securityContext:
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch # optional, speeds up repeat mounts
       terminationGracePeriodSeconds: 15
       nodeSelector:
         is-minipc: "true"

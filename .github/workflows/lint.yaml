@@ -9,7 +9,32 @@ on: # yamllint disable-line rule:truthy
     branches: [main]
 
 jobs:
+  changed-files:
+    runs-on: ubuntu-latest
+    outputs:
+      ansible: ${{ steps.filter.outputs.ansible }}
+      markdown: ${{ steps.filter.outputs.markdown }}
+      shell: ${{ steps.filter.outputs.shell }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Filter changed paths
+        id: filter
+        uses: dorny/paths-filter@v3
+        with:
+          filters: |
+            ansible:
+              - 'ansible/**'
+            markdown:
+              - '*.md'
+              - '**/*.md'
+            shell:
+              - '*.sh'
+              - '**/*.sh'
+
   ansible:
+    needs: [changed-files]
+    if: ${{ github.event_name == 'workflow_dispatch' || needs.changed-files.outputs.ansible == 'true' }}
     runs-on: [self-hosted]
     steps:
       - name: Checkout
@@ -36,6 +61,8 @@ jobs:
           config: .kube-linter.yaml
 
   markdown:
+    needs: [changed-files]
+    if: ${{ github.event_name == 'workflow_dispatch' || needs.changed-files.outputs.markdown == 'true' }}
     runs-on: [self-hosted]
     steps:
       - name: Checkout
@@ -50,6 +77,8 @@ jobs:
         run: markdownlint "**/*.md"
 
   shell:
+    needs: [changed-files]
+    if: ${{ github.event_name == 'workflow_dispatch' || needs.changed-files.outputs.shell == 'true' }}
     runs-on: [self-hosted]
     steps:
       - name: Checkout

@@ -4,9 +4,8 @@ kind: Kustomization
 resources:
   - namespace.yaml
   - configmap.yaml
-  - ingressroute.yaml
-  - service.yaml
-  # TestRuns - apply manually when needed
-  # - testrun-sample.yaml
-  # - testrun-media.yaml
-  # - testrun-infrastructure.yaml
+  # Tests - apply manually when needed
+  # - tests
+  # - tests/kustomization.yaml
+  # - tests/infrastructure
+  # - tests/media

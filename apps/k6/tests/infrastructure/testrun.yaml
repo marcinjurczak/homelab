@@ -2,14 +2,16 @@
 apiVersion: k6.io/v1alpha1
 kind: TestRun
 metadata:
-  name: k6-media
+  name: k6-infrastructure
   namespace: k6
+  labels:
+    app.kubernetes.io/name: k6-infrastructure-test-runner
 spec:
   parallelism: 2
   script:
     configMap:
-      name: k6-scripts
-      file: media.js
+      name: k6-scripts-infrastructure
+      file: infrastructure.js
   runner:
     env:
       - name: K6_WEB_DASHBOARD

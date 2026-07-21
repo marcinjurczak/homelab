@@ -109,13 +109,9 @@ spec:
               exec:
                 command: ["/bin/sh", "-c", "(ip rule del table 51820; ip -6 rule del table 51820) || true"]
           securityContext:
-            runAsNonRoot: false
-            runAsUser: 0
-            readOnlyRootFilesystem: false
-            allowPrivilegeEscalation: false
             capabilities:
               drop:
-                - ALL
+                - NET_RAW
               add:
                 - NET_ADMIN
           resources:
@@ -186,10 +182,6 @@ spec:
               mountPath: /gluetun
             - name: tunnel
               mountPath: /dev/net/tun
-            - name: gluetun-tmp
-              mountPath: /tmp
-            - name: run
-              mountPath: /run
           ports:
             - containerPort: 8080
               protocol: TCP
@@ -214,8 +206,6 @@ spec:
           hostPath:
             path: /dev/net/tun
         - name: qbitt-tmp
-          emptyDir: {}
-        - name: gluetun-tmp
           emptyDir: {}
         - name: run
           emptyDir: {}

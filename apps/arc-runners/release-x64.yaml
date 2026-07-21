@@ -27,7 +27,7 @@ spec:
       name: arc-controller-gha-rs-controller
     containerMode:
       type: dind
-    scaleSetLabels:
+    runnerScaleSetLabels:
       - self-hosted
       - arc-runner-set
       - linux

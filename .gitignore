@@ -1,8 +1,9 @@
 # Secrets
 *.env
-*.pub
 *.key
-.codex
-.claude
-.trae
+*.pub
 .agents
+.ansible
+.claude
+.codex
+.trae

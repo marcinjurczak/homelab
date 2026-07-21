@@ -31,3 +31,5 @@ spec:
 
     storageclass:
       dataStorageSize: "10Gi"
+      logStorageSize: "10Gi"
+      name: "longhorn"

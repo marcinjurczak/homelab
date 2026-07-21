@@ -6,10 +6,15 @@ metadata:
   namespace: media
 spec:
   interval: 10m
-  chartRef:
-    kind: HelmRepository
-    name: jellyfin
-    namespace: flux-system
+  chart:
+    spec:
+      chart: jellyfin
+      version: 3.0.0
+      sourceRef:
+        kind: HelmRepository
+        name: jellyfin
+        namespace: flux-system
+      interval: 10m
   releaseName: jellyfin
   values:
     nodeSelector:

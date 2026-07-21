@@ -20,17 +20,17 @@ with FluxCD automatically applying them to the cluster.
 
 ### Core Technologies
 
-| Component       | Technology                                          | Purpose                                      |
-|-----------------|-----------------------------------------------------|----------------------------------------------|
-| **GitOps**      | [FluxCD](https://fluxcd.io/)                        | Continuous reconciliation & deployment       |
-| **Ingress**     | [Traefik](https://traefik.io/)                      | Reverse proxy & load balancing               |
-| **Networking**  | [Tailscale](https://tailscale.com/)                 | Secure VPN mesh                              |
-| **Certificates**| [cert-manager](https://cert-manager.io/)            | TLS automation (Let's Encrypt + Cloudflare)  |
-| **Storage**     | [Longhorn](https://longhorn.io/)                    | Distributed block storage                    |
-| **Secrets**     | [SOPS](https://github.com/getsops/sops) + [Age](https://github.com/FiloSottile/age) | Encrypted secrets in Git |
-| **Monitoring**  | [Prometheus](https://prometheus.io/) + [Grafana](https://grafana.com/) + [Loki](https://grafana.com/oss/loki/) + [Alloy](https://grafana.com/oss/alloy/) | Metrics, logs & dashboards |
-| **Health**      | [Gatus](https://github.com/TwiN/gatus)              | Uptime monitoring                            |
-| **Updates**     | [Renovate](https://github.com/renovatebot/renovate) | Automated dependency updates                 |
+| Component        | Technology                                                                                                                                               | Purpose                                     |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| **GitOps**       | [FluxCD](https://fluxcd.io/)                                                                                                                             | Continuous reconciliation & deployment      |
+| **Ingress**      | [Traefik](https://traefik.io/)                                                                                                                           | Reverse proxy & load balancing              |
+| **Networking**   | [Tailscale](https://tailscale.com/)                                                                                                                      | Secure VPN mesh                             |
+| **Certificates** | [cert-manager](https://cert-manager.io/)                                                                                                                 | TLS automation (Let's Encrypt + Cloudflare) |
+| **Storage**      | [Longhorn](https://longhorn.io/)                                                                                                                         | Distributed block storage                   |
+| **Secrets**      | [SOPS](https://github.com/getsops/sops) + [Age](https://github.com/FiloSottile/age)                                                                      | Encrypted secrets in Git                    |
+| **Monitoring**   | [Prometheus](https://prometheus.io/) + [Grafana](https://grafana.com/) + [Loki](https://grafana.com/oss/loki/) + [Alloy](https://grafana.com/oss/alloy/) | Metrics, logs & dashboards                  |
+| **Health**       | [Gatus](https://github.com/TwiN/gatus)                                                                                                                   | Uptime monitoring                           |
+| **Updates**      | [Renovate](https://github.com/renovatebot/renovate)                                                                                                      | Automated dependency updates                |
 
 ---
 
@@ -145,7 +145,7 @@ The `.sops.yaml` configuration automatically targets the correct `data` and `str
    resources:
      - helmrelease.yaml
      - ingressroute.yaml
-     - my-app-secret.yaml  # if applicable
+     - my-app-secret.yaml # if applicable
    ```
 
 5. **Add to apps kustomization**:
@@ -155,7 +155,7 @@ The `.sops.yaml` configuration automatically targets the correct `data` and `str
    resources:
      - gatus
      - media
-     - my-app  # Add this line
+     - my-app # Add this line
    ```
 
 6. **Commit and push**:
@@ -174,12 +174,12 @@ Flux will automatically detect the change and deploy your application.
 
 If setting up from scratch, the following must be manually configured on the cluster before installing Flux:
 
-| Requirement         | Details                                                               |
-|---------------------|-----------------------------------------------------------------------|
-| **Node Labels**     | `node-type=minipc`, `node-type=rpi`                                   |
-| **MetalLB IPs**     | `192.168.1.100` (Traefik), `192.168.1.101` (Pi-hole)                  |
-| **Age Key**         | Secret named `sops-age` in `flux-system` namespace                    |
-| **Git Credentials** | Flux needs access to read this repository                             |
+| Requirement         | Details                                              |
+| ------------------- | ---------------------------------------------------- |
+| **Node Labels**     | `node-type=minipc`, `node-type=rpi`                  |
+| **MetalLB IPs**     | `192.168.1.100` (Traefik), `192.168.1.101` (Pi-hole) |
+| **Age Key**         | Secret named `sops-age` in `flux-system` namespace   |
+| **Git Credentials** | Flux needs access to read this repository            |
 
 ---
 
@@ -237,7 +237,7 @@ ansible-playbook ansible/update_nodes.yml
 The cluster includes comprehensive monitoring:
 
 | Stack       | Components           |
-|-------------|----------------------|
+| ----------- | -------------------- |
 | **Metrics** | Prometheus + Grafana |
 | **Logs**    | Loki + Alloy         |
 | **Health**  | Gatus                |

@@ -9,7 +9,7 @@ metadata:
 spec:
   replicas: 1
   strategy:
-    type: Recreate   # RWO PVC — RollingUpdate would hang waiting for the volume
+    type: Recreate
   selector:
     matchLabels:
       app: sonarr

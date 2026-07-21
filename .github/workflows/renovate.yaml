@@ -1,7 +1,7 @@
 ---
 name: Renovate
 
-on:  # yamllint disable-line rule:truthy
+on: # yamllint disable-line rule:truthy
   schedule:
     - cron: "0 4 * * *"
   workflow_dispatch:

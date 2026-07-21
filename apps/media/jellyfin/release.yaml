@@ -41,10 +41,10 @@ spec:
     persistence:
       config:
         enabled: true
-        existingClaim: 'jellyfin-config'
+        existingClaim: "jellyfin-config"
       media:
         enabled: true
-        existingClaim: 'media'
+        existingClaim: "media"
     extraVolumes:
       - name: dri
         hostPath:
@@ -57,6 +57,3 @@ spec:
     service:
       annotations:
         tailscale.com/expose: "true"
-
-
-

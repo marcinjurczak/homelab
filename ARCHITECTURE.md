@@ -8,7 +8,7 @@ graph TD
     B -->|Reconciles| C[infrastructure/controllers]
     C -->|Installs Operators| D[infrastructure/configs]
     D -->|Configures Services| E[apps]
-    
+
     C --> C1[sources]
     C --> C2[cert-manager]
     C --> C3[traefik]
@@ -22,7 +22,7 @@ graph TD
     C --> C11[tailscale]
     C --> C12[arc-systems]
     C --> C13[kured]
-    
+
     D --> D1[coredns]
     D --> D2[cert-manager-config]
     D --> D3[traefik-config]
@@ -30,7 +30,7 @@ graph TD
     D --> D5[notifications]
     D --> D6[kube-prometheus-stack-config]
     D --> D7[logging-config]
-    
+
     E --> E1[gatus]
     E --> E2[media]
     E --> E3[immich]
@@ -40,7 +40,7 @@ graph TD
     E --> E7[minecraft]
     E --> E8[nextcloud]
     E --> E9[stirling-pdf]
-    
+
     style A fill:#e1f5ff
     style B fill:#ffe1e1
     style C fill:#e1ffe1
@@ -110,7 +110,7 @@ graph LR
     B -->|Flux pulls| C[Cluster]
     C -->|SOPS decrypts| D[sops-age Secret]
     D -->|Age key| E[Decrypted Secret]
-    
+
     style B fill:#ffe1e1
     style D fill:#e1ffe1
     style E fill:#fff4e1
@@ -134,7 +134,7 @@ graph TD
     E --> F
     F -->|Auto-merge| G[Minor/Patch/Digest]
     F -->|Manual review| H[Major Updates]
-    
+
     style A fill:#e1f5ff
     style F fill:#ffe1e1
     style G fill:#e1ffe1
@@ -154,7 +154,7 @@ graph LR
     B --> B1[minipc]
     B --> B2[rpi]
     A -->|update_nodes.yml| C[System Updates]
-    
+
     style A fill:#e1f5ff
     style B fill:#e1ffe1
 ```
@@ -171,14 +171,14 @@ graph TD
     A[External Traffic] -->|MetalLB| B[192.168.0.211]
     B --> C[Traefik LoadBalancer]
     C -->|IngressRoute| D[Applications]
-    
+
     E[DNS Queries] -->|192.168.0.212| F[Pi-hole LoadBalancer]
     F --> G[Pi-hole]
     G -->|Upstream| H[Cloudflare/Internet]
-    
+
     I[VPN Mesh] -->|Tailscale Operator| J[Cluster Nodes]
     J -->|Private IPs| K[Applications]
-    
+
     style B fill:#ffe1e1
     style F fill:#ffe1e1
     style I fill:#e1f5ff
@@ -203,7 +203,7 @@ graph TD
     E -->|Collects| C
     F[Gatus] -->|Health Checks| A
     F -->|Uptime| D
-    
+
     style B fill:#ffe1e1
     style C fill:#e1ffe1
     style D fill:#fff4e1

@@ -398,8 +398,7 @@ spec:
                     - name
                   type: object
                 endpoint:
-                  description:
-                    Endpoint is the object storage address the BucketName
+                  description: Endpoint is the object storage address the BucketName
                     is located at.
                   type: string
                 ignore:
@@ -419,8 +418,7 @@ spec:
                   pattern: ^([0-9]+(\.[0-9]+)?(ms|s|m|h))+$
                   type: string
                 prefix:
-                  description:
-                    Prefix to use for server-side filtering of files in the
+                  description: Prefix to use for server-side filtering of files in the
                     Bucket.
                   type: string
                 provider:
@@ -447,8 +445,7 @@ spec:
                     - name
                   type: object
                 region:
-                  description:
-                    Region of the Endpoint where the BucketName is located
+                  description: Region of the Endpoint where the BucketName is located
                     in.
                   type: string
                 secretRef:
@@ -544,28 +541,22 @@ spec:
                 - interval
               type: object
               x-kubernetes-validations:
-                - message:
-                    STS configuration is only supported for the 'aws' and 'generic'
+                - message: STS configuration is only supported for the 'aws' and 'generic'
                     Bucket providers
                   rule: self.provider == 'aws' || self.provider == 'generic' || !has(self.sts)
-                - message:
-                    "'aws' is the only supported STS provider for the 'aws'
+                - message: "'aws' is the only supported STS provider for the 'aws'
                     Bucket provider"
-                  rule:
-                    self.provider != 'aws' || !has(self.sts) || self.sts.provider
+                  rule: self.provider != 'aws' || !has(self.sts) || self.sts.provider
                     == 'aws'
-                - message:
-                    "'ldap' is the only supported STS provider for the 'generic'
+                - message: "'ldap' is the only supported STS provider for the 'generic'
                     Bucket provider"
-                  rule:
-                    self.provider != 'generic' || !has(self.sts) || self.sts.provider
+                  rule: self.provider != 'generic' || !has(self.sts) || self.sts.provider
                     == 'ldap'
                 - message: spec.sts.secretRef is not required for the 'aws' STS provider
                   rule: "!has(self.sts) || self.sts.provider != 'aws' || !has(self.sts.secretRef)"
                 - message: spec.sts.certSecretRef is not required for the 'aws' STS provider
                   rule: "!has(self.sts) || self.sts.provider != 'aws' || !has(self.sts.certSecretRef)"
-                - message:
-                    ServiceAccountName is not supported for the 'generic' Bucket
+                - message: ServiceAccountName is not supported for the 'generic' Bucket
                     provider
                   rule: self.provider != 'generic' || !has(self.serviceAccountName)
                 - message: cannot set both .spec.secretRef and .spec.serviceAccountName
@@ -624,8 +615,7 @@ spec:
                 conditions:
                   description: Conditions holds the conditions for the Bucket.
                   items:
-                    description:
-                      Condition contains details for one aspect of the current
+                    description: Condition contains details for one aspect of the current
                       state of this API Resource.
                     properties:
                       lastTransitionTime:
@@ -686,8 +676,7 @@ spec:
                     can be detected.
                   type: string
                 observedGeneration:
-                  description:
-                    ObservedGeneration is the last observed generation of
+                  description: ObservedGeneration is the last observed generation of
                     the Bucket object.
                   format: int64
                   type: integer
@@ -780,8 +769,7 @@ spec:
                     which the artifact is generated.
                   properties:
                     apiVersion:
-                      description:
-                        API version of the referent, if not specified the
+                      description: API version of the referent, if not specified the
                         Kubernetes preferred version will be used.
                       type: string
                     kind:
@@ -791,8 +779,7 @@ spec:
                       description: Name of the referent.
                       type: string
                     namespace:
-                      description:
-                        Namespace of the referent, when not specified it
+                      description: Namespace of the referent, when not specified it
                         acts as LocalObjectReference.
                       type: string
                   required:
@@ -804,8 +791,7 @@ spec:
               description: ExternalArtifactStatus defines the observed state of ExternalArtifact
               properties:
                 artifact:
-                  description:
-                    Artifact represents the output of an ExternalArtifact
+                  description: Artifact represents the output of an ExternalArtifact
                     reconciliation.
                   properties:
                     digest:
@@ -854,8 +840,7 @@ spec:
                 conditions:
                   description: Conditions holds the conditions for the ExternalArtifact.
                   items:
-                    description:
-                      Condition contains details for one aspect of the current
+                    description: Condition contains details for one aspect of the current
                       state of this API Resource.
                     properties:
                       lastTransitionTime:
@@ -1062,8 +1047,7 @@ spec:
                     changes, defaults to the 'master' branch.
                   properties:
                     branch:
-                      description:
-                        Branch to check out, defaults to 'master' if no other
+                      description: Branch to check out, defaults to 'master' if no other
                         field is defined.
                       type: string
                     commit:
@@ -1081,8 +1065,7 @@ spec:
                         Examples: "refs/heads/main", "refs/tags/v0.1.0", "refs/pull/420/head", "refs/merge-requests/1/head"
                       type: string
                     semver:
-                      description:
-                        SemVer tag expression to check out, takes precedence
+                      description: SemVer tag expression to check out, takes precedence
                         over Tag.
                       type: string
                     tag:
@@ -1124,14 +1107,12 @@ spec:
                   type: boolean
                 timeout:
                   default: 60s
-                  description:
-                    Timeout for Git operations like cloning, defaults to
+                  description: Timeout for Git operations like cloning, defaults to
                     60s.
                   pattern: ^([0-9]+(\.[0-9]+)?(ms|s|m))+$
                   type: string
                 url:
-                  description:
-                    URL specifies the Git repository URL, it can be an HTTP/S
+                  description: URL specifies the Git repository URL, it can be an HTTP/S
                     or SSH address.
                   pattern: ^(http|https|ssh)://.*$
                   type: string
@@ -1174,11 +1155,9 @@ spec:
                 - url
               type: object
               x-kubernetes-validations:
-                - message:
-                    serviceAccountName can only be set when provider is 'azure'
+                - message: serviceAccountName can only be set when provider is 'azure'
                     or 'aws'
-                  rule:
-                    "!has(self.serviceAccountName) || (has(self.provider) && (self.provider
+                  rule: "!has(self.serviceAccountName) || (has(self.provider) && (self.provider
                     == 'azure' || self.provider == 'aws'))"
             status:
               default:
@@ -1186,8 +1165,7 @@ spec:
               description: GitRepositoryStatus records the observed state of a Git repository.
               properties:
                 artifact:
-                  description:
-                    Artifact represents the last successful GitRepository
+                  description: Artifact represents the last successful GitRepository
                     reconciliation.
                   properties:
                     digest:
@@ -1236,8 +1214,7 @@ spec:
                 conditions:
                   description: Conditions holds the conditions for the GitRepository.
                   items:
-                    description:
-                      Condition contains details for one aspect of the current
+                    description: Condition contains details for one aspect of the current
                       state of this API Resource.
                     properties:
                       lastTransitionTime:
@@ -1299,8 +1276,7 @@ spec:
                     description: Artifact represents the output of a Source reconciliation.
                     properties:
                       digest:
-                        description:
-                          Digest is the digest of the file in the form of
+                        description: Digest is the digest of the file in the form of
                           '<algorithm>:<checksum>'.
                         pattern: ^[a-z0-9]+(?:[.+_-][a-z0-9]+)*:[a-zA-Z0-9=_-]+$
                         type: string
@@ -1313,8 +1289,7 @@ spec:
                       metadata:
                         additionalProperties:
                           type: string
-                        description:
-                          Metadata holds upstream information such as OCI
+                        description: Metadata holds upstream information such as OCI
                           annotations.
                         type: object
                       path:
@@ -1524,8 +1499,7 @@ spec:
                     - Revision
                   type: string
                 sourceRef:
-                  description:
-                    SourceRef is the reference to the Source the chart is
+                  description: SourceRef is the reference to the Source the chart is
                     available at.
                   properties:
                     apiVersion:
@@ -1600,8 +1574,7 @@ spec:
                       type: array
                     provider:
                       default: cosign
-                      description:
-                        Provider specifies the technology used to sign the
+                      description: Provider specifies the technology used to sign the
                         OCI Artifact.
                       enum:
                         - cosign
@@ -1641,8 +1614,7 @@ spec:
               description: HelmChartStatus records the observed state of the HelmChart.
               properties:
                 artifact:
-                  description:
-                    Artifact represents the output of the last successful
+                  description: Artifact represents the output of the last successful
                     reconciliation.
                   properties:
                     digest:
@@ -1691,8 +1663,7 @@ spec:
                 conditions:
                   description: Conditions holds the conditions for the HelmChart.
                   items:
-                    description:
-                      Condition contains details for one aspect of the current
+                    description: Condition contains details for one aspect of the current
                       state of this API Resource.
                     properties:
                       lastTransitionTime:
@@ -1992,8 +1963,7 @@ spec:
               description: HelmRepositoryStatus records the observed state of the HelmRepository.
               properties:
                 artifact:
-                  description:
-                    Artifact represents the last successful HelmRepository
+                  description: Artifact represents the last successful HelmRepository
                     reconciliation.
                   properties:
                     digest:
@@ -2042,8 +2012,7 @@ spec:
                 conditions:
                   description: Conditions holds the conditions for the HelmRepository.
                   items:
-                    description:
-                      Condition contains details for one aspect of the current
+                    description: Condition contains details for one aspect of the current
                       state of this API Resource.
                     properties:
                       lastTransitionTime:
@@ -2215,8 +2184,7 @@ spec:
                     consult the documentation for your version to find out what those are.
                   type: string
                 insecure:
-                  description:
-                    Insecure allows connecting to a non-TLS HTTP container
+                  description: Insecure allows connecting to a non-TLS HTTP container
                     registry.
                   type: boolean
                 interval:
@@ -2286,8 +2254,7 @@ spec:
                         the range, takes precedence over Tag.
                       type: string
                     semverFilter:
-                      description:
-                        SemverFilter is a regex pattern to filter the tags
+                      description: SemverFilter is a regex pattern to filter the tags
                         within the SemVer range.
                       type: string
                     tag:
@@ -2313,14 +2280,12 @@ spec:
                     https://kubernetes.io/docs/tasks/configure-pod-container/configure-service-account/#add-imagepullsecrets-to-a-service-account
                   type: string
                 suspend:
-                  description:
-                    This flag tells the controller to suspend the reconciliation
+                  description: This flag tells the controller to suspend the reconciliation
                     of this source.
                   type: boolean
                 timeout:
                   default: 60s
-                  description:
-                    The timeout for remote OCI Repository operations like
+                  description: The timeout for remote OCI Repository operations like
                     pulling, defaults to 60s.
                   pattern: ^([0-9]+(\.[0-9]+)?(ms|s|m))+$
                   type: string
@@ -2366,8 +2331,7 @@ spec:
                       type: array
                     provider:
                       default: cosign
-                      description:
-                        Provider specifies the technology used to sign the
+                      description: Provider specifies the technology used to sign the
                         OCI Artifact.
                       enum:
                         - cosign
@@ -2410,8 +2374,7 @@ spec:
               description: OCIRepositoryStatus defines the observed state of OCIRepository
               properties:
                 artifact:
-                  description:
-                    Artifact represents the output of the last successful
+                  description: Artifact represents the output of the last successful
                     OCI Repository sync.
                   properties:
                     digest:
@@ -2460,8 +2423,7 @@ spec:
                 conditions:
                   description: Conditions holds the conditions for the OCIRepository.
                   items:
-                    description:
-                      Condition contains details for one aspect of the current
+                    description: Condition contains details for one aspect of the current
                       state of this API Resource.
                     properties:
                       lastTransitionTime:
@@ -2553,8 +2515,7 @@ spec:
                       type: string
                   type: object
                 url:
-                  description:
-                    URL is the download link for the artifact output of the
+                  description: URL is the download link for the artifact output of the
                     last OCI Repository sync.
                   type: string
               type: object
@@ -2773,8 +2734,7 @@ spec:
                     annotate resources with their source origin, and 'transformerAnnotations'
                     to annotate resources with the transformers that produced them.
                   items:
-                    description:
-                      BuildMetadataOption defines the supported buildMetadata
+                    description: BuildMetadataOption defines the supported buildMetadata
                       options.
                     enum:
                       - originAnnotations
@@ -2804,8 +2764,7 @@ spec:
                     type: string
                   type: array
                 decryption:
-                  description:
-                    Decrypt Kubernetes secrets before applying them on the
+                  description: Decrypt Kubernetes secrets before applying them on the
                     cluster.
                   properties:
                     provider:
@@ -2891,8 +2850,7 @@ spec:
                     health of custom resources using Common Expression Language (CEL).
                     The expressions are evaluated only when Wait or HealthChecks are specified.
                   items:
-                    description:
-                      CustomHealthCheck defines the health check for custom
+                    description: CustomHealthCheck defines the health check for custom
                       resources.
                     properties:
                       apiVersion:
@@ -2929,8 +2887,7 @@ spec:
                       in any namespace.
                     properties:
                       apiVersion:
-                        description:
-                          API version of the referent, if not specified the
+                        description: API version of the referent, if not specified the
                           Kubernetes preferred version will be used.
                         type: string
                       kind:
@@ -2940,8 +2897,7 @@ spec:
                         description: Name of the referent.
                         type: string
                       namespace:
-                        description:
-                          Namespace of the referent, when not specified it
+                        description: Namespace of the referent, when not specified it
                           acts as LocalObjectReference.
                         type: string
                     required:
@@ -3028,8 +2984,7 @@ spec:
                     for changing image names, tags or digests. This can also be achieved with a
                     patch, but this operator is simpler to specify.
                   items:
-                    description:
-                      Image contains an image name, a new name, a new tag
+                    description: Image contains an image name, a new name, a new tag
                       or digest, which will replace the original name and tag.
                     properties:
                       digest:
@@ -3041,13 +2996,11 @@ spec:
                         description: Name is a tag-less image name.
                         type: string
                       newName:
-                        description:
-                          NewName is the value used to replace the original
+                        description: NewName is the value used to replace the original
                           name.
                         type: string
                       newTag:
-                        description:
-                          NewTag is the value used to replace the original
+                        description: NewTag is the value used to replace the original
                           tag.
                         type: string
                     required:
@@ -3121,8 +3074,7 @@ spec:
                         Kubernetes resources. Supported only for the generic provider.
                       properties:
                         key:
-                          description:
-                            Key in the Secret, when not specified an implementation-specific
+                          description: Key in the Secret, when not specified an implementation-specific
                             default key is used.
                           type: string
                         name:
@@ -3133,12 +3085,10 @@ spec:
                       type: object
                   type: object
                   x-kubernetes-validations:
-                    - message:
-                        exactly one of spec.kubeConfig.configMapRef or spec.kubeConfig.secretRef
+                    - message: exactly one of spec.kubeConfig.configMapRef or spec.kubeConfig.secretRef
                         must be specified
                       rule: has(self.configMapRef) || has(self.secretRef)
-                    - message:
-                        exactly one of spec.kubeConfig.configMapRef or spec.kubeConfig.secretRef
+                    - message: exactly one of spec.kubeConfig.configMapRef or spec.kubeConfig.secretRef
                         must be specified
                       rule: "!has(self.configMapRef) || !has(self.secretRef)"
                 namePrefix:
@@ -3166,8 +3116,7 @@ spec:
                           an array of operation objects.
                         type: string
                       target:
-                        description:
-                          Target points to the resources that the patch document
+                        description: Target points to the resources that the patch document
                           should be applied to.
                         properties:
                           annotationSelector:
@@ -3246,8 +3195,7 @@ spec:
                           the variables name and value.
                         properties:
                           kind:
-                            description:
-                              Kind of the values referent, valid values are
+                            description: Kind of the values referent, valid values are
                               ('Secret', 'ConfigMap').
                             enum:
                               - Secret
@@ -3302,8 +3250,7 @@ spec:
                     when reconciling this Kustomization.
                   type: string
                 sourceRef:
-                  description:
-                    Reference of the source where the kustomization file
+                  description: Reference of the source where the kustomization file
                     is.
                   properties:
                     apiVersion:
@@ -3364,8 +3311,7 @@ spec:
               properties:
                 conditions:
                   items:
-                    description:
-                      Condition contains details for one aspect of the current
+                    description: Condition contains details for one aspect of the current
                       state of this API Resource.
                     properties:
                       lastTransitionTime:
@@ -3429,42 +3375,35 @@ spec:
                       including timing information, status, and a unique digest identifier.
                     properties:
                       digest:
-                        description:
-                          Digest is the checksum in the format `<algo>:<hex>`
+                        description: Digest is the checksum in the format `<algo>:<hex>`
                           of the resources in this snapshot.
                         type: string
                       firstReconciled:
-                        description:
-                          FirstReconciled is the time when this revision
+                        description: FirstReconciled is the time when this revision
                           was first reconciled to the cluster.
                         format: date-time
                         type: string
                       lastReconciled:
-                        description:
-                          LastReconciled is the time when this revision was
+                        description: LastReconciled is the time when this revision was
                           last reconciled to the cluster.
                         format: date-time
                         type: string
                       lastReconciledDuration:
-                        description:
-                          LastReconciledDuration is time it took to reconcile
+                        description: LastReconciledDuration is time it took to reconcile
                           the resources in this revision.
                         type: string
                       lastReconciledStatus:
-                        description:
-                          LastReconciledStatus is the status of the last
+                        description: LastReconciledStatus is the status of the last
                           reconciliation.
                         type: string
                       metadata:
                         additionalProperties:
                           type: string
-                        description:
-                          Metadata contains additional information about
+                        description: Metadata contains additional information about
                           the snapshot.
                         type: object
                       totalReconciliations:
-                        description:
-                          TotalReconciliations is the total number of reconciliations
+                        description: TotalReconciliations is the total number of reconciliations
                           that have occurred for this snapshot.
                         format: int64
                         type: integer
@@ -3485,8 +3424,7 @@ spec:
                     entries:
                       description: Entries of Kubernetes resource object references.
                       items:
-                        description:
-                          ResourceRef contains the information necessary
+                        description: ResourceRef contains the information necessary
                           to locate a resource within a cluster.
                         properties:
                           id:
@@ -3495,8 +3433,7 @@ spec:
                               in the format '<namespace>_<name>_<group>_<kind>'.
                             type: string
                           v:
-                            description:
-                              Version is the API version of the Kubernetes
+                            description: Version is the API version of the Kubernetes
                               resource object's kind.
                             type: string
                         required:
@@ -3521,8 +3458,7 @@ spec:
                     Equals the Revision of the applied Artifact from the referenced Source.
                   type: string
                 lastAttemptedRevision:
-                  description:
-                    LastAttemptedRevision is the revision of the last reconciliation
+                  description: LastAttemptedRevision is the revision of the last reconciliation
                     attempt.
                   type: string
                 lastHandledReconcileAt:
@@ -3715,8 +3651,7 @@ spec:
                     for this HelmRelease.
                   properties:
                     metadata:
-                      description:
-                        ObjectMeta holds the template for metadata like labels
+                      description: ObjectMeta holds the template for metadata like labels
                         and annotations.
                       properties:
                         annotations:
@@ -3738,20 +3673,17 @@ spec:
                           type: object
                       type: object
                     spec:
-                      description:
-                        Spec holds the template for the v1.HelmChartSpec
+                      description: Spec holds the template for the v1.HelmChartSpec
                         for this HelmRelease.
                       properties:
                         chart:
-                          description:
-                            The name or path the Helm chart is available
+                          description: The name or path the Helm chart is available
                             at in the SourceRef.
                           maxLength: 2048
                           minLength: 1
                           type: string
                         ignoreMissingValuesFiles:
-                          description:
-                            IgnoreMissingValuesFiles controls whether to
+                          description: IgnoreMissingValuesFiles controls whether to
                             silently ignore missing values files rather than failing.
                           type: boolean
                         interval:
@@ -3772,8 +3704,7 @@ spec:
                             - Revision
                           type: string
                         sourceRef:
-                          description:
-                            The name and namespace of the v1.Source the chart
+                          description: The name and namespace of the v1.Source the chart
                             is available at.
                           properties:
                             apiVersion:
@@ -3820,8 +3751,7 @@ spec:
                           properties:
                             provider:
                               default: cosign
-                              description:
-                                Provider specifies the technology used to
+                              description: Provider specifies the technology used to
                                 sign the OCI Helm chart.
                               enum:
                                 - cosign
@@ -4022,8 +3952,7 @@ spec:
                     taking place has wait enabled, i.e. DisableWait is false, and the
                     'poller' WaitStrategy is used.
                   items:
-                    description:
-                      CustomHealthCheck defines the health check for custom
+                    description: CustomHealthCheck defines the health check for custom
                       resources.
                     properties:
                       apiVersion:
@@ -4053,8 +3982,7 @@ spec:
                     type: object
                   type: array
                 install:
-                  description:
-                    Install holds the configuration for Helm install actions
+                  description: Install holds the configuration for Helm install actions
                     for this HelmRelease.
                   properties:
                     crds:
@@ -4087,8 +4015,7 @@ spec:
                         On uninstall, the namespace will not be garbage collected.
                       type: boolean
                     disableHooks:
-                      description:
-                        DisableHooks prevents hooks from running during the
+                      description: DisableHooks prevents hooks from running during the
                         Helm install action.
                       type: boolean
                     disableOpenAPIValidation:
@@ -4253,8 +4180,7 @@ spec:
                         Kubernetes resources. Supported only for the generic provider.
                       properties:
                         key:
-                          description:
-                            Key in the Secret, when not specified an implementation-specific
+                          description: Key in the Secret, when not specified an implementation-specific
                             default key is used.
                           type: string
                         name:
@@ -4265,12 +4191,10 @@ spec:
                       type: object
                   type: object
                   x-kubernetes-validations:
-                    - message:
-                        exactly one of spec.kubeConfig.configMapRef or spec.kubeConfig.secretRef
+                    - message: exactly one of spec.kubeConfig.configMapRef or spec.kubeConfig.secretRef
                         must be specified
                       rule: has(self.configMapRef) || has(self.secretRef)
-                    - message:
-                        exactly one of spec.kubeConfig.configMapRef or spec.kubeConfig.secretRef
+                    - message: exactly one of spec.kubeConfig.configMapRef or spec.kubeConfig.secretRef
                         must be specified
                       rule: "!has(self.configMapRef) || !has(self.secretRef)"
                 maxHistory:
@@ -4320,8 +4244,7 @@ spec:
                               for changing image names, tags or digests. This can also be achieved with a
                               patch, but this operator is simpler to specify.
                             items:
-                              description:
-                                Image contains an image name, a new name,
+                              description: Image contains an image name, a new name,
                                 a new tag or digest, which will replace the original
                                 name and tag.
                               properties:
@@ -4334,13 +4257,11 @@ spec:
                                   description: Name is a tag-less image name.
                                   type: string
                                 newName:
-                                  description:
-                                    NewName is the value used to replace
+                                  description: NewName is the value used to replace
                                     the original name.
                                   type: string
                                 newTag:
-                                  description:
-                                    NewTag is the value used to replace the
+                                  description: NewTag is the value used to replace the
                                     original tag.
                                   type: string
                               required:
@@ -4362,8 +4283,7 @@ spec:
                                     an array of operation objects.
                                   type: string
                                 target:
-                                  description:
-                                    Target points to the resources that the
+                                  description: Target points to the resources that the
                                     patch document should be applied to.
                                   properties:
                                     annotationSelector:
@@ -4419,8 +4339,7 @@ spec:
                   minLength: 1
                   type: string
                 rollback:
-                  description:
-                    Rollback holds the configuration for Helm rollback actions
+                  description: Rollback holds the configuration for Helm rollback actions
                     for this HelmRelease.
                   properties:
                     cleanupOnFail:
@@ -4429,8 +4348,7 @@ spec:
                         rollback action when it fails.
                       type: boolean
                     disableHooks:
-                      description:
-                        DisableHooks prevents hooks from running during the
+                      description: DisableHooks prevents hooks from running during the
                         Helm rollback action.
                       type: boolean
                     disableWait:
@@ -4508,8 +4426,7 @@ spec:
                   minLength: 1
                   type: string
                 test:
-                  description:
-                    Test holds the configuration for Helm test actions for
+                  description: Test holds the configuration for Helm test actions for
                     this HelmRelease.
                   properties:
                     enable:
@@ -4518,17 +4435,14 @@ spec:
                         or upgrade action has been performed.
                       type: boolean
                     filters:
-                      description:
-                        Filters is a list of tests to run or exclude from
+                      description: Filters is a list of tests to run or exclude from
                         running.
                       items:
-                        description:
-                          Filter holds the configuration for individual Helm
+                        description: Filter holds the configuration for individual Helm
                           test filters.
                         properties:
                           exclude:
-                            description:
-                              Exclude specifies whether the named test should
+                            description: Exclude specifies whether the named test should
                               be excluded.
                             type: boolean
                           name:
@@ -4560,8 +4474,7 @@ spec:
                   pattern: ^([0-9]+(\.[0-9]+)?(ms|s|m|h))+$
                   type: string
                 uninstall:
-                  description:
-                    Uninstall holds the configuration for Helm uninstall
+                  description: Uninstall holds the configuration for Helm uninstall
                     actions for this HelmRelease.
                   properties:
                     deletionPropagation:
@@ -4575,8 +4488,7 @@ spec:
                         - orphan
                       type: string
                     disableHooks:
-                      description:
-                        DisableHooks prevents hooks from running during the
+                      description: DisableHooks prevents hooks from running during the
                         Helm rollback action.
                       type: boolean
                     disableWait:
@@ -4598,8 +4510,7 @@ spec:
                       type: string
                   type: object
                 upgrade:
-                  description:
-                    Upgrade holds the configuration for Helm upgrade actions
+                  description: Upgrade holds the configuration for Helm upgrade actions
                     for this HelmRelease.
                   properties:
                     chartNameChangeStrategy:
@@ -4642,8 +4553,7 @@ spec:
                         - CreateReplace
                       type: string
                     disableHooks:
-                      description:
-                        DisableHooks prevents hooks from running during the
+                      description: DisableHooks prevents hooks from running during the
                         Helm upgrade action.
                       type: boolean
                     disableOpenAPIValidation:
@@ -4707,8 +4617,7 @@ spec:
                             Defaults to '0', a negative integer equals to unlimited retries.
                           type: integer
                         strategy:
-                          description:
-                            Strategy to use for failure remediation. Defaults
+                          description: Strategy to use for failure remediation. Defaults
                             to 'rollback'.
                           enum:
                             - rollback
@@ -4772,8 +4681,7 @@ spec:
                       and optionally the key they can be found at.
                     properties:
                       kind:
-                        description:
-                          Kind of the values referent, valid values are ('Secret',
+                        description: Kind of the values referent, valid values are ('Secret',
                           'ConfigMap').
                         enum:
                           - Secret
@@ -4848,8 +4756,7 @@ spec:
               type: object
               x-kubernetes-validations:
                 - message: either chart or chartRef must be set
-                  rule:
-                    (has(self.chart) && !has(self.chartRef)) || (!has(self.chart)
+                  rule: (has(self.chart) && !has(self.chartRef)) || (!has(self.chart)
                     && has(self.chartRef))
             status:
               default:
@@ -4859,8 +4766,7 @@ spec:
                 conditions:
                   description: Conditions holds the conditions for the HelmRelease.
                   items:
-                    description:
-                      Condition contains details for one aspect of the current
+                    description: Condition contains details for one aspect of the current
                       state of this API Resource.
                     properties:
                       lastTransitionTime:
@@ -4935,8 +4841,7 @@ spec:
                       as managed by the controller.
                     properties:
                       action:
-                        description:
-                          Action is the action that resulted in this snapshot
+                        description: Action is the action that resulted in this snapshot
                           being created.
                         type: string
                       apiVersion:
@@ -4946,13 +4851,11 @@ spec:
                           field will be used to distinguish between the old and new methods.
                         type: string
                       appVersion:
-                        description:
-                          AppVersion is the chart app version of the release
+                        description: AppVersion is the chart app version of the release
                           object in storage.
                         type: string
                       chartName:
-                        description:
-                          ChartName is the chart name of the release object
+                        description: ChartName is the chart name of the release object
                           in storage.
                         type: string
                       chartVersion:
@@ -4987,13 +4890,11 @@ spec:
                         description: Name is the name of the release.
                         type: string
                       namespace:
-                        description:
-                          Namespace is the namespace the release is deployed
+                        description: Namespace is the namespace the release is deployed
                           to.
                         type: string
                       ociDigest:
-                        description:
-                          OCIDigest is the digest of the OCI artifact associated
+                        description: OCIDigest is the digest of the OCI artifact associated
                           with the release.
                         type: string
                       status:
@@ -5006,14 +4907,12 @@ spec:
                             to be run by the controller.
                           properties:
                             lastCompleted:
-                              description:
-                                LastCompleted is the time the test hook last
+                              description: LastCompleted is the time the test hook last
                                 completed.
                               format: date-time
                               type: string
                             lastStarted:
-                              description:
-                                LastStarted is the time the test hook was
+                              description: LastStarted is the time the test hook was
                                 last started.
                               format: date-time
                               type: string
@@ -5026,8 +4925,7 @@ spec:
                           run by the controller.
                         type: object
                       version:
-                        description:
-                          Version is the version of the release object in
+                        description: Version is the version of the release object in
                           storage.
                         type: integer
                     required:
@@ -5057,8 +4955,7 @@ spec:
                     entries:
                       description: Entries of Kubernetes resource object references.
                       items:
-                        description:
-                          ResourceRef contains the information necessary
+                        description: ResourceRef contains the information necessary
                           to locate a resource within a cluster.
                         properties:
                           id:
@@ -5067,8 +4964,7 @@ spec:
                               in the format '<namespace>_<name>_<group>_<kind>'.
                             type: string
                           v:
-                            description:
-                              Version is the API version of the Kubernetes
+                            description: Version is the API version of the Kubernetes
                               resource object's kind.
                             type: string
                         required:
@@ -5336,8 +5232,7 @@ spec:
             metadata:
               type: object
             spec:
-              description:
-                AlertSpec defines an alerting rule for events involving a
+              description: AlertSpec defines an alerting rule for events involving a
                 list of objects.
               properties:
                 eventMetadata:
@@ -5428,8 +5323,7 @@ spec:
                     type: string
                   type: array
                 providerRef:
-                  description:
-                    ProviderRef specifies which Provider this Alert should
+                  description: ProviderRef specifies which Provider this Alert should
                     use.
                   properties:
                     name:
@@ -5539,8 +5433,7 @@ spec:
                     - name
                   type: object
                 channel:
-                  description:
-                    Channel specifies the destination channel where events
+                  description: Channel specifies the destination channel where events
                     should be posted.
                   maxLength: 2048
                   type: string
@@ -5660,11 +5553,9 @@ spec:
                 - type
               type: object
               x-kubernetes-validations:
-                - message:
-                    spec.commitStatusExpr is only supported for the 'github', 'gitlab',
+                - message: spec.commitStatusExpr is only supported for the 'github', 'gitlab',
                     'gitea', 'bitbucketserver', 'bitbucket', 'azuredevops' provider types
-                  rule:
-                    self.type == 'github' || self.type == 'gitlab' || self.type ==
+                  rule: self.type == 'github' || self.type == 'gitlab' || self.type ==
                     'gitea' || self.type == 'bitbucketserver' || self.type == 'bitbucket'
                     || self.type == 'azuredevops' || !has(self.commitStatusExpr)
           type: object
@@ -5741,8 +5632,7 @@ spec:
                   type: array
                 interval:
                   default: 10m
-                  description:
-                    Interval at which to reconcile the Receiver with its
+                  description: Interval at which to reconcile the Receiver with its
                     Secret references.
                   pattern: ^([0-9]+(\.[0-9]+)?(ms|s|m|h))+$
                   type: string
@@ -5786,13 +5676,11 @@ spec:
                             claims and variables of a 'generic-oidc' Receiver.
                           properties:
                             expression:
-                              description:
-                                Expression is the CEL boolean expression
+                              description: Expression is the CEL boolean expression
                                 to evaluate.
                               type: string
                             message:
-                              description:
-                                Message is returned to the caller when the
+                              description: Message is returned to the caller when the
                                 expression evaluates to false.
                               type: string
                           required:
@@ -5813,13 +5701,11 @@ spec:
                             claims of a 'generic-oidc' Receiver.
                           properties:
                             expression:
-                              description:
-                                Expression is the CEL expression that defines
+                              description: Expression is the CEL expression that defines
                                 the variable value.
                               type: string
                             name:
-                              description:
-                                Name is the variable name; it must be a valid
+                              description: Name is the variable name; it must be a valid
                                 CEL identifier.
                               type: string
                           required:
@@ -5960,12 +5846,10 @@ spec:
               type: object
               x-kubernetes-validations:
                 - message: generic-oidc receivers must define at least one oidcProvider
-                  rule:
-                    self.type != 'generic-oidc' || (has(self.oidcProviders) && size(self.oidcProviders)
+                  rule: self.type != 'generic-oidc' || (has(self.oidcProviders) && size(self.oidcProviders)
                     > 0)
                 - message: oidcProviders can only be set when type is generic-oidc
-                  rule:
-                    self.type == 'generic-oidc' || !has(self.oidcProviders) || size(self.oidcProviders)
+                  rule: self.type == 'generic-oidc' || !has(self.oidcProviders) || size(self.oidcProviders)
                     == 0
                 - message: secretRef cannot be set when type is generic-oidc
                   rule: self.type != 'generic-oidc' || !has(self.secretRef)
@@ -5979,8 +5863,7 @@ spec:
                 conditions:
                   description: Conditions holds the conditions for the Receiver.
                   items:
-                    description:
-                      Condition contains details for one aspect of the current
+                    description: Condition contains details for one aspect of the current
                       state of this API Resource.
                     properties:
                       lastTransitionTime:
@@ -6041,8 +5924,7 @@ spec:
                     can be detected.
                   type: string
                 observedGeneration:
-                  description:
-                    ObservedGeneration is the last observed generation of
+                  description: ObservedGeneration is the last observed generation of
                     the Receiver object.
                   format: int64
                   type: integer
@@ -6397,8 +6279,7 @@ spec:
                     Sources is a list of references to the Flux source-controller
                     resources that will be used to generate the artifact.
                   items:
-                    description:
-                      SourceReference contains the reference to a Flux source-controller
+                    description: SourceReference contains the reference to a Flux source-controller
                       resource.
                     properties:
                       alias:
@@ -6445,11 +6326,9 @@ spec:
                 - sources
               type: object
               x-kubernetes-validations:
-                - message:
-                    artifact names must be valid Kubernetes object names when pathPattern
+                - message: artifact names must be valid Kubernetes object names when pathPattern
                     is not set
-                  rule:
-                    has(self.pathPattern) && size(self.pathPattern) > 0 || self.artifacts.all(a,
+                  rule: has(self.pathPattern) && size(self.pathPattern) > 0 || self.artifacts.all(a,
                     a.name.matches('^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$'))
             status:
               description: ArtifactGeneratorStatus defines the observed state of ArtifactGenerator.
@@ -6457,8 +6336,7 @@ spec:
                 conditions:
                   description: Conditions holds the conditions for the ArtifactGenerator.
                   items:
-                    description:
-                      Condition contains details for one aspect of the current
+                    description: Condition contains details for one aspect of the current
                       state of this API Resource.
                     properties:
                       lastTransitionTime:
@@ -6513,8 +6391,7 @@ spec:
                     type: object
                   type: array
                 inventory:
-                  description:
-                    Inventory contains the list of generated ExternalArtifact
+                  description: Inventory contains the list of generated ExternalArtifact
                     references.
                   items:
                     description: |-

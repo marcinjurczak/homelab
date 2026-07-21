@@ -1,9 +1,6 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": [
-    "config:recommended",
-    "group:allNonMajor"
-  ],
+  "extends": ["config:recommended", "group:allNonMajor"],
   "flux": {
     "managerFilePatterns": ["/(^|/)infrastructure/.+\\.yaml$/", "/(^|/)apps/.+\\.yaml$/"]
   },
@@ -18,9 +15,7 @@
       "customType": "regex",
       "description": "Update Docker images in HelmRelease values",
       "managerFilePatterns": ["/(^|/)infrastructure/.+\\.yaml$/", "/(^|/)apps/.+\\.yaml$/"],
-      "matchStrings": [
-        "repository:\\s*(?<depName>[^\\s]+)\\s*\\n\\s*tag:\\s*(?<currentValue>[^\\s]+)"
-      ],
+      "matchStrings": ["repository:\\s*(?<depName>[^\\s]+)\\s*\\n\\s*tag:\\s*(?<currentValue>[^\\s]+)"],
       "datasourceTemplate": "docker"
     }
   ],

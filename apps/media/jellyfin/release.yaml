@@ -21,7 +21,7 @@ spec:
       is-minipc: "true"
     resources:
       limits:
-        gpu.intel.com/i915: 1
+        # gpu.intel.com/i915: 1
         # or nvidia.com/gpu: 1
         cpu: 2000m
         memory: 4Gi

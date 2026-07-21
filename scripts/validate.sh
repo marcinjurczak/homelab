@@ -28,7 +28,7 @@ kubeconform_config=("-strict" "-ignore-missing-schemas" "-schema-location" "defa
 root_dir="."
 
 # directories to exclude from validation
-exclude_dirs=()
+exclude_dirs=("ansible")
 
 # directories auto-detected as non-Kubernetes (terraform, helm charts)
 declare -a auto_skip_dirs=()

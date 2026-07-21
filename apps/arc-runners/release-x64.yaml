@@ -26,9 +26,8 @@ spec:
       namespace: arc-systems
       name: arc-controller-gha-rs-controller
     scaleSetLabels:
-      - arc-runner-set
+      - self-hosted
       - linux
-      - x86
       - x64
     containerMode:
       type: dind

@@ -73,26 +73,24 @@ sync_and_patch_repo() {
   git checkout -q -B "${BRANCH}"
 
   echo "==> Applying same patches as CI"
+
+  # Remove apps from artifacts.yaml so Flux doesn't try to reconcile them
+  rm -f clusters/homelab/apps.yaml || true
+  find . -name "artifacts.yaml" -exec yq -i 'del(.spec.artifacts[] | select(.name == "apps"))' {} +
+
   # Global Storage Fix
-  find . -type f -name "*.yaml" -exec sed -i 's/storageClassName: nfs-client/storageClassName: standard/g' {} +
-  find . -type f -name "*.yaml" -exec sed -i 's/storageClassName: longhorn/storageClassName: standard/g' {} +
+  find . -type f -name "*.yaml" -exec yq eval '(.**.storageClassName) = "standard"' -i {} +
+  sed -i 's/longhorn/standard/g' infrastructure/controllers/logging/rustfs/release.yaml
 
   # Homelab IP & LoadBalancer bypass
   find . -type f -name "*.yaml" -exec sed -i 's/type: LoadBalancer/type: ClusterIP/g' {} +
   find . -type f -name "*.yaml" -exec sed -i '/loadBalancerIP:/d' {} +
 
   # Remove components not tested in e2e
-  find . -name "kustomization.yaml" -exec sed -i '/arc-systems/d' {} +
-  find . -name "kustomization.yaml" -exec sed -i '/authentik/d' {} +
-  find . -name "kustomization.yaml" -exec sed -i '/cert-manager/d' {} +
-  find . -name "kustomization.yaml" -exec sed -i '/longhorn/d' {} +
-  find . -name "kustomization.yaml" -exec sed -i '/nfs-subdir-external-provisioner/d' {} +
-  find . -name "kustomization.yaml" -exec sed -i '/notifications/d' {} +
-  find . -name "kustomization.yaml" -exec sed -i '/tailscale/d' {} +
-
-  # Remove apps from artifacts.yaml so Flux doesn't try to reconcile them
-  rm -rf "${WORKDIR}/clusters/homelab/apps.yaml"
-  find . -name "artifacts.yaml" -exec yq -i 'del(.spec.artifacts[] | select(.name == "apps"))' {} +
+  COMPONENTS_TO_REMOVE="arc-systems authentik cert-manager longhorn nfs-subdir-external-provisioner notifications tailscale"
+  for comp in ${COMPONENTS_TO_REMOVE}; do
+    find . -name "kustomization.yaml" -exec sed -i "/${comp}/d" {} +
+  done
 
   git add -A
   git commit -q -m "local-e2e sync $(date -u +%FT%TZ)" --allow-empty
@@ -166,7 +164,7 @@ wait_for_ready() {
 resync() {
   sync_and_patch_repo
   echo "==> Telling Flux to reconcile from the new commit"
-  flux reconcile source git flux-system --with-source
+  flux reconcile source git flux-system
   flux get all -A
 }
 

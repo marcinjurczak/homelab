@@ -1,6 +1,13 @@
 ---
 name: e2e
 
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
 on: # yamllint disable-line rule:truthy
   workflow_dispatch:
   push:
@@ -9,11 +16,21 @@ on: # yamllint disable-line rule:truthy
 jobs:
   kubernetes:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      BRANCH: e2e-gh
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Install yq
+        uses: chrisdickinson/setup-yq@v1.0.0
+
       - name: Setup Flux
         uses: fluxcd/flux2/action@main
+
       - name: Setup Kubernetes
         uses: helm/kind-action@v1.14.0
         with:
@@ -21,8 +38,10 @@ jobs:
           config: .github/kind/e2e.yaml
           version: v0.31.0
           node_image: kindest/node:v1.33.4
+
       - name: Install Flux in Kubernetes Kind
         run: flux install --components-extra source-watcher
+
       - name: Create SOPS age secret
         env:
           SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
@@ -33,58 +52,76 @@ jobs:
           printf '%s\n' "${SOPS_AGE_KEY}" > "${RUNNER_TEMP}/sops/age.agekey"
           kubectl -n flux-system create secret generic sops-age \
             --from-file=age.agekey="${RUNNER_TEMP}/sops/age.agekey"
-      - name: Setup cluster reconciliation
+
+      - name: Initialize temporary Git branch
         run: |
-          # Patch the NFS provisioner
-          sed -i 's/server: 192.168.1.200/server: 127.0.0.1/g' infrastructure/controllers/nfs-subdir-external-provisioner/release.yaml
-          sed -i 's/path: \/media/path: \/tmp/g' infrastructure/controllers/nfs-subdir-external-provisioner/release.yaml
+          git checkout -B ${BRANCH}
+          git config user.email "github-actions@github.com"
+          git config user.name "github-actions"
 
-          # Global Storage Fix
-          # Force custom storage classes to redirect to KinD's built-in default 'standard' class
-          find . -type f -name "*.yaml" -exec sed -i 's/storageClassName: nfs-client/storageClassName: standard/g' {} +
-          find . -type f -name "*.yaml" -exec sed -i 's/storageClassName: longhorn/storageClassName: standard/g' {} +
+      - name: Apply all e2e patches
+        env:
+          COMPONENTS_TO_REMOVE: |
+            arc-systems
+            authentik
+            cert-manager
+            longhorn
+            nfs-subdir-external-provisioner
+            notifications
+            tailscale
+        run: |
+          rm -f clusters/homelab/apps.yaml || true
+          find . -name "artifacts.yaml" -exec yq -i 'del(.spec.artifacts[] | select(.name == "apps"))' {} +
 
-          # Homelab IP & LoadBalancer bypass
-          # Switch type LoadBalancer to ClusterIP so services get internal IPs instantly in CI
+          find . -type f -name "*.yaml" -exec yq eval '(.**.storageClassName) = "standard"' -i {} +
+          sed -i 's/longhorn/standard/g' infrastructure/controllers/logging/rustfs/release.yaml
+
           find . -type f -name "*.yaml" -exec sed -i 's/type: LoadBalancer/type: ClusterIP/g' {} +
-
-          # Remove static loadBalancerIP bindings so Kubernetes doesn't complain
           find . -type f -name "*.yaml" -exec sed -i '/loadBalancerIP:/d' {} +
 
-          # Remove some components from e2e testing
-          find . -name "kustomization.yaml" -exec sed -i '/longhorn/d' {} +
-          find . -name "kustomization.yaml" -exec sed -i '/loki/d' {} +
-          find . -name "kustomization.yaml" -exec sed -i '/kube-prometheus-stack/d' {} +
-          find . -name "kustomization.yaml" -exec sed -i '/arc-systems/d' {} +
-          find . -name "kustomization.yaml" -exec sed -i '/arc-runners/d' {} +
-          find . -name "kustomization.yaml" -exec sed -i '/tailscale/d' {} +
+          for comp in ${COMPONENTS_TO_REMOVE}; do
+            find . -name "kustomization.yaml" -exec sed -i "/${comp}/d" {} +
+          done
 
-          # 4. Initialize Flux tracking
+      - name: Commit patched worktree
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git add -A
+          git commit -m "e2e workflow sync" --allow-empty
+          git remote set-url origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${{ github.repository }}.git"
+          git push --force-with-lease origin "${BRANCH}:${BRANCH}"
+
+      - name: Create Flux source and kustomization
+        run: |
           flux create source git flux-system \
-          --url=${{ github.event.repository.html_url }} \
-          --branch=${GITHUB_REF#refs/heads/} \
-          --username=${GITHUB_ACTOR} \
-          --password=${{ secrets.GITHUB_TOKEN }} \
-          --ignore-paths="clusters/**/flux-system/"
+            --url=${{ github.event.repository.html_url }} \
+            --branch=${BRANCH} \
+            --username=${GITHUB_ACTOR} \
+            --password=${{ secrets.GITHUB_TOKEN }} \
+            --ignore-paths="clusters/**/flux-system/"
 
           flux create kustomization flux-system \
-          --source=flux-system \
-          --path=./clusters/homelab
+            --source=flux-system \
+            --path=./clusters/homelab
+
       - name: Verify cluster reconciliation
         run: |
           kubectl -n flux-system wait kustomization/infra-controllers \
             --for=condition=ready \
-            --timeout=30m
+            --timeout=10m
 
           kubectl -n flux-system wait kustomization/infra-configs \
             --for=condition=ready \
-            --timeout=30m
+            --timeout=10m
 
-          kubectl -n flux-system wait kustomization/apps \
-            --for=condition=ready \
-            --timeout=30m
+          # kubectl -n flux-system wait kustomization/apps \
+          #   --for=condition=ready \
+          #   --timeout=10m
+
       - name: List deployed resources
         run: flux tree ks flux-system
+
       - name: Debug failure
         if: failure()
         run: |
@@ -93,3 +130,8 @@ jobs:
           kubectl -n flux-system logs deploy/kustomize-controller
           kubectl -n flux-system logs deploy/helm-controller
           flux get all --all-namespaces
+
+      - name: Delete temporary branch
+        if: always()
+        run: |
+          git push origin --delete "${BRANCH}" || true

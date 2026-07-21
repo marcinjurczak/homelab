@@ -73,7 +73,7 @@ jobs:
           rm -f clusters/homelab/apps.yaml || true
           find . -name "artifacts.yaml" -exec yq -i 'del(.spec.artifacts[] | select(.name == "apps"))' {} +
 
-          find . -type f -name "*.yaml" -exec yq eval '(.**.storageClassName) = "standard"' -i {} +
+          find . -type f -name "*.yaml" -exec sed -i 's/storageClassName: .*/storageClassName: standard/g' {} +
           sed -i 's/longhorn/standard/g' infrastructure/controllers/logging/rustfs/release.yaml
 
           find . -type f -name "*.yaml" -exec sed -i 's/type: LoadBalancer/type: ClusterIP/g' {} +

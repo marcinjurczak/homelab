@@ -2,17 +2,17 @@
 apiVersion: traefik.io/v1alpha1
 kind: IngressRoute
 metadata:
-  name: k6-infrastructure-dashboard
+  name: k6-media-dashboard
   namespace: k6
 spec:
   ingressClassName: traefik-external
   entryPoints:
     - websecure
   routes:
-    - match: Host("k6-infra.homelab.example.com")
+    - match: Host("k6-media.homelab.example.com")
       kind: Rule
       services:
-        - name: k6-infrastructure-service-1
+        - name: k6-media-dashboard-service
           port: 6565
   tls:
     secretName: homelab-tls

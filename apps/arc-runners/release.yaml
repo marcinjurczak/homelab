@@ -21,7 +21,7 @@ spec:
     githubConfigUrl: https://github.com/marcinjurczak/homelab
     githubConfigSecret: arc-auth-secret
     minRunners: 1
-    maxRunners: 4
+    maxRunners: 8
     controllerServiceAccount:
       namespace: arc-systems
       name: arc-controller-gha-rs-controller

@@ -23,17 +23,17 @@ jobs:
       - name: Lint Ansible
         run: ansible-lint ansible/
 
-  # kubernetes:
-  #   runs-on: arc-runner-set
-  #   steps:
-  #     - name: Checkout
-  #       uses: actions/checkout@v7
-  #     - name: Setup kube-linter
-  #       uses: stackrox/kube-linter-action@v1
-  #       with:
-  #         version: latest
-  #         directory: .
-  #         config: .kube-linter.yaml
+  kubernetes:
+    runs-on: arc-runner-set
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Setup kube-linter
+        uses: stackrox/kube-linter-action@v1
+        with:
+          version: latest
+          directory: .
+          config: .kube-linter.yaml
 
   markdown:
     runs-on: arc-runner-set

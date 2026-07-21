@@ -1,9 +1,10 @@
----
 apiVersion: source.extensions.fluxcd.io/v1beta1
 kind: ArtifactGenerator
 metadata:
   name: flux-system
   namespace: flux-system
+  annotations:
+    ignore-check.kube-linter.io/no-extensions-v1beta: "false positive: this is the Flux source-watcher API, not deprecated k8s extensions/v1beta1"
 spec:
   sources:
     - alias: monorepo

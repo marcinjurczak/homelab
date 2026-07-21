@@ -53,17 +53,34 @@ spec:
           #   initialDelaySeconds: 30
           #   periodSeconds: 15
           #   failureThreshold: 3
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
           volumeMounts:
             - name: qbitt-config
               mountPath: /config
             - name: media
               mountPath: /media
+            - name: tmp
+              mountPath: /tmp
+            - name: run
+              mountPath: /run
 
         - name: gluetun
           image: qmcgaw/gluetun:v3.41.1
           imagePullPolicy: Always
           securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
             capabilities:
+              drop:
+                - NET_RAW
               add:
                 - NET_ADMIN
           resources:
@@ -134,6 +151,10 @@ spec:
               mountPath: /gluetun
             - name: tunnel
               mountPath: /dev/net/tun
+            - name: tmp
+              mountPath: /tmp
+            - name: run
+              mountPath: /run
           ports:
             - containerPort: 8080
               protocol: TCP
@@ -157,3 +178,7 @@ spec:
         - name: tunnel
           hostPath:
             path: /dev/net/tun
+        - name: tmp
+          emptyDir: {}
+        - name: run
+          emptyDir: {}

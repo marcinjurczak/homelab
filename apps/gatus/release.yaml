@@ -127,12 +127,9 @@ spec:
 
         - name: traefik-tcp
           group: traefik
-          url: tls://traefik.traefik.svc.cluster.local:443
+          url: tcp://traefik.traefik.svc.cluster.local:443
           <<: *default-endpoint
-          conditions:
-            - "[CONNECTED] == true"
-            - "[RESPONSE_TIME] < 50ms"
-            - "[CERTIFICATE_EXPIRATION] > 48h"
+          conditions: *tcp-50ms
 
         - name: traefik-udp
           group: traefik
@@ -350,7 +347,7 @@ spec:
 
         - name: longhorn
           group: infrastructure
-          url: http://longhorn-backend.longhorn-system.svc.cluster.local:9500/v1/healthz
+          url: http://longhorn-backend.longhorn-system.svc.cluster.local:9500/v1
           <<: *default-endpoint
           conditions: *http-200ms
 

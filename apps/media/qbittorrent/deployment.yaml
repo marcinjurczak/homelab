@@ -110,8 +110,6 @@ spec:
                 command: ["/bin/sh", "-c", "(ip rule del table 51820; ip -6 rule del table 51820) || true"]
           securityContext:
             capabilities:
-              drop:
-                - NET_RAW
               add:
                 - NET_ADMIN
           resources:

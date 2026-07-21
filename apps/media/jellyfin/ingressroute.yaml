@@ -13,7 +13,7 @@ spec:
       kind: Rule
       services:
         - name: jellyfin
-          port: 80
+          port: 8096
       middlewares:
         - name: default-headers-media
   tls:

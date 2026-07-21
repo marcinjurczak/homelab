@@ -1,0 +1,15 @@
+---
+- name: Manage sysctl settings on K3S Nodes
+  hosts: k3s_nodes
+  become: true
+  tasks:
+    - name: Apply sysctl settings
+      ansible.posix.sysctl:
+        name: "{{ item.name }}"
+        value: "{{ item.value }}"
+        sysctl_file: /etc/sysctl.conf
+        state: present
+        reload: true
+      loop: "{{ sysctl_settings }}"
+      loop_control:
+        label: "{{ item.name }}={{ item.value }}"

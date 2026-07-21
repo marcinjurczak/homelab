@@ -70,416 +70,298 @@ spec:
             success-threshold: 3
           server-url: http://gotify-headless.gotify.svc.cluster.local
           token: ${GOTIFY_TOKEN}
+      defaults: &default-endpoint
+        interval: 30s
+        alerts:
+          - type: discord
+          - type: gotify
+      conditions:
+        http-100ms: &http-100ms
+          - "[STATUS] == 200"
+          - "[RESPONSE_TIME] < 100ms"
+        http-200ms: &http-200ms
+          - "[STATUS] == 200"
+          - "[RESPONSE_TIME] < 200ms"
+        http-250ms: &http-250ms
+          - "[STATUS] == 200"
+          - "[RESPONSE_TIME] < 250ms"
+        http-300ms: &http-300ms
+          - "[STATUS] == 200"
+          - "[RESPONSE_TIME] < 300ms"
+        tcp-50ms: &tcp-50ms
+          - "[CONNECTED] == true"
+          - "[RESPONSE_TIME] < 50ms"
+        tcp-100ms: &tcp-100ms
+          - "[CONNECTED] == true"
+          - "[RESPONSE_TIME] < 100ms"
+        dns-noerror-100ms: &dns-noerror-100ms
+          - "[CONNECTED] == true"
+          - "[DNS_RCODE] == NOERROR"
+          - "[RESPONSE_TIME] < 100ms"
+        dns-noerror-250ms: &dns-noerror-250ms
+          - "[DNS_RCODE] == NOERROR"
+          - "[RESPONSE_TIME] < 250ms"
+        certificate-expiration-48h: &certificate-expiration-48h
+          - "[CERTIFICATE_EXPIRATION] > 48h"
+        pihole-dns-block: &pihole-dns-block
+          - "[BODY] == 0.0.0.0"
+          - "[RESPONSE_TIME] < 250ms"
       endpoints:
         - name: jellyfin
           group: media
-          url: http://jellyfin.media.svc.cluster.local/health
-          interval: 30s
-          conditions:
-            - "[STATUS] == 200"
-            - "[RESPONSE_TIME] < 100ms"
-          alerts:
-            - type: discord
-            - type: gotify
+          url: http://jellyfin.media.svc.cluster.local:8096/health
+          <<: *default-endpoint
+          conditions: *http-100ms
+
         - name: seerr
           group: media
           url: http://seerr-seerr-chart.media.svc.cluster.local/api/v1/status
-          interval: 30s
-          conditions:
-            - "[STATUS] == 200"
-            - "[RESPONSE_TIME] < 300ms"
-          alerts:
-            - type: discord
-            - type: gotify
+          <<: *default-endpoint
+          conditions: *http-300ms
+
         - name: immich
           group: media
           url: http://immich-server.immich.svc.cluster.local:2283/api/server/ping
-          interval: 30s
-          conditions:
-            - "[STATUS] == 200"
-            - "[RESPONSE_TIME] < 200ms"
-          alerts:
-            - type: discord
-            - type: gotify
+          <<: *default-endpoint
+          conditions: *http-200ms
+
         - name: traefik-tcp
           group: traefik
-          url: tcp://traefik.traefik.svc.cluster.local:443
-          interval: 30s
+          url: tls://traefik.traefik.svc.cluster.local:443
+          <<: *default-endpoint
           conditions:
             - "[CONNECTED] == true"
             - "[RESPONSE_TIME] < 50ms"
-          alerts:
-            - type: discord
-            - type: gotify
+            - "[CERTIFICATE_EXPIRATION] > 48h"
+
         - name: traefik-udp
           group: traefik
           url: udp://traefik.traefik.svc.cluster.local:443
-          interval: 30s
-          conditions:
-            - "[CONNECTED] == true"
-            - "[RESPONSE_TIME] < 50ms"
-          alerts:
-            - type: discord
-            - type: gotify
+          <<: *default-endpoint
+          conditions: *tcp-50ms
+
         - name: pihole-web
           group: pihole
           url: http://pihole-web.pihole.svc.cluster.local/admin
-          interval: 30s
-          conditions:
-            - "[STATUS] == 200"
-            - "[RESPONSE_TIME] < 250ms"
-          alerts:
-            - type: discord
-            - type: gotify
+          <<: *default-endpoint
+          conditions: *http-250ms
+
         - name: pihole-dns-udp-resolve
           group: pihole
           url: pihole-dns-udp.pihole.svc.cluster.local:53
-          interval: 30s
-          conditions:
-            - "[DNS_RCODE] == NOERROR"
-            - "[RESPONSE_TIME] < 250ms"
+          <<: *default-endpoint
+          conditions: *dns-noerror-250ms
           dns:
             query-name: cloudflare.com
             query-type: A
-          alerts:
-            - type: discord
-            - type: gotify
+
         - name: pihole-dns-udp-block
           group: pihole
           url: pihole-dns-udp.pihole.svc.cluster.local:53
-          interval: 30s
-          conditions:
-            - "[BODY] == 0.0.0.0"
-            - "[RESPONSE_TIME] < 250ms"
+          <<: *default-endpoint
+          conditions: *pihole-dns-block
           dns:
             query-name: flurry.com
             query-type: A
-          alerts:
-            - type: discord
-            - type: gotify
+
         - name: pihole-dns-tcp
           group: pihole
           url: tcp://pihole-dns-tcp.pihole.svc.cluster.local:53
-          interval: 30s
-          conditions:
-            - "[CONNECTED] == true"
-            - "[RESPONSE_TIME] < 100ms"
-          alerts:
-            - type: discord
-            - type: gotify
+          <<: *default-endpoint
+          conditions: *tcp-100ms
+
         - name: prometheus
           group: monitoring
           url: http://prometheus-prometheus.monitoring.svc.cluster.local:9090/-/healthy
-          interval: 30s
-          conditions:
-            - "[STATUS] == 200"
-            - "[RESPONSE_TIME] < 100ms"
-          alerts:
-            - type: discord
-            - type: gotify
+          <<: *default-endpoint
+          conditions: *http-100ms
+
         - name: grafana
           group: monitoring
           url: http://grafana.monitoring.svc.cluster.local/api/health
-          interval: 30s
-          conditions:
-            - "[STATUS] == 200"
-            - "[RESPONSE_TIME] < 100ms"
-          alerts:
-            - type: discord
-            - type: gotify
+          <<: *default-endpoint
+          conditions: *http-100ms
+
         - name: loki
           group: monitoring
           url: http://loki.logging.svc.cluster.local:3100/ready
-          interval: 30s
-          conditions:
-            - "[STATUS] == 200"
-            - "[RESPONSE_TIME] < 100ms"
-          alerts:
-            - type: discord
-            - type: gotify
+          <<: *default-endpoint
+          conditions: *http-100ms
+
         - name: alloy
           group: monitoring
           url: http://alloy.logging.svc.cluster.local:12345/-/healthy
-          interval: 30s
-          conditions:
-            - "[STATUS] == 200"
-            - "[RESPONSE_TIME] < 100ms"
-          alerts:
-            - type: discord
-            - type: gotify
+          <<: *default-endpoint
+          conditions: *http-100ms
+
         - name: sonarr
           group: servarr
           url: http://sonarr.media.svc.cluster.local/ping
-          interval: 30s
-          conditions:
-            - "[STATUS] == 200"
-            - "[RESPONSE_TIME] < 100ms"
-          alerts:
-            - type: discord
-            - type: gotify
+          <<: *default-endpoint
+          conditions: *http-100ms
+
         - name: radarr
           group: servarr
           url: http://radarr.media.svc.cluster.local/ping
-          interval: 30s
-          conditions:
-            - "[STATUS] == 200"
-            - "[RESPONSE_TIME] < 100ms"
-          alerts:
-            - type: discord
-            - type: gotify
+          <<: *default-endpoint
+          conditions: *http-100ms
+
         - name: bazarr
           group: servarr
           url: http://bazarr.media.svc.cluster.local
-          interval: 30s
-          conditions:
-            - "[STATUS] == 200"
-            - "[RESPONSE_TIME] < 100ms"
-          alerts:
-            - type: discord
-            - type: gotify
+          <<: *default-endpoint
+          conditions: *http-100ms
+
         - name: prowlarr
           group: servarr
           url: http://prowlarr.media.svc.cluster.local/ping
-          interval: 30s
-          conditions:
-            - "[STATUS] == 200"
-            - "[RESPONSE_TIME] < 100ms"
-          alerts:
-            - type: discord
-            - type: gotify
+          <<: *default-endpoint
+          conditions: *http-100ms
+
         - name: qbittorrent
           group: servarr
           url: http://qbittorrent.media.svc.cluster.local
-          interval: 30s
-          conditions:
-            - "[STATUS] == 200"
-            - "[RESPONSE_TIME] < 100ms"
-          alerts:
-            - type: discord
-            - type: gotify
+          <<: *default-endpoint
+          conditions: *http-100ms
+
         - name: minipc-1
           group: nodes
           url: tcp://minipc-1:22
-          interval: 30s
-          conditions:
-            - "[CONNECTED] == true"
-            - "[RESPONSE_TIME] < 50ms"
-          alerts:
-            - type: discord
-            - type: gotify
+          <<: *default-endpoint
+          conditions: *tcp-50ms
+
         - name: minipc-2
           group: nodes
           url: tcp://minipc-2:22
-          interval: 30s
-          conditions:
-            - "[CONNECTED] == true"
-            - "[RESPONSE_TIME] < 50ms"
-          alerts:
-            - type: discord
-            - type: gotify
+          <<: *default-endpoint
+          conditions: *tcp-50ms
+
         - name: minipc-3
           group: nodes
           url: tcp://minipc-3:22
-          interval: 30s
-          conditions:
-            - "[CONNECTED] == true"
-            - "[RESPONSE_TIME] < 50ms"
-          alerts:
-            - type: discord
-            - type: gotify
+          <<: *default-endpoint
+          conditions: *tcp-50ms
+
         - name: rpi5-1
           group: nodes
           url: tcp://rpi5-1:22
-          interval: 30s
-          conditions:
-            - "[CONNECTED] == true"
-            - "[RESPONSE_TIME] < 50ms"
-          alerts:
-            - type: discord
-            - type: gotify
+          <<: *default-endpoint
+          conditions: *tcp-50ms
+
         - name: rpi5-2
           group: nodes
           url: tcp://rpi5-2:22
-          interval: 30s
-          conditions:
-            - "[CONNECTED] == true"
-            - "[RESPONSE_TIME] < 50ms"
-          alerts:
-            - type: discord
-            - type: gotify
+          <<: *default-endpoint
+          conditions: *tcp-50ms
+
         - name: rpi5-3
           group: nodes
           url: tcp://rpi5-3:22
-          interval: 30s
-          conditions:
-            - "[CONNECTED] == true"
-            - "[RESPONSE_TIME] < 50ms"
-          alerts:
-            - type: discord
-            - type: gotify
+          <<: *default-endpoint
+          conditions: *tcp-50ms
+
         - name: rpi4-1
           group: nodes
           url: tcp://rpi4-1:22
-          interval: 30s
-          conditions:
-            - "[CONNECTED] == true"
-            - "[RESPONSE_TIME] < 50ms"
-          alerts:
-            - type: discord
-            - type: gotify
+          <<: *default-endpoint
+          conditions: *tcp-50ms
+
         - name: nas
           group: nodes
           url: tcp://192.168.1.200:22
-          interval: 30s
-          conditions:
-            - "[CONNECTED] == true"
-            - "[RESPONSE_TIME] < 50ms"
-          alerts:
-            - type: discord
-            - type: gotify
+          <<: *default-endpoint
+          conditions: *tcp-50ms
+
         - name: dns-tcp
           group: dns
           url: tcp://8.8.8.8:443
-          interval: 30s
-          conditions:
-            - "[CONNECTED] == true"
-            - "[RESPONSE_TIME] < 50ms"
-          alerts:
-            - type: discord
-            - type: gotify
+          <<: *default-endpoint
+          conditions: *tcp-50ms
+
         - name: dns-A-record
           group: dns
           url: 8.8.8.8
-          conditions:
-            - "[CONNECTED] == true"
-            - "[DNS_RCODE] == NOERROR"
-            - "[RESPONSE_TIME] < 100ms"
+          <<: *default-endpoint
+          conditions: *dns-noerror-100ms
           dns:
             query-name: google.com
             query-type: A
-          alerts:
-            - type: discord
-            - type: gotify
+
         - name: mealie
           group: services
           url: http://mealie.mealie.svc.cluster.local:9000
-          interval: 30s
-          conditions:
-            - "[STATUS] == 200"
-            - "[RESPONSE_TIME] < 300ms"
-          alerts:
-            - type: discord
-            - type: gotify
+          <<: *default-endpoint
+          conditions: *http-300ms
+
         - name: stirling-pdf
           group: services
           url: http://stirling-pdf.stirling-pdf.svc.cluster.local:8080/api/v1/info/status
-          interval: 30s
+          <<: *default-endpoint
           conditions:
             - "[STATUS] == 200"
             - "[BODY].status == UP"
             - "[RESPONSE_TIME] < 300ms"
-          alerts:
-            - type: discord
-            - type: gotify
+
         - name: authentik-server
           group: services
           url: http://authentik-server.authentik.svc.cluster.local
-          interval: 30s
-          conditions:
-            - "[STATUS] == 200"
-            - "[RESPONSE_TIME] < 300ms"
-          alerts:
-            - type: discord
-            - type: gotify
+          <<: *default-endpoint
+          conditions: *http-300ms
+
         - name: authentik-postgres
           group: postgres
           url: tcp://authentik-postgres-rw.authentik.svc.cluster.local:5432
-          interval: 30s
-          conditions:
-            - "[CONNECTED] == true"
-            - "[RESPONSE_TIME] < 50ms"
-          alerts:
-            - type: discord
-            - type: gotify
+          <<: *default-endpoint
+          conditions: *tcp-50ms
+
         - name: immich-postgres
           group: postgres
           url: tcp://immich-postgres-rw.immich.svc.cluster.local:5432
-          interval: 30s
-          conditions:
-            - "[CONNECTED] == true"
-            - "[RESPONSE_TIME] < 50ms"
-          alerts:
-            - type: discord
-            - type: gotify
+          <<: *default-endpoint
+          conditions: *tcp-50ms
+
         - name: mealie-postgres
           group: postgres
           url: tcp://mealie-postgres-rw.mealie.svc.cluster.local:5432
-          interval: 30s
-          conditions:
-            - "[CONNECTED] == true"
-            - "[RESPONSE_TIME] < 50ms"
-          alerts:
-            - type: discord
-            - type: gotify
+          <<: *default-endpoint
+          conditions: *tcp-50ms
+
         - name: gotify
           group: services
           url: http://gotify-headless.gotify.svc.cluster.local
-          interval: 30s
-          conditions:
-            - "[STATUS] == 200"
-            - "[RESPONSE_TIME] < 100ms"
-          alerts:
-            - type: discord
-            - type: gotify
+          <<: *default-endpoint
+          conditions: *http-100ms
+
         - name: minecraft
           group: services
           url: tcp://minecraft.minecraft.svc.cluster.local:25565
-          interval: 30s
-          conditions:
-            - "[CONNECTED] == true"
-            - "[RESPONSE_TIME] < 50ms"
-          alerts:
-            - type: discord
-            - type: gotify
+          <<: *default-endpoint
+          conditions: *tcp-50ms
+
         - name: nextcloud
           group: services
           url: http://nextcloud.nextcloud.svc.cluster.local/status.php
-          interval: 30s
+          <<: *default-endpoint
           conditions:
             - "[STATUS] == 200"
             - "[BODY].installed == true"
             - "[BODY].maintenance == false"
             - "[RESPONSE_TIME] < 500ms"
-          alerts:
-            - type: discord
-            - type: gotify
+
         - name: longhorn
           group: infrastructure
-          url: http://longhorn-backend.longhorn-system.svc.cluster.local/v1/healthz
-          interval: 30s
-          conditions:
-            - "[STATUS] == 200"
-            - "[RESPONSE_TIME] < 200ms"
-          alerts:
-            - type: discord
-            - type: gotify
+          url: http://longhorn-backend.longhorn-system.svc.cluster.local:9500/v1/healthz
+          <<: *default-endpoint
+          conditions: *http-200ms
+
         - name: rustfs
           group: infrastructure
           url: http://rustfs-svc.logging.svc.cluster.local:9000/health
-          interval: 30s
-          conditions:
-            - "[STATUS] == 200"
-            - "[RESPONSE_TIME] < 100ms"
-          alerts:
-            - type: discord
-            - type: gotify
+          <<: *default-endpoint
+          conditions: *http-100ms
+
         - name: cert-manager
           group: infrastructure
           url: tcp://cert-manager.cert-manager.svc.cluster.local:9402
-          interval: 30s
-          conditions:
-            - "[CONNECTED] == true"
-            - "[RESPONSE_TIME] < 100ms"
-          alerts:
-            - type: discord
-            - type: gotify
+          <<: *default-endpoint
+          conditions: *tcp-100ms

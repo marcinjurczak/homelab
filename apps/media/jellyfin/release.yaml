@@ -1,0 +1,54 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: jellyfin
+  namespace: media
+spec:
+  interval: 10m
+  chartRef:
+    kind: HelmRepository
+    name: jellyfin
+    namespace: flux-system
+  releaseName: jellyfin
+  values:
+    nodeSelector:
+      is-minipc: "true"
+    resources:
+      limits:
+        gpu.intel.com/i915: 1
+        # or nvidia.com/gpu: 1
+        cpu: 2000m
+        memory: 4Gi
+      requests:
+        cpu: 500m
+        memory: 1Gi
+    image:
+      tag: 10.11.11
+    replicaCount: 1
+    securityContext:
+      capabilities:
+        add:
+          - "SYS_ADMIN"
+        drop:
+          - "ALL"
+      privileged: true
+    persistence:
+      config:
+        enabled: true
+        existingClaim: 'jellyfin-config'
+      media:
+        enabled: true
+        existingClaim: 'media'
+    extraVolumes:
+      - name: dri
+        hostPath:
+          path: /dev/dri
+    extraVolumeMounts:
+      - name: dri
+        mountPath: /dev/dri
+    ingress:
+      enabled: false
+
+
+

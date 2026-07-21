@@ -27,9 +27,9 @@ spec:
         enabled: false
 
     secret:
-      existingSecret: "rustfs-s3-credentials"
+      existingSecret: rustfs-s3-credentials
 
     storageclass:
-      dataStorageSize: "10Gi"
-      logStorageSize: "10Gi"
-      name: "longhorn"
+      dataStorageSize: 10Gi
+      logStorageSize: 10Gi
+      name: longhorn

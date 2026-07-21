@@ -28,6 +28,8 @@ spec:
     containerMode:
       type: dind
     scaleSetLabels:
+      - self-hosted
+      - arc-runner-set
       - x64
       - x86
       - linux

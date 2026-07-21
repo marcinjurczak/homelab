@@ -48,7 +48,7 @@ spec:
           volumeMounts:
             - name: run
               mountPath: /run
-            - name: tmp
+            - name: qbitt-tmp
               mountPath: /tmp
       terminationGracePeriodSeconds: 15
       nodeSelector:
@@ -96,7 +96,7 @@ spec:
               mountPath: /config
             - name: media
               mountPath: /media
-            - name: tmp
+            - name: qbitt-tmp
               mountPath: /tmp
             - name: run
               mountPath: /run
@@ -186,7 +186,7 @@ spec:
               mountPath: /gluetun
             - name: tunnel
               mountPath: /dev/net/tun
-            - name: tmp
+            - name: gluetun-tmp
               mountPath: /tmp
             - name: run
               mountPath: /run
@@ -213,7 +213,9 @@ spec:
         - name: tunnel
           hostPath:
             path: /dev/net/tun
-        - name: tmp
+        - name: qbitt-tmp
+          emptyDir: {}
+        - name: gluetun-tmp
           emptyDir: {}
         - name: run
           emptyDir: {}

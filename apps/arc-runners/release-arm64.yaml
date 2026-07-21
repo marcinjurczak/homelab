@@ -15,9 +15,9 @@ spec:
     - name: arc-controller
       namespace: arc-systems
   values:
-    image:
-      repository: ghcr.io/actions/actions-runner
-      tag: "2.336.0"
+    # image:
+    #   repository: ghcr.io/actions/actions-runner
+    #   tag: "2.336.0"
     githubConfigUrl: https://github.com/marcinjurczak/homelab
     githubConfigSecret: arc-auth-secret
     minRunners: 1
@@ -25,14 +25,14 @@ spec:
     controllerServiceAccount:
       namespace: arc-systems
       name: arc-controller-gha-rs-controller
-    containerMode:
-      type: dind
-    runnerScaleSetLabels:
+    scaleSetLabels:
       - self-hosted
       - arc-runner-set
       - linux
       - arm
       - arm64
+    containerMode:
+      type: dind
     template:
       spec:
         nodeSelector:

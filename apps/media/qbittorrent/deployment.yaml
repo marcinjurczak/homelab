@@ -15,6 +15,12 @@ metadata:
       gluetun's entrypoint writes /etc/passwd at startup to create a matching
       user for PUID/PGID handling, before any privilege drop occurs - this write
       is incompatible with a read-only rootfs regardless of capabilities granted
+    ignore-check.kube-linter.io/drop-net-raw-capability: >-
+      gluetun requires standard root capability behavior for iptables/netfilter
+      and port-forward state file writes under /tmp/gluetun; dropping NET_RAW
+      specifically broke gluetun's internal operation (see prior debugging) - the
+      container is otherwise scoped to a dedicated non-root-owned emptyDir and
+      NET_ADMIN is the only added capability beyond gluetun's default set
 spec:
   replicas: 1
   strategy:

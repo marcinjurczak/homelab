@@ -26,7 +26,6 @@ spec:
       namespace: arc-systems
       name: arc-controller-gha-rs-controller
     scaleSetLabels:
-      - self-hosted
       - arc-runner-set
       - linux
       - x86

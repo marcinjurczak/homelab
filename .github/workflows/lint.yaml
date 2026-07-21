@@ -10,7 +10,7 @@ on: # yamllint disable-line rule:truthy
 
 jobs:
   ansible:
-    runs-on: arc-runner-set
+    runs-on: [self-hosted]
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -36,7 +36,7 @@ jobs:
           config: .kube-linter.yaml
 
   markdown:
-    runs-on: arc-runner-set
+    runs-on: [self-hosted]
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -50,7 +50,7 @@ jobs:
         run: markdownlint "**/*.md"
 
   shell:
-    runs-on: arc-runner-set
+    runs-on: [self-hosted]
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -62,7 +62,7 @@ jobs:
         run: shellcheck ./scripts/*.sh
 
   yaml:
-    runs-on: arc-runner-set
+    runs-on: [self-hosted]
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -76,7 +76,7 @@ jobs:
         run: yamllint .
 
   spellcheck:
-    runs-on: arc-runner-set
+    runs-on: [self-hosted]
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -90,7 +90,7 @@ jobs:
         run: codespell .
 
   secrets:
-    runs-on: arc-runner-set
+    runs-on: [self-hosted]
     permissions:
       contents: read
     steps:

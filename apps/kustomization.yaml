@@ -7,8 +7,8 @@ resources:
   - immich
   - mealie
   - gotify
+  - arc-runners
   # - minecraft
   # - nextcloud
   # - stirling-pdf
-  # - arc-runners
   # - k6

@@ -191,6 +191,7 @@ spec:
             memory: 100Mi
     prometheus:
       prometheusSpec:
+        enableRemoteWriteReceiver: true
         replicaExternalLabelName: replica
         ruleSelectorNilUsesHelmValues: false
         serviceMonitorSelectorNilUsesHelmValues: false
@@ -209,5 +210,3 @@ spec:
           limits:
             cpu: "1000m"
             memory: "2Gi"
-        remoteWrite:
-          - url: http://prometheus-prometheus.monitoring.svc.cluster.local:9090/api/v1/write

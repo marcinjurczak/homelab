@@ -6,7 +6,7 @@ echo "=== Linting Ansible ==="
 ansible-lint ansible/
 
 echo -e "\n=== Linting Kubernetes ==="
-# kube-linter lint . --config .kube-linter.yaml
+kube-linter lint . --config .kube-linter.yaml
 
 echo -e "\n=== Linting Markdown ==="
 markdownlint "**/*.md"

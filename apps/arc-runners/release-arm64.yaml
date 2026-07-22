@@ -15,9 +15,6 @@ spec:
     - name: arc-controller
       namespace: arc-systems
   values:
-    # image:
-    #   repository: ghcr.io/actions/actions-runner
-    #   tag: "2.336.0"
     githubConfigUrl: https://github.com/marcinjurczak/homelab
     githubConfigSecret: arc-auth-secret
     minRunners: 1

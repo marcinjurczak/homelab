@@ -41,7 +41,7 @@ spec:
       replicaDataLocality: best-effort
     metrics:
       serviceMonitor:
-        enabled: false
+        enabled: true
         additionalLabels: {}
         annotations: {}
         interval: ""

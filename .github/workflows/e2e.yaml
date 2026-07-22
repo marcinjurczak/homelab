@@ -15,7 +15,7 @@ on: # yamllint disable-line rule:truthy
 
 jobs:
   kubernetes:
-    runs-on: [self-hosted, x64]
+    runs-on: [ubuntu-latest]
     timeout-minutes: 45
     env:
       BRANCH: e2e-gh

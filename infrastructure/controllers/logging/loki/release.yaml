@@ -81,6 +81,8 @@ spec:
 
     singleBinary:
       enabled: true
+      nodeSelector:
+        is-minipc: "true"
       replicas: 1
       resources:
         requests:

@@ -12,6 +12,8 @@ jobs:
   changed-files:
     runs-on: ubuntu-latest
     # runs-on: [linux]
+    permissions:
+      pull-requests: read
     outputs:
       ansible: ${{ steps.filter.outputs.ansible }}
       markdown: ${{ steps.filter.outputs.markdown }}
@@ -130,6 +132,7 @@ jobs:
     # runs-on: [linux]
     permissions:
       contents: read
+      security-events: write
     steps:
       - name: Checkout
         uses: actions/checkout@v7

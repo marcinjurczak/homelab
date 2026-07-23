@@ -17,6 +17,8 @@ spec:
       interval: 10m
   releaseName: nextcloud
   values:
+    nodeSelector:
+      is-minipc: "true"
     image:
       repository: nextcloud
       tag: "34.0.1"

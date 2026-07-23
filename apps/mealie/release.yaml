@@ -17,6 +17,8 @@ spec:
       interval: 10m
   releaseName: mealie
   values:
+    nodeSelector:
+      is-minipc: "true"
     controllers:
       main:
         containers:

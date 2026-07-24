@@ -27,7 +27,7 @@ spec:
         fsGroup: 1000
       initContainers:
         - name: init-run-perms
-          image: busybox:1.36
+          image: busybox:1.38
           command: ["sh", "-c", "chown -R 1000:1000 /run /tmp"]
           resources:
             requests:
@@ -68,7 +68,7 @@ spec:
       terminationGracePeriodSeconds: 15
       containers:
         - name: prowlarr
-          image: linuxserver/prowlarr:2.4.0
+          image: linuxserver/prowlarr:2.5.2
           resources:
             requests:
               cpu: 100m

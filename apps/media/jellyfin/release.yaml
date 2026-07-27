@@ -30,6 +30,8 @@ spec:
         memory: 1Gi
     image:
       tag: 10.11.11
+    deploymentStrategy:
+      type: Recreate
     replicaCount: 1
     securityContext:
       capabilities:

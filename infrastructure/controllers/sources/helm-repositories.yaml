@@ -137,15 +137,6 @@ spec:
 apiVersion: source.toolkit.fluxcd.io/v1
 kind: HelmRepository
 metadata:
-  name: immich-app
-  namespace: flux-system
-spec:
-  interval: 1h
-  url: https://immich-app.github.io/immich-charts
----
-apiVersion: source.toolkit.fluxcd.io/v1
-kind: HelmRepository
-metadata:
   name: itzg
   namespace: flux-system
 spec:

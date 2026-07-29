@@ -7,15 +7,20 @@ metadata:
 spec:
   imageName: ghcr.io/tensorchord/cloudnative-vectorchord:16.9-0.4.3
   instances: 1
+  enableSuperuserAccess: true
   postgresql:
     shared_preload_libraries:
       - "vchord.so"
   bootstrap:
     initdb:
-      # TODO: Use managed extensions (pg 18)
+      database: app
+      owner: app
       postInitApplicationSQL:
-        # Commands based on: https://immich.app/docs/administration/postgres-standalone/#without-superuser-permission
-        - CREATE EXTENSION vchord CASCADE;
-        - CREATE EXTENSION earthdistance CASCADE;
+        # Pre-create extensions as cluster admin before user restore
+        - CREATE EXTENSION IF NOT EXISTS vchord CASCADE;
+        - CREATE EXTENSION IF NOT EXISTS cube CASCADE;
+        - CREATE EXTENSION IF NOT EXISTS earthdistance CASCADE;
+        # Grant superuser to app so Immich can complete the restore
+        - ALTER USER app WITH SUPERUSER;
   storage:
     size: 4Gi

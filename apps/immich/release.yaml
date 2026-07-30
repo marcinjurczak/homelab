@@ -93,4 +93,4 @@ spec:
           enabled: true
           size: 10Gi
           type: persistentVolumeClaim
-          accessMode: ReadWriteOnce
+          accessMode: ReadWriteMany

@@ -16,7 +16,7 @@ spec:
       is-minipc: "true"
     image:
       repository: ghcr.io/seerr-team/seerr
-      tag: v3.3.0
+      tag: v3.4.1
     resources:
       requests:
         cpu: 100m

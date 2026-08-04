@@ -29,3 +29,6 @@ spec:
     oauth:
       secretName: operator-oauth
       secretNamespace: tailscale
+    apiServerProxyConfig:
+      allowImpersonation: "true"
+      mode: "true"

@@ -56,6 +56,9 @@ spec:
       #     - profile
       #     - email
       #   default_redirect_url: https://gatus.jurczak.site/
+      storage:
+        type: sqlite
+        path: /data/data.db
       alerting:
         discord:
           default-alert:

@@ -32,9 +32,13 @@ spec:
       annotations:
         tailscale.com/expose: "true"
     persistence:
-      enabled: true
-      accessModes:
-        - ReadWriteOnce
+      enabled: false
+    env:
+      GATUS_POSTGRES_URI:
+        valueFrom:
+          secretKeyRef:
+            name: gatus-postgres-app
+            key: uri
     envFrom:
       - secretRef:
           name: gatus-secret
@@ -57,8 +61,8 @@ spec:
       #     - email
       #   default_redirect_url: https://gatus.jurczak.site/
       storage:
-        type: sqlite
-        path: /data/data.db
+        type: postgres
+        path: ${GATUS_POSTGRES_URI}?sslmode=disable
       alerting:
         discord:
           default-alert:
@@ -323,6 +327,12 @@ spec:
         - name: mealie-postgres
           group: postgres
           url: tcp://mealie-postgres-rw.mealie.svc.cluster.local:5432
+          <<: *default-endpoint
+          conditions: *tcp-50ms
+
+        - name: gatus-postgres
+          group: postgres
+          url: tcp://gatus-postgres-rw.gatus.svc.cluster.local:5432
           <<: *default-endpoint
           conditions: *tcp-50ms
 

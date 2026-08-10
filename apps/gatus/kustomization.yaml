@@ -4,5 +4,6 @@ kind: Kustomization
 resources:
   - namespace.yaml
   - gatus-secret.yaml
+  - postgres.yaml
   - release.yaml
   - ingressroute.yaml

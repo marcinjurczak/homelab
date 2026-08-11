@@ -6,6 +6,7 @@ resources:
   - media
   - immich
   - mealie
+  - pgadmin
   - gotify
   - arc-runners
   # - minecraft

@@ -1,0 +1,75 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: pgadmin
+  namespace: pgadmin
+spec:
+  interval: 10m
+  chart:
+    spec:
+      chart: pgadmin4
+      version: 1.65.0
+      sourceRef:
+        kind: HelmRepository
+        name: runix
+        namespace: flux-system
+      interval: 10m
+  releaseName: pgadmin
+  values:
+    nodeSelector:
+      is-minipc: "true"
+    existingSecret: pgadmin-secret
+    env:
+      enhanced_cookie_protection: "False"
+    service:
+      annotations:
+        tailscale.com/expose: "true"
+    persistentVolume:
+      enabled: true
+      size: 1Gi
+      accessModes:
+        - ReadWriteOnce
+    resources:
+      requests:
+        cpu: "50m"
+        memory: "256Mi"
+      limits:
+        cpu: "500m"
+        memory: "512Mi"
+    serverDefinitions:
+      enabled: true
+      resourceType: ConfigMap
+      servers:
+        gatus:
+          Name: Gatus
+          Group: Homelab
+          Host: gatus-postgres-rw.gatus.svc.cluster.local
+          Port: "5432"
+          MaintenanceDB: gatus
+          Username: gatus
+          SSLMode: prefer
+        mealie:
+          Name: Mealie
+          Group: Homelab
+          Host: mealie-postgres-rw.mealie.svc.cluster.local
+          Port: "5432"
+          MaintenanceDB: app
+          Username: app
+          SSLMode: prefer
+        immich:
+          Name: Immich
+          Group: Homelab
+          Host: immich-postgres-rw.immich.svc.cluster.local
+          Port: "5432"
+          MaintenanceDB: app
+          Username: app
+          SSLMode: prefer
+        authentik:
+          Name: Authentik
+          Group: Homelab
+          Host: authentik-postgres-rw.authentik.svc.cluster.local
+          Port: "5432"
+          MaintenanceDB: authentik
+          Username: authentik
+          SSLMode: prefer

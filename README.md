@@ -1,6 +1,7 @@
+<!-- markdownlint-disable MD033 MD041 -->
 <div align="center">
 
-<img align="center" width="250px" height="250px" src="https://github.com/user-attachments/assets/27b6d87a-ee78-4c28-9f24-178ad0d2b8ec" />
+<img src="https://github.com/user-attachments/assets/27b6d87a-ee78-4c28-9f24-178ad0d2b8ec" align="center" width="250px" height="250px" alt="🐸"/>
 
 ### 🏠 Homelab GitOps Cluster
 
@@ -26,6 +27,7 @@ _... managed with Flux, Renovate, and GitHub Actions_ 🤖
 [![Memory](https://kromgo.jurczak.site/badges/cluster_memory_usage?v=1)](https://github.com/home-operations/kromgo)
 
 </div>
+<!-- markdownlint-enable MD033 MD041 -->
 
 ---
 

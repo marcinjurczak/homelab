@@ -69,7 +69,9 @@ jobs:
         with:
           python-version: "3.x"
       - name: Install ansible-lint
-        run: pip install ansible-lint
+        run: |
+          pip install ansible-lint
+          ansible-galaxy collection install -r requirements/common.yaml
       - name: Lint Ansible
         run: ansible-lint ansible/
 

@@ -1,0 +1,14 @@
+---
+apiVersion: traefik.containo.us/v1alpha1
+kind: IngressRoute
+metadata:
+  name: kromgo
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - match: Host(`kromgo.jurczak.site`)
+      kind: Rule
+      services:
+        - name: kromgo
+          port: 80

@@ -1,6 +1,6 @@
 <div align="center">
-  
-<img src="https://github.com/user-attachments/assets/6b0d3532-981b-49d9-96c4-ddc0d39b36fc" align="center" width="175px" height="175px"/>
+
+<img align="center" width="175px" height="175px" src="https://github.com/user-attachments/assets/27b6d87a-ee78-4c28-9f24-178ad0d2b8ec" />
 
 ### 🏠 Homelab GitOps Cluster
 

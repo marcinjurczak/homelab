@@ -13,7 +13,7 @@ spec:
   releaseName: kromgo
   values:
     config:
-      prometheus: http://prometheus-prometheus.monitoring.svc.cluster.local:9090
+      prometheus: http://prometheus-operated.monitoring.svc.cluster.local:9090
       badges:
         - title: Kubernetes
           id: kubernetes_version

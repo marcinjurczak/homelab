@@ -1,6 +1,6 @@
 <div align="center">
 
-<img align="center" width="175px" height="175px" src="https://github.com/user-attachments/assets/27b6d87a-ee78-4c28-9f24-178ad0d2b8ec" />
+<img align="center" width="250px" height="250px" src="https://github.com/user-attachments/assets/27b6d87a-ee78-4c28-9f24-178ad0d2b8ec" />
 
 ### 🏠 Homelab GitOps Cluster
 
@@ -27,6 +27,8 @@ _... managed with Flux, Renovate, and GitHub Actions_ 🤖
 [![Power](https://kromgo.jurczak.site/badges/cluster_power_usage)](https://github.com/home-operations/kromgo)
 
 </div>
+
+---
 
 ---
 
@@ -279,8 +281,6 @@ Located in `renovate.json`:
 - Groups all non-major updates together
 - Auto-merges minor, patch, pin, and digest updates
 - Runs daily at 4:00 AM on self-hosted arc-runners
-
----
 
 ---
 

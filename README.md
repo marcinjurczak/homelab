@@ -1,23 +1,32 @@
-# 🏠 Homelab GitOps Cluster
+<div align="center">
+  
+<img src="https://github.com/user-attachments/assets/6b0d3532-981b-49d9-96c4-ddc0d39b36fc" align="center" width="175px" height="175px"/>
 
-## Overview
+### 🏠 Homelab GitOps Cluster
 
-Production-grade Kubernetes cluster managed entirely via GitOps.
+_... managed with Flux, Renovate, and GitHub Actions_ 🤖
+
+</div>
+
+<div align="center">
 
 [![FluxCD](https://img.shields.io/badge/FluxCD-GitOps-blue)](https://fluxcd.io/)
 [![Kubernetes](https://img.shields.io/badge/Kubernetes-Cluster-326ce5)](https://kubernetes.io/)
 [![License](https://img.shields.io/badge/License-MIT-green)](LICENSE)
-[![Renovate](https://img.shields.io/github/actions/workflow/status/marcinjurczak/homelab/renovate.yaml?branch=main&label=Renovate&color=blue)](https://github.com/marcinjurczak/homelab/actions/workflows/renovate.yaml)
 
-[![Age](https://kromgo.turbo.ac/badges/cluster_birth_age)](https://github.com/home-operations/kromgo)&nbsp;&nbsp;
-[![Uptime](https://kromgo.turbo.ac/badges/cluster_uptime_age)](https://github.com/home-operations/kromgo)&nbsp;&nbsp;
-[![Nodes](https://kromgo.turbo.ac/badges/cluster_node_count)](https://github.com/home-operations/kromgo)&nbsp;&nbsp;
-[![Pods](https://kromgo.turbo.ac/badges/cluster_pod_count)](https://github.com/home-operations/kromgo)&nbsp;&nbsp;
-[![CPU](https://kromgo.turbo.ac/badges/cluster_cpu_usage)](https://github.com/home-operations/kromgo)&nbsp;&nbsp;
-[![Memory](https://kromgo.turbo.ac/badges/cluster_memory_usage)](https://github.com/home-operations/kromgo)&nbsp;&nbsp;
-[![Power](https://kromgo.turbo.ac/badges/cluster_power_usage)](https://github.com/home-operations/kromgo)
+</div>
 
-A single source of truth for my Kubernetes homelab, continuously reconciled by **FluxCD** to match the declarations in this repository.
+<div align="center">
+
+[![Age](https://kromgo.homelab.example.com/badges/cluster_birth_age)](https://github.com/home-operations/kromgo)&nbsp;&nbsp;
+[![Uptime](https://kromgo.homelab.example.com/badges/cluster_uptime_age)](https://github.com/home-operations/kromgo)&nbsp;&nbsp;
+[![Nodes](https://kromgo.homelab.example.com/badges/cluster_node_count)](https://github.com/home-operations/kromgo)&nbsp;&nbsp;
+[![Pods](https://kromgo.homelab.example.com/badges/cluster_pod_count)](https://github.com/home-operations/kromgo)&nbsp;&nbsp;
+[![CPU](https://kromgo.homelab.example.com/badges/cluster_cpu_usage)](https://github.com/home-operations/kromgo)&nbsp;&nbsp;
+[![Memory](https://kromgo.homelab.example.com/badges/cluster_memory_usage)](https://github.com/home-operations/kromgo)&nbsp;&nbsp;
+[![Power](https://kromgo.homelab.example.com/badges/cluster_power_usage)](https://github.com/home-operations/kromgo)
+
+</div>
 
 ---
 

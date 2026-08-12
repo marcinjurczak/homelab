@@ -10,21 +10,21 @@ _... managed with Flux, Renovate, and GitHub Actions_ 🤖
 
 <div align="center">
 
-[![Kubernetes](https://kromgo.homelab.example.com/badges/kubernetes_version)](https://kubernetes.io)&nbsp;&nbsp;
-[![Flux](https://kromgo.homelab.example.com/badges/flux_version)](https://fluxcd.io)&nbsp;&nbsp;
+[![Kubernetes](https://kromgo.homelab.example.com/badges/kubernetes_version?v=1)](https://kubernetes.io)&nbsp;&nbsp;
+[![Flux](https://kromgo.homelab.example.com/badges/flux_version?v=1)](https://fluxcd.io)&nbsp;&nbsp;
 [![License](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 
 </div>
 
 <div align="center">
 
-[![Age](https://kromgo.homelab.example.com/badges/cluster_birth_age)](https://github.com/home-operations/kromgo)&nbsp;&nbsp;
-[![Uptime](https://kromgo.homelab.example.com/badges/cluster_uptime_age)](https://github.com/home-operations/kromgo)&nbsp;&nbsp;
-[![Nodes](https://kromgo.homelab.example.com/badges/cluster_node_count)](https://github.com/home-operations/kromgo)&nbsp;&nbsp;
-[![Pods](https://kromgo.homelab.example.com/badges/cluster_pod_count)](https://github.com/home-operations/kromgo)&nbsp;&nbsp;
-[![CPU](https://kromgo.homelab.example.com/badges/cluster_cpu_usage)](https://github.com/home-operations/kromgo)&nbsp;&nbsp;
-[![Memory](https://kromgo.homelab.example.com/badges/cluster_memory_usage)](https://github.com/home-operations/kromgo)&nbsp;&nbsp;
-[![Power](https://kromgo.homelab.example.com/badges/cluster_power_usage)](https://github.com/home-operations/kromgo)
+[![Age](https://kromgo.homelab.example.com/badges/cluster_birth_age?v=1)](https://github.com/home-operations/kromgo)&nbsp;&nbsp;
+[![Uptime](https://kromgo.homelab.example.com/badges/cluster_uptime_age?v=1)](https://github.com/home-operations/kromgo)&nbsp;&nbsp;
+[![Nodes](https://kromgo.homelab.example.com/badges/cluster_node_count?v=1)](https://github.com/home-operations/kromgo)&nbsp;&nbsp;
+[![Pods](https://kromgo.homelab.example.com/badges/cluster_pod_count?v=1)](https://github.com/home-operations/kromgo)&nbsp;&nbsp;
+[![CPU](https://kromgo.homelab.example.com/badges/cluster_cpu_usage?v=1)](https://github.com/home-operations/kromgo)&nbsp;&nbsp;
+[![Memory](https://kromgo.homelab.example.com/badges/cluster_memory_usage?v=1)](https://github.com/home-operations/kromgo)&nbsp;&nbsp;
+[![Power](https://kromgo.homelab.example.com/badges/cluster_power_usage?v=1)](https://github.com/home-operations/kromgo)
 
 </div>
 

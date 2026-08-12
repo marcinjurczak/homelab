@@ -196,3 +196,12 @@ metadata:
 spec:
   interval: 1h
   url: https://helm.runix.net/
+---
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: HelmRepository
+metadata:
+  name: cloudflare
+  namespace: flux-system
+spec:
+  interval: 1h
+  url: https://cloudflare.github.io/helm-charts

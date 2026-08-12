@@ -15,14 +15,4 @@ spec:
         namespace: flux-system
   values:
     cloudflare:
-      secretName: ""
-    args:
-      - tunnel
-      - --no-autoupdate
-      - run
-    extraEnv:
-      - name: TUNNEL_TOKEN
-        valueFrom:
-          secretKeyRef:
-            name: cloudflared-token
-            key: TUNNEL_TOKEN
+      secretName: cloudflared-token

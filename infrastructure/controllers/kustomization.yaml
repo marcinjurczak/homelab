@@ -9,6 +9,7 @@ resources:
   - reflector
   - pihole
   - nfs-subdir-external-provisioner
+  - cloudflared
   - longhorn
   # - authentik
   - kube-prometheus-stack

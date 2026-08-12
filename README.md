@@ -10,8 +10,8 @@ _... managed with Flux, Renovate, and GitHub Actions_ 🤖
 
 <div align="center">
 
-[![FluxCD](https://img.shields.io/badge/FluxCD-GitOps-blue)](https://fluxcd.io/)
-[![Kubernetes](https://img.shields.io/badge/Kubernetes-Cluster-326ce5)](https://kubernetes.io/)
+[![Kubernetes](https://kromgo.homelab.example.com/badges/kubernetes_version)](https://kubernetes.io)&nbsp;&nbsp;
+[![Flux](https://kromgo.homelab.example.com/badges/flux_version)](https://fluxcd.io)&nbsp;&nbsp;
 [![License](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 
 </div>
@@ -27,8 +27,6 @@ _... managed with Flux, Renovate, and GitHub Actions_ 🤖
 [![Power](https://kromgo.homelab.example.com/badges/cluster_power_usage)](https://github.com/home-operations/kromgo)
 
 </div>
-
----
 
 ---
 

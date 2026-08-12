@@ -23,8 +23,7 @@ _... managed with Flux, Renovate, and GitHub Actions_ 🤖
 [![Nodes](https://kromgo.jurczak.site/badges/cluster_node_count?v=1)](https://github.com/home-operations/kromgo)&nbsp;&nbsp;
 [![Pods](https://kromgo.jurczak.site/badges/cluster_pod_count?v=1)](https://github.com/home-operations/kromgo)&nbsp;&nbsp;
 [![CPU](https://kromgo.jurczak.site/badges/cluster_cpu_usage?v=1)](https://github.com/home-operations/kromgo)&nbsp;&nbsp;
-[![Memory](https://kromgo.jurczak.site/badges/cluster_memory_usage?v=1)](https://github.com/home-operations/kromgo)&nbsp;&nbsp;
-[![Power](https://kromgo.jurczak.site/badges/cluster_power_usage?v=1)](https://github.com/home-operations/kromgo)
+[![Memory](https://kromgo.jurczak.site/badges/cluster_memory_usage?v=1)](https://github.com/home-operations/kromgo)
 
 </div>
 

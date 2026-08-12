@@ -53,3 +53,14 @@ spec:
   url: oci://ghcr.io/kubereboot/charts/kured
   ref:
     tag: "6.1.0"
+---
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: kromgo
+  namespace: flux-system
+spec:
+  interval: 1h
+  url: oci://ghcr.io/home-operations/charts/kromgo
+  ref:
+    tag: 0.15.2

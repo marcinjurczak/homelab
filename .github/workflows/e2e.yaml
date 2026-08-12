@@ -12,6 +12,11 @@ on: # yamllint disable-line rule:truthy
   workflow_dispatch:
   push:
     branches: [main]
+    paths:
+      - "clusters/**"
+      - "infrastructure/**"
+      - ".github/kind/**"
+      - ".github/workflows/e2e.yaml"
 
 jobs:
   kubernetes:

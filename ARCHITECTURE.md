@@ -22,6 +22,8 @@ graph TD
     C --> C11[tailscale]
     C --> C12[arc-systems]
     C --> C13[kured]
+    C --> C14[k6-operator]
+    C --> C15[authentik]
 
     D --> D1[coredns]
     D --> D2[cert-manager-config]
@@ -30,16 +32,19 @@ graph TD
     D --> D5[notifications]
     D --> D6[kube-prometheus-stack-config]
     D --> D7[logging-config]
+    D --> D8[authentik-config]
 
     E --> E1[gatus]
     E --> E2[media]
     E --> E3[immich]
     E --> E4[mealie]
-    E --> E5[gotify]
-    E --> E6[arc-runners]
-    E --> E7[minecraft]
-    E --> E8[nextcloud]
-    E --> E9[stirling-pdf]
+    E --> E5[pgadmin]
+    E --> E6[gotify]
+    E --> E7[arc-runners]
+    E --> E8[minecraft]
+    E --> E9[nextcloud]
+    E --> E10[stirling-pdf]
+    E --> E11[k6]
 
     style A fill:#e1f5ff
     style B fill:#ffe1e1
@@ -74,6 +79,9 @@ Helm charts and operators that provide core cluster capabilities:
 - **tailscale**: Secure VPN mesh via operator
 - **arc-systems**: GitHub Actions self-hosted runners
 - **kured**: Kubernetes reboot daemon
+- **k6-operator**: Kubernetes operator for running k6 load tests
+- **authentik**: Identity provider and SSO platform
+- **snapshot-controller**: VolumeSnapshot support installed under Longhorn
 
 ### Infrastructure Configs
 
@@ -86,20 +94,65 @@ Configuration manifests for the controllers:
 - **notifications**: Discord webhook for Flux alerts
 - **kube-prometheus-stack**: Prometheus rules, Grafana dashboards
 - **logging**: Loki and Alloy configuration
+- **authentik**: SSO application secrets and ingress wiring
 
 ### Applications
 
 User-facing services deployed via Helm releases:
 
 - **gatus**: Health monitoring and uptime dashboard
-- **media**: Media stack (Plex, Jellyfin, etc.)
+- **media**: Media stack with Jellyfin, Seerr, Sonarr, Radarr, Bazarr, Prowlarr, and qBittorrent
 - **immich**: Photo and video management
 - **mealie**: Recipe management
+- **pgadmin**: PostgreSQL administration for app databases
 - **gotify**: Notification server
 - **arc-runners**: Self-hosted CI/CD runners
+- **k6**: Load test scripts and optional test runs (present but not enabled in the root Kustomization)
 - **minecraft**: Minecraft server
 - **nextcloud**: File synchronization and sharing
 - **stirling-pdf**: PDF manipulation tools
+
+## Release Inventory
+
+### Active Infrastructure Releases
+
+| Area         | Helm releases                                                                                       | Notes                                       |
+| ------------ | --------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| Ingress      | `traefik`                                                                                           | External routing via Traefik CRDs           |
+| Certificates | `cert-manager`                                                                                      | Let's Encrypt and Cloudflare DNS-01         |
+| Databases    | `cnpg`                                                                                              | CloudNativePG operator and webhook          |
+| Storage      | `longhorn`, `snapshot-controller`, `nfs-subdir-external-provisioner`                                | Block storage, snapshots, and NFS PVCs      |
+| DNS          | `pihole`                                                                                            | DNS and ad blocking                         |
+| Networking   | `tailscale-operator`                                                                                | Tailscale operator and connectors           |
+| Monitoring   | `kube-prometheus-stack`                                                                             | Prometheus, Alertmanager, Grafana           |
+| Logging      | `loki`, `alloy`, `rustfs`                                                                           | Logs and S3-compatible object storage       |
+| Automation   | `arc-controller`, `arc-runner-set-x64`, `arc-runner-set-arm64`, `kured`, `reflector`, `k6-operator` | CI, reboot, secret sync, test orchestration |
+
+### Active Application Releases
+
+| Release    | Location               | Purpose                     |
+| ---------- | ---------------------- | --------------------------- |
+| `gatus`    | `apps/gatus/`          | Uptime and health dashboard |
+| `gotify`   | `apps/gotify/`         | Notification server         |
+| `immich`   | `apps/immich/`         | Photo and video management  |
+| `mealie`   | `apps/mealie/`         | Recipe management           |
+| `pgadmin`  | `apps/pgadmin/`        | PostgreSQL administration   |
+| `jellyfin` | `apps/media/jellyfin/` | Media server                |
+| `seerr`    | `apps/media/seerr/`    | Media request management    |
+
+The media stack also includes manifest-based deployments for Sonarr, Radarr, Bazarr, Prowlarr, and qBittorrent.
+
+### Optional or Staged Releases
+
+These releases have manifests in the repository but are currently commented out from the root Kustomizations:
+
+| Release        | Location                                |
+| -------------- | --------------------------------------- |
+| `authentik`    | `infrastructure/controllers/authentik/` |
+| `k6` tests     | `apps/k6/`                              |
+| `minecraft`    | `apps/minecraft/`                       |
+| `nextcloud`    | `apps/nextcloud/`                       |
+| `stirling-pdf` | `apps/stirling-pdf/`                    |
 
 ## Secrets Management
 
@@ -238,7 +291,9 @@ homelab/
 │   │   ├── logging/
 │   │   ├── tailscale/
 │   │   ├── arc-systems/
-│   │   └── kured/
+│   │   ├── kured/
+│   │   ├── k6-operator/
+│   │   └── authentik/
 │   └── configs/               # Configuration manifests
 │       ├── coredns/
 │       ├── cert-manager/
@@ -246,14 +301,17 @@ homelab/
 │       ├── longhorn/
 │       ├── notifications/
 │       ├── kube-prometheus-stack/
-│       └── logging/
+│       ├── logging/
+│       └── authentik/
 ├── apps/                      # User applications
 │   ├── gatus/
 │   ├── media/
 │   ├── immich/
 │   ├── mealie/
+│   ├── pgadmin/
 │   ├── gotify/
 │   ├── arc-runners/
+│   ├── k6/
 │   ├── minecraft/
 │   ├── nextcloud/
 │   └── stirling-pdf/

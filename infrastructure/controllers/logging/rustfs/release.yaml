@@ -20,6 +20,10 @@ spec:
     image:
       tag: "v0.4.2"
 
+    extraEnv:
+      - name: RUST_LOG
+        value: "info,rustfs_scanner=warn"
+
     mode:
       standalone:
         enabled: true

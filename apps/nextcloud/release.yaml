@@ -21,7 +21,7 @@ spec:
       is-minipc: "true"
     image:
       repository: nextcloud
-      tag: "34.0.2"
+      tag: "34.0.3"
     ingress:
       enabled: false
     resources:

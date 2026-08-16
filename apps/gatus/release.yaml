@@ -358,9 +358,15 @@ spec:
             - "[BODY].maintenance == false"
             - "[RESPONSE_TIME] < 500ms"
 
-        - name: longhorn
+        - name: longhorn-backend
           group: infrastructure
-          url: http://longhorn-backend.longhorn-system.svc.cluster.local:9500/v1
+          url: http://longhorn-backend.longhorn-system.svc.cluster.local:9500/v1/settings
+          <<: *default-endpoint
+          conditions: *http-200ms
+
+        - name: longhorn-frontend
+          group: infrastructure
+          url: http://longhorn-frontend.longhorn-system.svc.cluster.local:80
           <<: *default-endpoint
           conditions: *http-200ms
 

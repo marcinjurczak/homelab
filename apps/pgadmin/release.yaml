@@ -19,6 +19,8 @@ spec:
   values:
     nodeSelector:
       is-minipc: "true"
+    strategy:
+      type: Recreate
     existingSecret: pgadmin-secret
     env:
       enhanced_cookie_protection: "False"

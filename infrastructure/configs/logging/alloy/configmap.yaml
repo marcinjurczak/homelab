@@ -77,6 +77,20 @@ data:
     loki.process "node_logs" {
       forward_to = [loki.write.default.receiver]
 
+      stage.regex {
+        expression = "(?i)(?:level|lvl)=(?P<level>[a-zA-Z]+)"
+      }
+
+      stage.regex {
+        expression = "(?i)\\[(?P<level>debug|info|warn(?:ing)?|error|fatal|critical|trace)\\]"
+      }
+
+      stage.structured_metadata {
+        values = {
+          level = "",
+        }
+      }
+
       stage.static_labels {
         values = {
           // Set CLUSTER_NAME in the DaemonSet env for multi-cluster setups;
@@ -181,6 +195,31 @@ data:
       // Alloy's scrape-time timestamp instead of the container's actual
       // emit time. This is the highest-value fix in the whole file.
       stage.cri {}
+
+      // ADDED: explicit level detection, attached as structured metadata
+      // (not a label — level has enough cardinality across apps that
+      // Loki's own docs recommend metadata over a label here).
+      // Loki/Grafana's built-in detected_level heuristic misses plenty of
+      // real-world formats (bracket-adjacent-to-bracket like
+      // "[error][Download Tracker]", pipe-delimited health lines, custom
+      // watchdog output), which is why you're seeing UNKNOWN even on
+      // lines that clearly have a level. These two patterns cover logfmt
+      // (level=info) and common bracket styles ([INFO], [Warn], [error]).
+      // Both are no-ops (leave "level" unset) on lines that don't match,
+      // so they're safe to run globally across all pod logs.
+      stage.regex {
+        expression = "(?i)(?:level|lvl)=(?P<level>[a-zA-Z]+)"
+      }
+
+      stage.regex {
+        expression = "(?i)\\[(?P<level>debug|info|warn(?:ing)?|error|fatal|critical|trace)\\]"
+      }
+
+      stage.structured_metadata {
+        values = {
+          level = "",
+        }
+      }
 
       stage.static_labels {
         values = {

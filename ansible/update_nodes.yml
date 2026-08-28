@@ -5,7 +5,7 @@
   vars:
     # List of packages to ensure are installed on all nodes
     # Example: packages_to_install: ["vim", "htop", "curl", "tmux"]
-    packages_to_install: []
+    packages_to_install: [htop, iftop, tmux, neovim]
 
   tasks:
     - name: Update apt cache

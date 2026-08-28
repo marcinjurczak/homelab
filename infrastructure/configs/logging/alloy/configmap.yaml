@@ -137,7 +137,7 @@ data:
 
       stage.template {
         source   = "level"
-        template = "{{ if .level }}{{ toLower .level }}{{ else if .level_raw }}{{ toLower .level_raw }}{{ else }}{{ end }}"
+        template = "{{ if .level }}{{ lower .level }}{{ else if .level_raw }}{{ lower .level_raw }}{{ else }}{{ end }}"
       }
 
       stage.template {

@@ -109,6 +109,10 @@ data:
     }
 
     loki.process "pod_logs" {
+      // 1. Unwrap the raw Kubernetes container log envelope first
+      stage.cri {}
+
+      // 2. Parse logfmt if present (ignore non-matching lines so it doesn't log runtime errors)
       stage.logfmt {
         mapping = {
           "level"  = "level",
@@ -118,6 +122,7 @@ data:
         }
       }
 
+      // 3. Parse JSON if present
       stage.json {
         expressions = {
           "level"     = "level",

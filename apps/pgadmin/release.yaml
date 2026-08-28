@@ -24,9 +24,6 @@ spec:
     existingSecret: pgadmin-secret
     env:
       enhanced_cookie_protection: "False"
-    service:
-      annotations:
-        tailscale.com/expose: "true"
     persistentVolume:
       enabled: true
       size: 1Gi

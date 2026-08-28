@@ -1,12 +1,11 @@
----
 apiVersion: v1
 kind: ConfigMap
 
 metadata:
-  labels:
-    reconcile.fluxcd.io/watch: Enabled
   name: alloy-config
   namespace: logging
+  labels:
+    reconcile.fluxcd.io/watch: Enabled
 data:
   config.alloy: |
     logging {
@@ -14,14 +13,26 @@ data:
       format = "logfmt"
     }
 
+    // Push target. tenant_id is the documented way to set X-Scope-OrgID —
+    // preferred over a raw header since it's validated by the component
+    // and won't silently typo into a header Loki ignores.
     loki.write "default" {
       endpoint {
-        url = "http://loki.logging.svc.cluster.local:3100/loki/api/v1/push"
-        headers = {
-          "X-Scope-OrgID" = "1",
-        }
+        url       = "http://loki.logging.svc.cluster.local:3100/loki/api/v1/push"
+        tenant_id = "1"
       }
     }
+
+    // ---------------------------------------------------------------------
+    // Node-level logs: syslog file + systemd-journal, merged into one
+    // processing stage so both get the same static labels.
+    //
+    // NOTE: this assumes the Alloy DaemonSet pod sets HOSTNAME via
+    // fieldRef: fieldPath: spec.nodeName in its env. Container HOSTNAME
+    // defaults to the pod name, not the k8s node name — if that env entry
+    // isn't present in the DaemonSet spec, node_name below (and the pod
+    // discovery field selector further down) silently degrades.
+    // ---------------------------------------------------------------------
 
     local.file_match "node_logs" {
       path_targets = [{
@@ -33,13 +44,56 @@ data:
 
     loki.source.file "node_logs" {
       targets    = local.file_match.node_logs.targets
-      forward_to = [loki.write.default.receiver]
+      forward_to = [loki.process.node_logs.receiver]
     }
+
+    // Covers nodes that don't populate /var/log/syslog (journald-only
+    // distros). Requires /var/log/journal to be hostPath-mounted read-only
+    // into the Alloy container.
+    loki.relabel "node_logs_journal" {
+      forward_to = []
+
+      rule {
+        source_labels = ["__journal__systemd_unit"]
+        target_label  = "unit"
+      }
+
+      rule {
+        source_labels = ["__journal__hostname"]
+        target_label  = "host"
+      }
+    }
+
+    loki.source.journal "node_logs_journal" {
+      path          = "/var/log/journal"
+      max_age       = "24h"
+      relabel_rules = loki.relabel.node_logs_journal.rules
+      labels = {
+        job = "node/journal",
+      }
+      forward_to = [loki.process.node_logs.receiver]
+    }
+
+    loki.process "node_logs" {
+      forward_to = [loki.write.default.receiver]
+
+      stage.static_labels {
+        values = {
+          // Set CLUSTER_NAME in the DaemonSet env for multi-cluster setups;
+          // falls back to a fixed name so this still works unconfigured.
+          cluster = coalesce(sys.env("CLUSTER_NAME"), "homelab"),
+        }
+      }
+    }
+
+    // ---------------------------------------------------------------------
+    // Pod logs
+    // ---------------------------------------------------------------------
 
     discovery.kubernetes "pod" {
       role = "pod"
       selectors {
-        role = "pod"
+        role  = "pod"
         field = "spec.nodeName=" + coalesce(sys.env("HOSTNAME"), constants.hostname)
       }
     }
@@ -49,58 +103,67 @@ data:
 
       rule {
         source_labels = ["__meta_kubernetes_namespace"]
-        action = "replace"
-        target_label = "namespace"
+        action        = "replace"
+        target_label  = "namespace"
       }
 
       rule {
         source_labels = ["__meta_kubernetes_pod_name"]
-        action = "replace"
-        target_label = "pod"
+        action        = "replace"
+        target_label  = "pod"
       }
 
       rule {
         source_labels = ["__meta_kubernetes_pod_container_name"]
-        action = "replace"
-        target_label = "container"
+        action        = "replace"
+        target_label  = "container"
       }
 
       rule {
         source_labels = ["__meta_kubernetes_pod_label_app_kubernetes_io_name"]
-        action = "replace"
-        target_label = "app"
+        action        = "replace"
+        target_label  = "app"
       }
 
+      // FIXED: previously relied on the implicit single-group default
+      // regex, so $2 was undefined and "job" ended up as
+      // "<namespace>/<container>/" (trailing slash). Explicit two-group
+      // regex avoids that footgun.
       rule {
         source_labels = ["__meta_kubernetes_namespace", "__meta_kubernetes_pod_container_name"]
-        action = "replace"
-        target_label = "job"
-        separator = "/"
-        replacement = "$1/$2"
+        action        = "replace"
+        separator     = ";"
+        regex         = "(.+);(.+)"
+        target_label  = "job"
+        replacement   = "$1/$2"
       }
 
+      // Same underlying pattern as the job rule above, made explicit for
+      // the same reason — this one happened to work before only because
+      // $1 accidentally absorbed the embedded "/" separator.
       rule {
         source_labels = ["__meta_kubernetes_pod_uid", "__meta_kubernetes_pod_container_name"]
-        action = "replace"
-        target_label = "__path__"
-        separator = "/"
-        replacement = "/var/log/pods/*$1/*.log"
+        action        = "replace"
+        separator     = ";"
+        regex         = "(.+);(.+)"
+        target_label  = "__path__"
+        replacement   = "/var/log/pods/*$1/$2/*.log"
       }
 
       rule {
         source_labels = ["__meta_kubernetes_pod_container_id"]
-        action = "replace"
-        target_label = "container_runtime"
-        regex = "^(\\S+):\\/\\/.+$"
-        replacement = "$1"
+        action        = "replace"
+        target_label  = "container_runtime"
+        regex         = "^(\\S+):\\/\\/.+$"
+        replacement   = "$1"
       }
 
       rule {
         source_labels = ["__meta_kubernetes_namespace"]
-        regex = "k6"
-        action = "replace"
-        target_label = "workload_type"
-        replacement = "load_test"
+        regex         = "k6"
+        action        = "replace"
+        target_label  = "workload_type"
+        replacement   = "load_test"
       }
     }
 
@@ -110,33 +173,44 @@ data:
     }
 
     loki.process "pod_logs" {
-      stage.static_labels {
-          values = {
-          }
-      }
-
       forward_to = [loki.write.default.receiver]
+
+      // ADDED: /var/log/pods/*/*/*.log is CRI-formatted
+      // ("<rfc3339-ts> <stdout|stderr> <F|P> <msg>"). Without stage.cri
+      // that prefix ships as part of the log body and every line gets
+      // Alloy's scrape-time timestamp instead of the container's actual
+      // emit time. This is the highest-value fix in the whole file.
+      stage.cri {}
+
+      stage.static_labels {
+        values = {
+          cluster = coalesce(sys.env("CLUSTER_NAME"), "homelab"),
+        }
+      }
     }
+
+    // ---------------------------------------------------------------------
+    // Cluster (Kubernetes) events
+    // ---------------------------------------------------------------------
 
     loki.source.kubernetes_events "cluster_events" {
       job_name   = "integrations/kubernetes/eventhandler"
       log_format = "logfmt"
-      forward_to = [
-        loki.process.cluster_events.receiver,
-      ]
+      forward_to = [loki.process.cluster_events.receiver]
     }
 
     loki.process "cluster_events" {
       forward_to = [loki.write.default.receiver]
 
+      // FIXED: the original stage.labels tried to promote an *extracted*
+      // field called "job" to a label named "kubernetes_cluster_events" —
+      // but nothing upstream ever extracted a "job" field, so it was a
+      // silent no-op and events shipped with no job label at all.
+      // static_labels sets it directly instead.
       stage.static_labels {
         values = {
-        }
-      }
-
-      stage.labels {
-        values = {
-          kubernetes_cluster_events = "job",
+          job     = "integrations/kubernetes/eventhandler",
+          cluster = coalesce(sys.env("CLUSTER_NAME"), "homelab"),
         }
       }
     }

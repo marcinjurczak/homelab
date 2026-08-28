@@ -1,3 +1,4 @@
+---
 apiVersion: v1
 kind: ConfigMap
 
@@ -109,57 +110,9 @@ data:
     }
 
     loki.process "pod_logs" {
-      // 1. Unwrap the raw Kubernetes container log envelope first
-      stage.cri {}
-
-      // 2. Parse logfmt if present (ignore non-matching lines so it doesn't log runtime errors)
-      stage.logfmt {
-        mapping = {
-          "level"  = "level",
-          "ts"     = "ts",
-          "caller" = "caller",
-          "msg"    = "msg",
-        }
-      }
-
-      // 3. Parse JSON if present
-      stage.json {
-        expressions = {
-          "level"     = "level",
-          "timestamp" = "timestamp",
-          "message"   = "message",
-          "severity"  = "severity",
-        }
-      }
-
-      stage.regex {
-        expression = "(?:^|[\\s\\['\"])(?P<level_raw>INFO|WARN(?:ING)?|ERROR|FATAL|EXCEPTION|CRITICAL|DEBUG|TRACE|NOTICE)(?:[\\s\\]:'\",]|$)"
-      }
-
-      stage.labels {
-        values = {}
-      }
-
-      stage.template {
-        source   = "level"
-        template = "{{ if .level }}{{ lower .level }}{{ else if .level_raw }}{{ lower .level_raw }}{{ else }}{{ end }}"
-      }
-
-      stage.template {
-        source   = "level"
-        template = "{{- if eq .level \"warning\" -}}warn{{- else if or (eq .level \"severe\") (eq .level \"fatal\") (eq .level \"critical\") -}}error{{- else -}}{{ .level }}{{- end -}}"
-      }
-
-      stage.structured_metadata {
-        values = {
-          level     = "level",
-          caller    = "caller",
-          component = "component",
-        }
-      }
-
       stage.static_labels {
-        values = {}
+          values = {
+          }
       }
 
       forward_to = [loki.write.default.receiver]
@@ -177,7 +130,8 @@ data:
       forward_to = [loki.write.default.receiver]
 
       stage.static_labels {
-        values = {}
+        values = {
+        }
       }
 
       stage.labels {

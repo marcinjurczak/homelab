@@ -110,6 +110,52 @@ data:
     }
 
     loki.process "pod_logs" {
+      stage.logfmt {
+        mapping = {
+          level = "",
+          ts    = "",
+          caller = "",
+          msg   = "",
+        }
+        drop_detected_regex_fields = false
+      }
+
+      stage.json {
+        mapping = {
+          level = "",
+          timestamp = "",
+          message = "",
+          severity = "",
+        }
+        drop_detected_regex_fields = false
+      }
+
+      stage.regex {
+        expression = "(?:^|[\\s\\['\"])(?P<level_raw>INFO|WARN(?:ING)?|ERROR|FATAL|EXCEPTION|CRITICAL|DEBUG|TRACE|NOTICE)(?:[\\s\\]:'\",]|$)"
+      }
+
+      stage.labels {
+        values = {}
+      }
+
+      stage.template {
+        source = "level"
+        template = "{{ if .level }}{{ toLower .level }}{{ else if .level_raw }}{{ toLower .level_raw }}{{ else }}{{ end }}"
+      }
+
+      stage.template {
+        source = "level"
+        template = "{{- if eq .level \"warning\" -}}warn{{- else if or (eq .level \"severe\") (eq .level \"fatal\") (eq .level \"critical\") -}}error{{- else -}}{{ .level }}{{- end -}}"
+      }
+
+      stage.structured_metadata {
+        values = {
+          level     = "level",
+          caller    = "caller",
+          component = "component",
+        }
+      }
+
       stage.static_labels {
           values = {
           }

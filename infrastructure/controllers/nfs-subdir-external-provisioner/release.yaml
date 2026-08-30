@@ -19,8 +19,6 @@ spec:
   values:
     nodeSelector:
       is-minipc: "true"
-    image:
-      tag: "v4.0.2"
     resources:
       requests:
         cpu: "10m"

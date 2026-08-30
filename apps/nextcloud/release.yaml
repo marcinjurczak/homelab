@@ -30,3 +30,6 @@ spec:
         memory: 1Gi
     nextcloud:
       host: nextcloud.jurczak.site
+      trustedDomains:
+        - localhost
+        - nextcloud.jurczak.site

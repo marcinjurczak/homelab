@@ -334,6 +334,12 @@ spec:
           <<: *default-endpoint
           conditions: *tcp-50ms
 
+        - name: nextcloud-postgres
+          group: postgres
+          url: tcp://nextcloud-postgres-rw.nextcloud.svc.cluster.local:5432
+          <<: *default-endpoint
+          conditions: *tcp-50ms
+
         - name: gotify
           group: services
           url: http://gotify-headless.gotify.svc.cluster.local
@@ -348,7 +354,7 @@ spec:
 
         - name: nextcloud
           group: services
-          url: http://nextcloud.nextcloud.svc.cluster.local/status.php
+          url: http://nextcloud.nextcloud.svc.cluster.local:8080/status.php
           <<: *default-endpoint
           conditions:
             - "[STATUS] == 200"
@@ -358,9 +364,9 @@ spec:
 
         - name: longhorn-backend
           group: infrastructure
-          url: http://longhorn-backend.longhorn-system.svc.cluster.local:9500/v1/settings
+          url: tcp://longhorn-backend.longhorn-system.svc.cluster.local:9500
           <<: *default-endpoint
-          conditions: *http-200ms
+          conditions: *tcp-100ms
 
         - name: longhorn-frontend
           group: infrastructure

@@ -29,6 +29,4 @@ spec:
         cpu: 1000m
         memory: 1Gi
     nextcloud:
-      trustedDomains:
-        - localhost
-        - nextcloud.homelab.example.com
+      host: nextcloud.homelab.example.com

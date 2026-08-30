@@ -33,19 +33,20 @@ spec:
       trustedDomains:
         - localhost
         - nextcloud.homelab.example.com
+    existingSecret:
+      enabled: true
+      name: nextcloud-admin-secret
+      usernameKey: username
+      passwordKey: password
+    externalDatabase:
+      enabled: true
+      type: postgresql
+      host: nextcloud-postgres-rw.nextcloud.svc.cluster.local
+      database: nextcloud
+      user: nextcloud
       existingSecret:
         enabled: true
-        name: nextcloud-admin-secret
+        name: nextcloud-postgres-app
         usernameKey: username
         passwordKey: password
-      externalDatabase:
-        enabled: true
-        type: postgresql
-        host: nextcloud-postgres-rw.nextcloud.svc.cluster.local
-        database: nextcloud
-        user: nextcloud
-        existingSecret:
-          enabled: true
-          name: nextcloud-postgres-app
-          usernameKey: username
-          passwordKey: password
+        hostKey: host

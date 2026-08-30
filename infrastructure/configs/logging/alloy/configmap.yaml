@@ -66,7 +66,6 @@ data:
     }
 
     loki.source.journal "node_logs_journal" {
-      path          = "/var/log/journal"
       max_age       = "24h"
       relabel_rules = loki.relabel.node_logs_journal.rules
       labels = {

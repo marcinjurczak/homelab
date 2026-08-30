@@ -35,7 +35,7 @@ spec:
         - nextcloud.homelab.example.com
     existingSecret:
       enabled: true
-      name: nextcloud-admin-secret
+      secretName: nextcloud-admin-secret
       usernameKey: username
       passwordKey: password
     internalDatabase:

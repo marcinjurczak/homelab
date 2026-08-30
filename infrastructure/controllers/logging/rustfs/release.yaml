@@ -17,9 +17,6 @@ spec:
       interval: 10m
   releaseName: rustfs
   values:
-    image:
-      tag: "v0.4.2"
-
     extraEnv:
       - name: RUST_LOG
         value: "info,rustfs_scanner=warn"

@@ -17,8 +17,6 @@ spec:
       interval: 10m
   releaseName: traefik
   values:
-    image:
-      tag: "v3.7.6"
     resources:
       requests:
         cpu: "100m"

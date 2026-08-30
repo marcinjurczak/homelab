@@ -23,6 +23,8 @@ spec:
       main:
         containers:
           main:
+            image:
+              tag: v3.6.1
             resources:
               requests:
                 cpu: "100m"

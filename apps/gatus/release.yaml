@@ -354,13 +354,9 @@ spec:
 
         - name: nextcloud
           group: services
-          url: http://nextcloud.nextcloud.svc.cluster.local:8080/status.php
+          url: tcp://nextcloud.nextcloud.svc.cluster.local:8080
           <<: *default-endpoint
-          conditions:
-            - "[STATUS] == 200"
-            - "[BODY].installed == true"
-            - "[BODY].maintenance == false"
-            - "[RESPONSE_TIME] < 500ms"
+          conditions: *tcp-100ms
 
         - name: longhorn-backend
           group: infrastructure

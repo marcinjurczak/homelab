@@ -30,3 +30,6 @@ spec:
         memory: 1Gi
     nextcloud:
       host: nextcloud.homelab.example.com
+      trustedDomains:
+        - localhost
+        - nextcloud.homelab.example.com

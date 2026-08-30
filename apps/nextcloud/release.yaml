@@ -29,6 +29,4 @@ spec:
         cpu: 1000m
         memory: 1Gi
     nextcloud:
-      trustedDomains:
-        - localhost
-        - nextcloud.jurczak.site
+      host: nextcloud.jurczak.site

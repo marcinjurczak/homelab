@@ -5,3 +5,5 @@ resources:
   - namespace.yaml
   - release.yaml
   - ingressroute.yaml
+  - admin-secret.yaml
+  - postgres.yaml

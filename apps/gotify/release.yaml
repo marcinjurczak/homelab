@@ -17,6 +17,8 @@ spec:
       interval: 10m
   releaseName: gotify
   values:
+    strategy:
+      type: Recreate
     nodeSelector:
       is-rpi: "true"
     resources:

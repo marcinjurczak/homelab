@@ -43,10 +43,10 @@ spec:
       type: postgresql
       host: nextcloud-postgres-rw.nextcloud.svc.cluster.local
       database: nextcloud
-      user: nextcloud
       existingSecret:
         enabled: true
-        name: nextcloud-postgres-app
+        secretName: nextcloud-postgres-app
         usernameKey: username
         passwordKey: password
         hostKey: host
+        databaseKey: dbname

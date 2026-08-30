@@ -38,6 +38,8 @@ spec:
       name: nextcloud-admin-secret
       usernameKey: username
       passwordKey: password
+    internalDatabase:
+      enabled: false
     externalDatabase:
       enabled: true
       type: postgresql

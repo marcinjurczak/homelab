@@ -28,6 +28,9 @@ spec:
       limits:
         cpu: 1000m
         memory: 1Gi
+    persistence:
+      enabled: true
+      size: 10Gi
     nextcloud:
       host: nextcloud.homelab.example.com
       trustedDomains:

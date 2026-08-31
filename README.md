@@ -196,11 +196,11 @@ Flux will automatically detect the change and deploy your application.
 
 ## 📦 Releases
 
-### Active Infrastructure Releases
+### Infrastructure Releases
 
 | Area         | Releases                                                       | Purpose                                   |
 | ------------ | -------------------------------------------------------------- | ----------------------------------------- |
-| Ingress      | Traefik                                                        | External routing and reverse proxy        |
+| Ingress      | Traefik, Cloudflared                                           | External routing and reverse proxy        |
 | Certificates | cert-manager                                                   | Let's Encrypt certificates via Cloudflare |
 | Databases    | CloudNativePG                                                  | PostgreSQL operator and admission webhook |
 | Storage      | Longhorn, snapshot-controller, NFS subdir provisioner          | Block storage, snapshots, and NFS claims  |
@@ -208,9 +208,10 @@ Flux will automatically detect the change and deploy your application.
 | Networking   | Tailscale operator                                             | Private mesh access                       |
 | Monitoring   | kube-prometheus-stack                                          | Prometheus, Alertmanager, and Grafana     |
 | Logging      | Loki, Alloy, RustFS                                            | Logs and S3-compatible log storage        |
-| Automation   | ARC controller, ARC runner sets, kured, reflector, k6-operator | Runners, reboots, secret sync, load tests |
+| Automation   | ARC controller, kured, reflector, k6-operator                  | Runners, reboots, secret sync, load tests |
+| Identity     | Authentik                                                      | Identity provider and SSO                  |
 
-### Active Application Releases
+### Application Releases
 
 | App         | Purpose                                                        |
 | ----------- | -------------------------------------------------------------- |
@@ -221,18 +222,10 @@ Flux will automatically detect the change and deploy your application.
 | pgAdmin     | PostgreSQL administration for app databases                    |
 | ARC runners | Self-hosted GitHub Actions runner sets for x64 and ARM64       |
 | Media stack | Jellyfin, Seerr, Sonarr, Radarr, Bazarr, Prowlarr, qBittorrent |
-
-### Optional or Staged Releases
-
-These manifests exist in the repo but are commented out in the root Kustomizations:
-
-| Release      | Location                                |
-| ------------ | --------------------------------------- |
-| Authentik    | `infrastructure/controllers/authentik/` |
-| k6 tests     | `apps/k6/`                              |
-| Minecraft    | `apps/minecraft/`                       |
-| Nextcloud    | `apps/nextcloud/`                       |
-| Stirling PDF | `apps/stirling-pdf/`                    |
+| k6 tests    | Load testing scripts and infrastructure                        |
+| Minecraft   | Game server                                                     |
+| Nextcloud   | File sync and collaboration                                    |
+| Stirling PDF| PDF manipulation tools                                          |
 
 ---
 

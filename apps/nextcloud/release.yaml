@@ -36,11 +36,11 @@ spec:
       trustedDomains:
         - localhost
         - nextcloud.jurczak.site
-    existingSecret:
-      enabled: true
-      secretName: nextcloud-admin-secret
-      usernameKey: username
-      passwordKey: password
+      existingSecret:
+        enabled: true
+        secretName: nextcloud-admin-secret
+        usernameKey: username
+        passwordKey: password
     internalDatabase:
       enabled: false
     externalDatabase:

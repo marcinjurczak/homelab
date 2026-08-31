@@ -75,6 +75,18 @@ spec:
           accessMode: ReadWriteOnce
     server:
       enabled: true
+      env:
+        OIDC_ISSUER: "https://authentik.homelab.example.com/application/o/immich/"
+        OIDC_CLIENT_ID:
+          valueFrom:
+            secretKeyRef:
+              name: immich-authentik-secret
+              key: CLIENT_ID
+        OIDC_CLIENT_SECRET:
+          valueFrom:
+            secretKeyRef:
+              name: immich-authentik-secret
+              key: CLIENT_SECRET
       service:
         main:
           annotations:

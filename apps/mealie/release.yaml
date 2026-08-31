@@ -34,6 +34,11 @@ spec:
                 memory: "512Mi"
             env:
               BASE_URL: https://mealie.homelab.example.com
+              OIDC_AUTH_ENABLED: "true"
+              OIDC_CONFIGURATION_URL: "https://authentik.homelab.example.com/application/o/mealie/.well-known/openid-configuration"
+              OIDC_GROUPS_CLAIM: entitlements
+              OIDC_USER_GROUP: mealie-users
+              OIDC_ADMIN_GROUP: mealie-admins
               DB_ENGINE: postgres
               POSTGRES_DB:
                 valueFrom:

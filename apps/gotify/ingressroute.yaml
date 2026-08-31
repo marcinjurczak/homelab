@@ -14,5 +14,8 @@ spec:
       services:
         - name: gotify-headless
           port: 80
+      middlewares:
+        - name: authentik-forward-auth
+          namespace: traefik
   tls:
     secretName: homelab-tls

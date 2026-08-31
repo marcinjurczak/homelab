@@ -1123,7 +1123,7 @@ data:
                   }
                 ]
               },
-              "unit": "none"
+              "unit": "s"
             },
             "overrides": [
               {
@@ -1200,10 +1200,10 @@ data:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "sum(rate(kubelet_http_requests_duration_seconds_sum{kubernetes_io_hostname=~\"[[HOST]]\"}[5m])) by (kubernetes_io_hostname)",
+              "expr": "sum(rate(kubelet_http_requests_duration_seconds_sum{node=~\"$HOST\"}[5m])) by (node)",
               "interval": "",
-              "intervalFactor": 10,
-              "legendFormat": "{{k3s_io_hostname}}",
+              "intervalFactor": 1,
+              "legendFormat": "{{node}}",
               "refId": "A"
             }
           ],

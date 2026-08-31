@@ -37,9 +37,11 @@ This repository contains complete infrastructure and application definitions
 for a self-hosted Kubernetes cluster. All changes are made through Git,
 with FluxCD automatically applying them to the cluster.
 
-### Core Technologies
+---
 
-| Component        | Technology                                                                                                                                               | Purpose                                     |
+### Core Components
+
+| Component        | Component                                                                                                                                                | Purpose                                     |
 | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
 | **GitOps**       | [FluxCD](https://fluxcd.io/)                                                                                                                             | Continuous reconciliation & deployment      |
 | **Ingress**      | [Traefik](https://traefik.io/)                                                                                                                           | Reverse proxy & load balancing              |
@@ -51,59 +53,41 @@ with FluxCD automatically applying them to the cluster.
 | **Health**       | [Gatus](https://github.com/TwiN/gatus)                                                                                                                   | Uptime monitoring                           |
 | **Updates**      | [Renovate](https://github.com/renovatebot/renovate)                                                                                                      | Automated dependency updates                |
 
----
+## 🖥️ Hardware
+
+### Cluster Nodes
+
+| Device           | Quantity | RAM   | OS                 | Storage               | Role                        |
+| ---------------- | -------: | ----- | ------------------ | --------------------- | --------------------------- |
+| GMKTEC NUCBOX G3 |        3 | 12 GB | Debian 13 (trixie) | 256 GB SSD SATA       | Control plane (HA) + Worker |
+| Raspberry Pi 5   |        3 | 8 GB  | Debian 13 (trixie) | 256 GB NVMe (via HAT) | Worker                      |
+| Raspberry Pi 4   |        1 | 4 GB  | Debian 13 (trixie) | 32 GB SD card         | Worker                      |
+
+### Network Infrastructure
+
+| Device              | Quantity | Purpose                                 |
+| ------------------- | -------: | --------------------------------------- |
+| TP-Link Archer AX53 |        1 | Router                                  |
+| Netgear GS308EP     |        1 | PoE switch - powers all Raspberry Pis   |
+| Netgear GS308E      |        1 | Traffic redistribution to other devices |
+| Netgear GS105       |        1 | Connects wall sockets to fiber modem    |
+
+### Storage
+
+| Device             | Quantity | Configuration                      | Purpose                 |
+| ------------------ | -------: | ---------------------------------- | ----------------------- |
+| Terramaster F4‑424 |        1 | 4×4 TB WD Red (WD40EFRX) in RAID‑5 | NAS storage for cluster |
 
 ## 📂 Repository Structure
 
 ```text
 homelab/
-├── clusters/homelab/              # Flux entry point
-│   ├── infrastructure.yaml        # Infrastructure Kustomizations
-│   ├── apps.yaml                  # Applications Kustomization
-│   ├── artifacts.yaml             # External artifacts
-│   └── flux-system/               # Flux bootstrap manifests
+├── clusters/homelab/              # Flux system configuration
 ├── infrastructure/
 │   ├── controllers/               # Helm charts & operators
-│   │   ├── sources/               # Flux source controllers
-│   │   ├── cert-manager/          # Certificate management
-│   │   ├── traefik/               # Ingress controller
-│   │   ├── cnpg/                  # PostgreSQL operator
-│   │   ├── reflector/             # Secret reflection
-│   │   ├── pihole/                # DNS server
-│   │   ├── nfs-subdir-external-provisioner/  # NFS storage
-│   │   ├── longhorn/              # Block storage
-│   │   ├── kube-prometheus-stack/ # Monitoring stack
-│   │   ├── logging/               # Loki + Alloy
-│   │   ├── tailscale/             # VPN operator
-│   │   ├── arc-systems/           # CI/CD runners
-│   │   ├── kured/                 # Reboot daemon
-│   │   ├── k6-operator/           # k6 load test operator
-│   │   └── authentik/             # Identity provider
 │   └── configs/                   # Configuration manifests
-│       ├── coredns/               # Cluster DNS
-│       ├── cert-manager/          # Certificate resources
-│       ├── traefik/               # Ingress configuration
-│       ├── longhorn/              # Storage settings
-│       ├── notifications/         # Discord alerts
-│       ├── kube-prometheus-stack/ # Monitoring config
-│       ├── logging/               # Log aggregation
-│       └── authentik/             # SSO app wiring
 ├── apps/                          # User applications
-│   ├── gatus/                     # Health monitoring
-│   ├── media/                     # Media stack
-│   ├── immich/                    # Photo management
-│   ├── mealie/                    # Recipe manager
-│   ├── pgadmin/                   # PostgreSQL administration
-│   ├── gotify/                    # Notification server
-│   ├── arc-runners/               # Self-hosted runners
-│   ├── k6/                        # Load test scripts
-│   ├── minecraft/                 # Game server
-│   ├── nextcloud/                 # File sync
-│   └── stirling-pdf/              # PDF tools
 ├── ansible/                       # Node management
-├── .sops.yaml                     # SOPS encryption config
-├── renovate.json                  # Renovate configuration
-└── ARCHITECTURE.md                # Detailed architecture docs
 ```
 
 ### Reconciliation Order
@@ -113,8 +97,6 @@ FluxCD applies changes in a specific order to ensure dependencies are met:
 ```text
 namespaces → infrastructure/controllers → infrastructure/configs → apps
 ```
-
----
 
 ## 🔒 Secrets Management
 
@@ -138,8 +120,6 @@ sops -e --in-place new-secret.yaml
 ```
 
 The `.sops.yaml` configuration automatically targets the correct `data` and `stringData` fields for Kubernetes secrets.
-
----
 
 ## 🚀 Adding a New Application
 
@@ -192,42 +172,38 @@ The `.sops.yaml` configuration automatically targets the correct `data` and `str
 
 Flux will automatically detect the change and deploy your application.
 
----
-
 ## 📦 Releases
 
 ### Infrastructure Releases
 
-| Area         | Releases                                                       | Purpose                                   |
-| ------------ | -------------------------------------------------------------- | ----------------------------------------- |
-| Ingress      | Traefik, Cloudflared                                           | External routing and reverse proxy        |
-| Certificates | cert-manager                                                   | Let's Encrypt certificates via Cloudflare |
-| Databases    | CloudNativePG                                                  | PostgreSQL operator and admission webhook |
-| Storage      | Longhorn, snapshot-controller, NFS subdir provisioner          | Block storage, snapshots, and NFS claims  |
-| DNS          | Pi-hole                                                        | LAN DNS and ad blocking                   |
-| Networking   | Tailscale operator                                             | Private mesh access                       |
-| Monitoring   | kube-prometheus-stack                                          | Prometheus, Alertmanager, and Grafana     |
-| Logging      | Loki, Alloy, RustFS                                            | Logs and S3-compatible log storage        |
-| Automation   | ARC controller, kured, reflector, k6-operator                  | Runners, reboots, secret sync, load tests |
-| Identity     | Authentik                                                      | Identity provider and SSO                  |
+| Area         | Releases                                              | Purpose                                   |
+| ------------ | ----------------------------------------------------- | ----------------------------------------- |
+| Ingress      | Traefik, Cloudflared                                  | External routing and reverse proxy        |
+| Certificates | cert-manager                                          | Let's Encrypt certificates via Cloudflare |
+| Databases    | CloudNativePG                                         | PostgreSQL operator and admission webhook |
+| Storage      | Longhorn, snapshot-controller, NFS subdir provisioner | Block storage, snapshots, and NFS claims  |
+| DNS          | Pi-hole                                               | LAN DNS and ad blocking                   |
+| Networking   | Tailscale operator                                    | Private mesh access                       |
+| Monitoring   | kube-prometheus-stack                                 | Prometheus, Alertmanager, and Grafana     |
+| Logging      | Loki, Alloy, RustFS                                   | Logs and S3-compatible log storage        |
+| Automation   | ARC controller, kured, reflector, k6-operator         | Runners, reboots, secret sync, load tests |
+| Identity     | Authentik                                             | Identity provider and SSO                 |
 
 ### Application Releases
 
-| App         | Purpose                                                        |
-| ----------- | -------------------------------------------------------------- |
-| Gatus       | Health checks and uptime dashboard                             |
-| Gotify      | Notification server                                            |
-| Immich      | Photo and video management                                     |
-| Mealie      | Recipe management                                              |
-| pgAdmin     | PostgreSQL administration for app databases                    |
-| ARC runners | Self-hosted GitHub Actions runner sets for x64 and ARM64       |
-| Media stack | Jellyfin, Seerr, Sonarr, Radarr, Bazarr, Prowlarr, qBittorrent |
-| k6 tests    | Load testing scripts and infrastructure                        |
-| Minecraft   | Game server                                                     |
-| Nextcloud   | File sync and collaboration                                    |
-| Stirling PDF| PDF manipulation tools                                          |
-
----
+| App          | Purpose                                                        |
+| ------------ | -------------------------------------------------------------- |
+| Gatus        | Health checks and uptime dashboard                             |
+| Gotify       | Notification server                                            |
+| Immich       | Photo and video management                                     |
+| Mealie       | Recipe management                                              |
+| pgAdmin      | PostgreSQL administration for app databases                    |
+| ARC runners  | Self-hosted GitHub Actions runner sets for x64 and ARM64       |
+| Media stack  | Jellyfin, Seerr, Sonarr, Radarr, Bazarr, Prowlarr, qBittorrent |
+| k6 tests     | Load testing scripts and infrastructure                        |
+| Minecraft    | Game server                                                    |
+| Nextcloud    | File sync and collaboration                                    |
+| Stirling PDF | PDF manipulation tools                                         |
 
 ## 🔧 Cluster Prerequisites
 
@@ -239,8 +215,6 @@ If setting up from scratch, the following must be manually configured on the clu
 | **MetalLB IPs**     | `192.168.1.100` (Traefik), `192.168.1.101` (Pi-hole) |
 | **Age Key**         | Secret named `sops-age` in `flux-system` namespace   |
 | **Git Credentials** | Flux needs access to read this repository            |
-
----
 
 ## 🔔 Notifications
 
@@ -255,8 +229,6 @@ Set these environment variables before encrypting `discord-webhook-secret.yaml`:
 
 - `DISCORD_WEBHOOK_ID` - Discord webhook ID
 - `DISCORD_WEBHOOK_TOKEN` - Discord webhook token
-
----
 
 ## 🔄 Automated Updates
 
@@ -274,8 +246,6 @@ Located in `renovate.json`:
 - Auto-merges minor, patch, pin, and digest updates
 - Runs daily at 4:00 AM on self-hosted arc-runners
 
----
-
 ## 🧪 Testing & Validation
 
 Before committing changes, you can run several local checks to ensure the manifests are correct:
@@ -287,8 +257,6 @@ Before committing changes, you can run several local checks to ensure the manife
   - `./scripts/e2e.sh resync` - Push local changes and force-reconcile.
 
 These local scripts mirror the checks performed in the GitHub Actions CI pipelines.
-
----
 
 ## ⚙️ GitHub Actions Workflows
 
@@ -312,8 +280,6 @@ This repository uses GitHub Actions for CI and automation.
 
 This keeps CI targeted and avoids unnecessary heavy runs when unrelated files change.
 
----
-
 ## 🛠️ Node Management
 
 Cluster nodes are managed via Ansible:
@@ -326,8 +292,6 @@ ansible-playbook ansible/update_nodes.yml
 - **Inventory**: `ansible/inventory.ini`
 - **Playbook**: `ansible/update_nodes.yml`
 - **Node Types**: `minipc`, `rpi`
-
----
 
 ## 📊 Monitoring & Observability
 
@@ -342,21 +306,15 @@ The cluster includes comprehensive monitoring:
 
 Access dashboards through Grafana, and health status via Gatus.
 
----
-
 ## 📖 Documentation
 
 - **[ARCHITECTURE.md](ARCHITECTURE.md)** - Detailed architecture diagrams and component relationships
 - **[FluxCD Documentation](https://fluxcd.io/docs/)** - GitOps operator documentation
 - **[Kubernetes Documentation](https://kubernetes.io/docs/)** - Cluster orchestration
 
----
-
 ## 🤝 Contributing
 
 This is a personal homelab repository, but suggestions and improvements are welcome through issues and pull requests.
-
----
 
 ## 📄 License
 

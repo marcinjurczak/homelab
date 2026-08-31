@@ -21,7 +21,7 @@ spec:
       is-minipc: "true"
     image:
       repository: itzg/minecraft-server
-      tag: java21-jdk
+      tag: java25-jdk
     resources:
       requests:
         cpu: 1000m

@@ -37,8 +37,6 @@ This repository contains complete infrastructure and application definitions
 for a self-hosted Kubernetes cluster. All changes are made through Git,
 with FluxCD automatically applying them to the cluster.
 
----
-
 ### Core Components
 
 | Component        | Component                                                                                                                                                | Purpose                                     |
@@ -53,41 +51,46 @@ with FluxCD automatically applying them to the cluster.
 | **Health**       | [Gatus](https://github.com/TwiN/gatus)                                                                                                                   | Uptime monitoring                           |
 | **Updates**      | [Renovate](https://github.com/renovatebot/renovate)                                                                                                      | Automated dependency updates                |
 
+---
+
 ## 🖥️ Hardware
 
 ### Cluster Nodes
 
-| Device           | Quantity | RAM   | OS                 | Storage               | Role                        |
-| ---------------- | -------: | ----- | ------------------ | --------------------- | --------------------------- |
-| GMKTEC NUCBOX G3 |        3 | 12 GB | Debian 13 (trixie) | 256 GB SSD SATA       | Control plane (HA) + Worker |
-| Raspberry Pi 5   |        3 | 8 GB  | Debian 13 (trixie) | 256 GB NVMe (via HAT) | Worker                      |
-| Raspberry Pi 4   |        1 | 4 GB  | Debian 13 (trixie) | 32 GB SD card         | Worker                      |
+| Device              | Resources                                   | Role                        |
+| ------------------- | ------------------------------------------- | --------------------------- |
+| 3x GMKtec NucBox G5 | 4 cores, x86_64, 12 GB RAM, 256 GB SSD SATA | Control plane (HA) + Worker |
+| 3x Raspberry Pi 5   | 4 cores, aarch64, 8 GB RAM, 256 GB NVMe     | Worker                      |
+| 1x Raspberry Pi 4   | 4 cores, aarch64, 4 GB RAM, 32 GB SD card   | Worker                      |
 
 ### Network Infrastructure
 
-| Device              | Quantity | Purpose                                 |
-| ------------------- | -------: | --------------------------------------- |
-| TP-Link Archer AX53 |        1 | Router                                  |
-| Netgear GS308EP     |        1 | PoE switch - powers all Raspberry Pis   |
-| Netgear GS308E      |        1 | Traffic redistribution to other devices |
-| Netgear GS105       |        1 | Connects wall sockets to fiber modem    |
+| Device              | Purpose                                 |
+| ------------------- | --------------------------------------- |
+| TP-Link Archer AX53 | Router                                  |
+| Netgear GS308EP     | PoE switch - powers all Raspberry Pis   |
+| Netgear GS308E      | Traffic redistribution to other devices |
+| Netgear GS105       | Connects wall sockets to fiber modem    |
 
 ### Storage
 
-| Device             | Quantity | Configuration                      | Purpose                 |
-| ------------------ | -------: | ---------------------------------- | ----------------------- |
-| Terramaster F4‑424 |        1 | 4×4 TB WD Red (WD40EFRX) in RAID‑5 | NAS storage for cluster |
+| Device             | Configuration                      | Purpose                 |
+| ------------------ | ---------------------------------- | ----------------------- |
+| Terramaster F4‑424 | 4×4 TB WD Red (WD40EFRX) in RAID‑5 | NAS storage for cluster |
+
+---
 
 ## 📂 Repository Structure
 
 ```text
 homelab/
-├── clusters/homelab/              # Flux system configuration
+├── ansible/                       # Bare-metal node setup
+├── apps/                          # End-user workloads
+├── clusters/                      # Flux entry point
 ├── infrastructure/
-│   ├── controllers/               # Helm charts & operators
-│   └── configs/                   # Configuration manifests
-├── apps/                          # User applications
-├── ansible/                       # Node management
+│   ├── configs/                   # Service configurations
+│   └── controllers/               # Platform services
+└── scripts/                       # Maintenance scripts
 ```
 
 ### Reconciliation Order
@@ -97,6 +100,8 @@ FluxCD applies changes in a specific order to ensure dependencies are met:
 ```text
 namespaces → infrastructure/controllers → infrastructure/configs → apps
 ```
+
+---
 
 ## 🔒 Secrets Management
 
@@ -120,6 +125,8 @@ sops -e --in-place new-secret.yaml
 ```
 
 The `.sops.yaml` configuration automatically targets the correct `data` and `stringData` fields for Kubernetes secrets.
+
+---
 
 ## 🚀 Adding a New Application
 
@@ -172,6 +179,8 @@ The `.sops.yaml` configuration automatically targets the correct `data` and `str
 
 Flux will automatically detect the change and deploy your application.
 
+---
+
 ## 📦 Releases
 
 ### Infrastructure Releases
@@ -205,6 +214,8 @@ Flux will automatically detect the change and deploy your application.
 | Nextcloud    | File sync and collaboration                                    |
 | Stirling PDF | PDF manipulation tools                                         |
 
+---
+
 ## 🔧 Cluster Prerequisites
 
 If setting up from scratch, the following must be manually configured on the cluster before installing Flux:
@@ -215,6 +226,8 @@ If setting up from scratch, the following must be manually configured on the clu
 | **MetalLB IPs**     | `192.168.1.100` (Traefik), `192.168.1.101` (Pi-hole) |
 | **Age Key**         | Secret named `sops-age` in `flux-system` namespace   |
 | **Git Credentials** | Flux needs access to read this repository            |
+
+---
 
 ## 🔔 Notifications
 
@@ -229,6 +242,8 @@ Set these environment variables before encrypting `discord-webhook-secret.yaml`:
 
 - `DISCORD_WEBHOOK_ID` - Discord webhook ID
 - `DISCORD_WEBHOOK_TOKEN` - Discord webhook token
+
+---
 
 ## 🔄 Automated Updates
 
@@ -246,6 +261,8 @@ Located in `renovate.json`:
 - Auto-merges minor, patch, pin, and digest updates
 - Runs daily at 4:00 AM on self-hosted arc-runners
 
+---
+
 ## 🧪 Testing & Validation
 
 Before committing changes, you can run several local checks to ensure the manifests are correct:
@@ -257,6 +274,8 @@ Before committing changes, you can run several local checks to ensure the manife
   - `./scripts/e2e.sh resync` - Push local changes and force-reconcile.
 
 These local scripts mirror the checks performed in the GitHub Actions CI pipelines.
+
+---
 
 ## ⚙️ GitHub Actions Workflows
 
@@ -280,6 +299,8 @@ This repository uses GitHub Actions for CI and automation.
 
 This keeps CI targeted and avoids unnecessary heavy runs when unrelated files change.
 
+---
+
 ## 🛠️ Node Management
 
 Cluster nodes are managed via Ansible:
@@ -292,6 +313,8 @@ ansible-playbook ansible/update_nodes.yml
 - **Inventory**: `ansible/inventory.ini`
 - **Playbook**: `ansible/update_nodes.yml`
 - **Node Types**: `minipc`, `rpi`
+
+---
 
 ## 📊 Monitoring & Observability
 
@@ -306,15 +329,15 @@ The cluster includes comprehensive monitoring:
 
 Access dashboards through Grafana, and health status via Gatus.
 
+---
+
 ## 📖 Documentation
 
 - **[ARCHITECTURE.md](ARCHITECTURE.md)** - Detailed architecture diagrams and component relationships
 - **[FluxCD Documentation](https://fluxcd.io/docs/)** - GitOps operator documentation
 - **[Kubernetes Documentation](https://kubernetes.io/docs/)** - Cluster orchestration
 
-## 🤝 Contributing
-
-This is a personal homelab repository, but suggestions and improvements are welcome through issues and pull requests.
+---
 
 ## 📄 License
 

@@ -63,4 +63,4 @@ spec:
   interval: 1h
   url: oci://ghcr.io/home-operations/charts/kromgo
   ref:
-    tag: 0.15.2
+    tag: 0.16.1

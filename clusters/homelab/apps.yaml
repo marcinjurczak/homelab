@@ -20,37 +20,27 @@ spec:
     secretRef:
       name: sops-age
   patches:
-    - # Add Kustomization defaults for all child Kustomizations
-      patch: |-
-        apiVersion: kustomize.toolkit.fluxcd.io/v1
-        kind: Kustomization
+    - patch: |-
+        apiVersion: helm.toolkit.fluxcd.io/v2
+        kind: HelmRelease
         metadata:
           name: _
         spec:
-          patches:
-            - patch: |-
-                apiVersion: helm.toolkit.fluxcd.io/v2
-                kind: HelmRelease
-                metadata:
-                  name: _
-                spec:
-                  driftDetection:
-                    mode: enabled
-                  install:
-                    crds: CreateReplace
-                  rollback:
-                    cleanupOnFail: true
-                  upgrade:
-                    cleanupOnFail: true
-                    crds: CreateReplace
-                    strategy:
-                      name: RemediateOnFailure
-                    remediation:
-                      remediateLastFailure: true
-                      retries: 2
-              target:
-                group: helm.toolkit.fluxcd.io
-                kind: HelmRelease
+          timeout: 5m0s
+          driftDetection:
+            mode: enabled
+          install:
+            crds: CreateReplace
+          rollback:
+            cleanupOnFail: true
+          upgrade:
+            cleanupOnFail: true
+            crds: CreateReplace
+            strategy:
+              name: RemediateOnFailure
+            remediation:
+              remediateLastFailure: true
+              retries: 5
       target:
-        group: kustomize.toolkit.fluxcd.io
-        kind: Kustomization
+        group: helm.toolkit.fluxcd.io
+        kind: HelmRelease

@@ -1,0 +1,15 @@
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: flux-github-webhook
+  namespace: flux-system
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - match: Host(`flux-webhook-receiver.homelab.example.com`) && PathPrefix(`/webhooks/github`)
+      kind: Rule
+      services:
+        - name: notification-controller
+          port: 8080

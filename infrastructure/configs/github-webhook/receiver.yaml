@@ -6,11 +6,8 @@ metadata:
   namespace: flux-system
 spec:
   type: github
-  events:
-    - "ping"
-    - "push"
   secretRef:
     name: github-webhook-secret
   resources:
     - kind: GitRepository
-      name: "*"
+      name: flux-system

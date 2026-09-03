@@ -5,3 +5,6 @@ resources:
   - discord-webhook-secret.yaml
   - providers.yaml
   - alerts.yaml
+  - github-receiver.yaml
+  - github-webhook-secret.yaml
+  - github-ingressroute.yaml

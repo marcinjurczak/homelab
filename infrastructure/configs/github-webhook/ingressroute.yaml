@@ -5,11 +5,12 @@ metadata:
   name: flux-github-webhook
   namespace: flux-system
 spec:
+  ingressClassName: traefik-external
   entryPoints:
     - websecure
   routes:
-    - match: Host(`flux-webhook-receiver.homelab.example.com`) && PathPrefix(`/webhooks/github`)
+    - match: Host("flux-webhook-receiver.homelab.example.com") && PathPrefix("/webhooks/github")
       kind: Rule
       services:
-        - name: notification-controller
-          port: 8080
+        - name: webhook-receiver
+          port: 80

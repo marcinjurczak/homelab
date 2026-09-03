@@ -13,4 +13,4 @@ spec:
     name: github-webhook-secret
   resources:
     - kind: GitRepository
-      name: flux-system
+      name: "*"

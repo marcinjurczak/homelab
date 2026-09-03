@@ -226,12 +226,12 @@ graph TD
     A[External Traffic] -->|MetalLB| B[192.168.0.211]
     B --> C[Traefik LoadBalancer]
     C -->|IngressRoute| D[Applications]
-    
+
     GH[GitHub] -->|Webhook| CF[Cloudflare Tunnel]
     CF -->|HTTP:80| FS[webhook-receiver.flux-system.svc]
     FS -->|Route| NC[notification-controller]
     NC -->|Trigger| B
-    
+
     E[DNS Queries] -->|192.168.0.212| F[Pi-hole LoadBalancer]
     F --> G[Pi-hole]
     G -->|Upstream| H[Cloudflare/Internet]
@@ -249,3 +249,91 @@ graph TD
 - **Ingress**: Traefik with TLS via cert-manager
 - **DNS**: Pi-hole with Cloudflare DNS-01 for certificates
 - **VPN**: Tailscale operator for secure mesh networking
+
+## Monitoring & Observability
+
+```mermaid
+graph TD
+    A[Applications] -->|Metrics| B[Prometheus]
+    A -->|Logs| C[Loki]
+    B -->|Dashboards| D[Grafana]
+    C --> D
+    E[Alloy] -->|Collects| B
+    E -->|Collects| C
+    F[Gatus] -->|Health Checks| A
+    F -->|Uptime| D
+
+    style B fill:#ffe1e1
+    style C fill:#e1ffe1
+    style D fill:#fff4e1
+    style F fill:#f4e1ff
+```
+
+- **Metrics**: Prometheus + Grafana (kube-prometheus-stack)
+- **Logs**: Loki + Alloy (logging stack)
+- **Health**: Gatus for uptime monitoring
+- **Alerts**: Discord webhooks for Flux reconciliation events
+
+## File Structure
+
+```text
+homelab/
+├── clusters/homelab/          # Flux entry point
+│   ├── infrastructure.yaml    # Infrastructure Kustomizations
+│   ├── apps.yaml              # Apps Kustomization
+│   ├── artifacts.yaml         # External artifacts
+│   └── flux-system/           # Flux bootstrap manifests
+├── infrastructure/
+│   ├── controllers/           # Helm charts/operators
+│   │   ├── sources/
+│   │   ├── cert-manager/
+│   │   ├── traefik/
+│   │   ├── cnpg/
+│   │   ├── reflector/
+│   │   ├── pihole/
+│   │   ├── nfs-subdir-external-provisioner/
+│   │   ├── longhorn/
+│   │   ├── kube-prometheus-stack/
+│   │   ├── logging/
+│   │   ├── tailscale/
+│   │   ├── arc-systems/
+│   │   ├── kured/
+│   │   ├── k6-operator/
+│   │   └── authentik/
+│   └── configs/               # Configuration manifests
+│       ├── coredns/
+│       ├── cert-manager/
+│       ├── traefik/
+│       ├── longhorn/
+│       ├── notifications/
+│       ├── kube-prometheus-stack/
+│       ├── logging/
+│       └── authentik/
+├── apps/                      # User applications
+│   ├── gatus/
+│   ├── media/
+│   ├── immich/
+│   ├── mealie/
+│   ├── pgadmin/
+│   ├── gotify/
+│   ├── arc-runners/
+│   ├── k6/
+│   ├── minecraft/
+│   ├── nextcloud/
+│   └── stirling-pdf/
+├── ansible/                   # Node management
+│   ├── inventory.ini
+│   └── update_nodes.yml
+├── .sops.yaml                 # SOPS encryption config
+├── renovate.json              # Renovate bot config
+└── README.md                  # Documentation
+```
+
+## Key Design Patterns
+
+1. **GitOps Single Source of Truth**: All cluster state declared in Git
+2. **Dependency Management**: Ordered reconciliation (controllers → configs → apps)
+3. **Secrets as Code**: Encrypted secrets committed to repository
+4. **Helm Release Defaults**: Patches apply consistent upgrade/rollback strategies
+5. **Drift Detection**: Enabled on all Helm releases for configuration consistency
+6. **Automated Remediation**: Failed upgrades automatically retry with remediation

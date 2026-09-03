@@ -74,6 +74,15 @@ FluxCD applies changes in a specific order to ensure dependencies are met:
 namespaces → infrastructure/controllers → infrastructure/configs → apps
 ```
 
+### GitHub Webhook Receiver
+
+To enable near-instant reconciliation upon pushing changes to GitHub, a webhook receiver is configured:
+
+- **Flow**: GitHub $\rightarrow$ Cloudflare Tunnel $\rightarrow$ Flux Notification Controller
+- **Config**: Managed in `infrastructure/configs/github-webhook/`
+- **Maintenance**: To add new resources to the webhook's trigger list, update `receiver.yaml`.
+- **Secrets**: The webhook secret is stored encrypted in `webhook-secret.yaml`.
+
 ---
 
 ## 📦 Releases
@@ -250,15 +259,6 @@ Flux sends reconciliation events to Discord:
 
 - **Info Channel**: All reconciliation events (success + warnings)
 - **Error Channel**: Only errors (excludes transient GitHub lookup failures)
-
-### GitHub Webhook Receiver
-
-To enable near-instant reconciliation upon pushing changes to GitHub, a webhook receiver is configured:
-
-- **Flow**: GitHub $\rightarrow$ Cloudflare Tunnel $\rightarrow$ Flux Notification Controller
-- **Config**: Managed in `infrastructure/configs/github-webhook/`
-- **Maintenance**: To add new resources to the webhook's trigger list, update `receiver.yaml`.
-- **Secrets**: The webhook secret is stored encrypted in `webhook-secret.yaml`.
 
 ### Configuration
 

@@ -31,7 +31,7 @@ spec:
                 memory: "256Mi"
               limits:
                 cpu: "500m"
-                memory: "512Mi"
+                memory: "1Gi"
             env:
               BASE_URL: https://mealie.homelab.example.com
               DB_ENGINE: postgres

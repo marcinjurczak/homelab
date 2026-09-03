@@ -27,7 +27,7 @@ spec:
         memory: "256Mi"
       limits:
         cpu: "500m"
-        memory: "512Mi"
+        memory: "256Mi"
     dnsmasq:
       customDnsEntries:
         - address=/homelab.example.com/192.168.1.100

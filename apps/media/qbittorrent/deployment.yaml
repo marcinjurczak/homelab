@@ -67,8 +67,8 @@ spec:
               cpu: "200m"
               memory: "512Mi"
             limits:
-              cpu: "2000m"
-              memory: "2Gi"
+              cpu: "1000m"
+              memory: "1Gi"
           env:
             - name: TZ
               value: "Europe/Warsaw"

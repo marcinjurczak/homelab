@@ -24,8 +24,8 @@ spec:
         cpu: "100m"
         memory: "512Mi"
       limits:
-        cpu: "2000m"
-        memory: "1.5Gi"
+        cpu: "1000m"
+        memory: "1Gi"
     service:
       servicename: stirling-pdf
     probes:

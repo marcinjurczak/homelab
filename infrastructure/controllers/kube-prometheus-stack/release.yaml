@@ -111,7 +111,7 @@ spec:
           memory: "256Mi"
         limits:
           cpu: "500m"
-          memory: "512Mi"
+          memory: "1Gi"
     kubelet:
       serviceMonitor:
         metricRelabelings:
@@ -209,4 +209,4 @@ spec:
             memory: "1Gi"
           limits:
             cpu: "1000m"
-            memory: "2Gi"
+            memory: "4Gi"

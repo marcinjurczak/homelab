@@ -3,11 +3,19 @@
   hosts: k3s_nodes
   become: true
   tasks:
+    - name: Ensure /etc/sysctl.d directory exists
+      ansible.builtin.file:
+        path: /etc/sysctl.d
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
     - name: Apply sysctl settings
       ansible.posix.sysctl:
         name: "{{ item.name }}"
         value: "{{ item.value }}"
-        sysctl_file: /etc/sysctl.conf
+        sysctl_file: /etc/sysctl.d/99-kubernetes.conf
         state: present
         reload: true
       loop: "{{ sysctl_settings }}"

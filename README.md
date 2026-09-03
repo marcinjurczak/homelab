@@ -53,33 +53,6 @@ with FluxCD automatically applying them to the cluster.
 
 ---
 
-## 🖥️ Hardware
-
-### Cluster Nodes
-
-| Device              | Resources                                   | Role                        |
-| ------------------- | ------------------------------------------- | --------------------------- |
-| 3x GMKtec NucBox G5 | 4 cores, x86_64, 12 GB RAM, 256 GB SSD SATA | Control plane (HA) + Worker |
-| 3x Raspberry Pi 5   | 4 cores, aarch64, 8 GB RAM, 256 GB NVMe     | Worker                      |
-| 1x Raspberry Pi 4   | 4 cores, aarch64, 4 GB RAM, 32 GB SD card   | Worker                      |
-
-### Network Infrastructure
-
-| Device              | Purpose                                 |
-| ------------------- | --------------------------------------- |
-| TP-Link Archer AX53 | Router                                  |
-| Netgear GS308EP     | PoE switch - powers all Raspberry Pis   |
-| Netgear GS308E      | Traffic redistribution to other devices |
-| Netgear GS105       | Connects wall sockets to fiber modem    |
-
-### Storage
-
-| Device             | Configuration                      | Purpose                 |
-| ------------------ | ---------------------------------- | ----------------------- |
-| Terramaster F4‑424 | 4×4 TB WD Red (WD40EFRX) in RAID‑5 | NAS storage for cluster |
-
----
-
 ## 📂 Repository Structure
 
 ```text
@@ -103,28 +76,38 @@ namespaces → infrastructure/controllers → infrastructure/configs → apps
 
 ---
 
-## 🔒 Secrets Management
+## 📦 Releases
 
-All sensitive information (API tokens, passwords) is encrypted using **SOPS**
-and **Age**. Encrypted secrets are safely committed to this repository.
-Flux decrypts them on the fly inside the cluster using an `age` key
-stored in the `flux-system` namespace.
+### Infrastructure Releases
 
-### Editing Secrets
+| Area         | Releases                                              | Purpose                                   |
+| ------------ | ----------------------------------------------------- | ----------------------------------------- |
+| Ingress      | Traefik, Cloudflared                                  | External routing and reverse proxy        |
+| Certificates | cert-manager                                          | Let's Encrypt certificates via Cloudflare |
+| Databases    | CloudNativePG                                         | PostgreSQL operator and admission webhook |
+| Storage      | Longhorn, snapshot-controller, NFS subdir provisioner | Block storage, snapshots, and NFS claims  |
+| DNS          | Pi-hole                                               | LAN DNS and ad blocking                   |
+| Networking   | Tailscale operator                                    | Private mesh access                       |
+| Monitoring   | kube-prometheus-stack                                 | Prometheus, Alertmanager, and Grafana     |
+| Logging      | Loki, Alloy, RustFS                                   | Logs and S3-compatible log storage        |
+| Automation   | ARC controller, kured, reflector, k6-operator         | Runners, reboots, secret sync, load tests |
+| Identity     | Authentik                                             | Identity provider and SSO                 |
 
-**Edit an existing secret:**
+### Application Releases
 
-```bash
-sops apps/<app>/<secret>.yaml
-```
-
-**Encrypt a new secret:**
-
-```bash
-sops -e --in-place new-secret.yaml
-```
-
-The `.sops.yaml` configuration automatically targets the correct `data` and `stringData` fields for Kubernetes secrets.
+| App          | Purpose                                                        |
+| ------------ | -------------------------------------------------------------- |
+| Gatus        | Health checks and uptime dashboard                             |
+| Gotify       | Notification server                                            |
+| Immich       | Photo and video management                                     |
+| Mealie       | Recipe management                                              |
+| pgAdmin      | PostgreSQL administration for app databases                    |
+| ARC runners  | Self-hosted GitHub Actions runner sets for x64 and ARM64       |
+| Media stack  | Jellyfin, Seerr, Sonarr, Radarr, Bazarr, Prowlarr, qBittorrent |
+| k6 tests     | Load testing scripts and infrastructure                        |
+| Minecraft    | Game server                                                    |
+| Nextcloud    | File sync and collaboration                                    |
+| Stirling PDF | PDF manipulation tools                                         |
 
 ---
 
@@ -177,42 +160,59 @@ The `.sops.yaml` configuration automatically targets the correct `data` and `str
    git push
    ```
 
-Flux will automatically detect the change and deploy your application.
+Flux will automatically detect the change and deploy your application. |
 
 ---
 
-## 📦 Releases
+## 🔒 Secrets Management
 
-### Infrastructure Releases
+All sensitive information (API tokens, passwords) is encrypted using **SOPS**
+and **Age**. Encrypted secrets are safely committed to this repository.
+Flux decrypts them on the fly inside the cluster using an `age` key
+stored in the `flux-system` namespace.
 
-| Area         | Releases                                              | Purpose                                   |
-| ------------ | ----------------------------------------------------- | ----------------------------------------- |
-| Ingress      | Traefik, Cloudflared                                  | External routing and reverse proxy        |
-| Certificates | cert-manager                                          | Let's Encrypt certificates via Cloudflare |
-| Databases    | CloudNativePG                                         | PostgreSQL operator and admission webhook |
-| Storage      | Longhorn, snapshot-controller, NFS subdir provisioner | Block storage, snapshots, and NFS claims  |
-| DNS          | Pi-hole                                               | LAN DNS and ad blocking                   |
-| Networking   | Tailscale operator                                    | Private mesh access                       |
-| Monitoring   | kube-prometheus-stack                                 | Prometheus, Alertmanager, and Grafana     |
-| Logging      | Loki, Alloy, RustFS                                   | Logs and S3-compatible log storage        |
-| Automation   | ARC controller, kured, reflector, k6-operator         | Runners, reboots, secret sync, load tests |
-| Identity     | Authentik                                             | Identity provider and SSO                 |
+### Editing Secrets
 
-### Application Releases
+**Edit an existing secret:**
 
-| App          | Purpose                                                        |
-| ------------ | -------------------------------------------------------------- |
-| Gatus        | Health checks and uptime dashboard                             |
-| Gotify       | Notification server                                            |
-| Immich       | Photo and video management                                     |
-| Mealie       | Recipe management                                              |
-| pgAdmin      | PostgreSQL administration for app databases                    |
-| ARC runners  | Self-hosted GitHub Actions runner sets for x64 and ARM64       |
-| Media stack  | Jellyfin, Seerr, Sonarr, Radarr, Bazarr, Prowlarr, qBittorrent |
-| k6 tests     | Load testing scripts and infrastructure                        |
-| Minecraft    | Game server                                                    |
-| Nextcloud    | File sync and collaboration                                    |
-| Stirling PDF | PDF manipulation tools                                         |
+```bash
+sops apps/<app>/<secret>.yaml
+```
+
+**Encrypt a new secret:**
+
+```bash
+sops -e --in-place new-secret.yaml
+```
+
+The `.sops.yaml` configuration automatically targets the correct `data` and `stringData` fields for Kubernetes secrets.
+
+---
+
+## 🖥️ Hardware
+
+### Cluster Nodes
+
+| Device              | Resources                                   | Role                        |
+| ------------------- | ------------------------------------------- | --------------------------- |
+| 3x GMKtec NucBox G5 | 4 cores, x86_64, 12 GB RAM, 256 GB SSD SATA | Control plane (HA) + Worker |
+| 3x Raspberry Pi 5   | 4 cores, aarch64, 8 GB RAM, 256 GB NVMe     | Worker                      |
+| 1x Raspberry Pi 4   | 4 cores, aarch64, 4 GB RAM, 32 GB SD card   | Worker                      |
+
+### Network Infrastructure
+
+| Device              | Purpose                                 |
+| ------------------- | --------------------------------------- |
+| TP-Link Archer AX53 | Router                                  |
+| Netgear GS308EP     | PoE switch - powers all Raspberry Pis   |
+| Netgear GS308E      | Traffic redistribution to other devices |
+| Netgear GS105       | Connects wall sockets to fiber modem    |
+
+### Storage
+
+| Device             | Configuration                      | Purpose                 |
+| ------------------ | ---------------------------------- | ----------------------- |
+| Terramaster F4‑424 | 4×4 TB WD Red (WD40EFRX) in RAID‑5 | NAS storage for cluster |
 
 ---
 
@@ -226,6 +226,21 @@ If setting up from scratch, the following must be manually configured on the clu
 | **MetalLB IPs**     | `192.168.1.100` (Traefik), `192.168.1.101` (Pi-hole) |
 | **Age Key**         | Secret named `sops-age` in `flux-system` namespace   |
 | **Git Credentials** | Flux needs access to read this repository            |
+
+---
+
+## 📊 Monitoring & Observability
+
+The cluster includes comprehensive monitoring:
+
+| Stack       | Components           |
+| ----------- | -------------------- |
+| **Metrics** | Prometheus + Grafana |
+| **Logs**    | Loki + Alloy         |
+| **Health**  | Gatus                |
+| **Alerts**  | Discord webhooks     |
+
+Access dashboards through Grafana, and health status via Gatus.
 
 ---
 
@@ -313,21 +328,6 @@ ansible-playbook ansible/update_nodes.yml
 - **Inventory**: `ansible/inventory.ini`
 - **Playbook**: `ansible/update_nodes.yml`
 - **Node Types**: `minipc`, `rpi`
-
----
-
-## 📊 Monitoring & Observability
-
-The cluster includes comprehensive monitoring:
-
-| Stack       | Components           |
-| ----------- | -------------------- |
-| **Metrics** | Prometheus + Grafana |
-| **Logs**    | Loki + Alloy         |
-| **Health**  | Gatus                |
-| **Alerts**  | Discord webhooks     |
-
-Access dashboards through Grafana, and health status via Gatus.
 
 ---
 

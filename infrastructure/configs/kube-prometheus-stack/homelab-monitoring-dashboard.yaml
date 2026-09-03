@@ -485,15 +485,15 @@ data:
                   },
                   {
                     "color": "#EAB839",
-                    "value": 50
-                  },
-                  {
-                    "color": "orange",
                     "value": 60
                   },
                   {
+                    "color": "orange",
+                    "value": 70
+                  },
+                  {
                     "color": "red",
-                    "value": 65
+                    "value": 75
                   }
                 ]
               },
@@ -602,15 +602,15 @@ data:
                   },
                   {
                     "color": "#EAB839",
-                    "value": 50
-                  },
-                  {
-                    "color": "orange",
                     "value": 60
                   },
                   {
+                    "color": "orange",
+                    "value": 70
+                  },
+                  {
                     "color": "red",
-                    "value": 65
+                    "value": 75
                   }
                 ]
               },

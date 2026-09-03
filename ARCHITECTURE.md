@@ -5,6 +5,7 @@
 ```mermaid
 graph TD
     A[Git Repository] -->|FluxCD watches| B[Flux System]
+    A -->|Webhook Trigger| B
     B -->|Reconciles| C[infrastructure/controllers]
     C -->|Installs Operators| D[infrastructure/configs]
     D -->|Configures Services| E[apps]
@@ -59,7 +60,7 @@ graph TD
 
 - **Entry Point**: `clusters/homelab/`
 - **Reconciliation Interval**: Every 10 minutes
-- **Dependency Chain**: `infra-controllers` → `infra-configs` → `apps`
+- **Dependency Chain**: `infra-controllers` $\rightarrow$ `infra-configs` $\rightarrow$ `apps`
 - **Secret Decryption**: SOPS + Age (key stored in `flux-system` namespace)
 
 ### Infrastructure Controllers
@@ -92,6 +93,7 @@ Configuration manifests for the controllers:
 - **traefik**: IngressRoute, Middleware, and TLS config
 - **longhorn**: StorageClass and volume settings
 - **notifications**: Discord webhook for Flux alerts
+- **github-webhook**: GitHub webhook receiver for instant reconciliation
 - **kube-prometheus-stack**: Prometheus rules, Grafana dashboards
 - **logging**: Loki and Alloy configuration
 - **authentik**: SSO application secrets and ingress wiring
@@ -225,10 +227,14 @@ graph TD
     B --> C[Traefik LoadBalancer]
     C -->|IngressRoute| D[Applications]
 
+    GH[GitHub] -->|Webhook| CF[Cloudflare Tunnel]
+    CF -->|HTTP:80| FS[webhook-receiver.flux-system.svc]
+    FS -->|Route| NC[notification-controller]
+    NC -->|Trigger| B
+
     E[DNS Queries] -->|192.168.0.212| F[Pi-hole LoadBalancer]
     F --> G[Pi-hole]
     G -->|Upstream| H[Cloudflare/Internet]
-
     I[VPN Mesh] -->|Tailscale Operator| J[Cluster Nodes]
     J -->|Private IPs| K[Applications]
 

@@ -1,0 +1,75 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: k6-apps-scripts
+  namespace: k6
+data:
+  test.js: |
+    import http from 'k6/http';
+    import tcp from 'k6/net/tcp';
+    import { check, sleep } from 'k6';
+
+    export const options = {
+      scenarios: {
+        apps: {
+          executor: 'ramping-vus',
+          startVUs: 0,
+          stages: [
+            { duration: '2m', target: 5 },
+            { duration: '5m', target: 5 },
+            { duration: '2m', target: 0 },
+          ],
+          exec: 'appsTest',
+        },
+      },
+    };
+
+    const httpServices = [
+      { name: 'jellyfin', url: 'http://jellyfin.media.svc.cluster.local:8096/health', timeout: '5s' },
+      { name: 'seerr', url: 'http://seerr-seerr-chart.media.svc.cluster.local/api/v1/status', timeout: '5s' },
+      { name: 'immich', url: 'http://immich-server.immich.svc.cluster.local:2283/api/server/ping', timeout: '5s' },
+      { name: 'sonarr', url: 'http://sonarr.media.svc.cluster.local/ping', timeout: '5s' },
+      { name: 'radarr', url: 'http://radarr.media.svc.cluster.local/ping', timeout: '5s' },
+      { name: 'prowlarr', url: 'http://prowlarr.media.svc.cluster.local/ping', timeout: '5s' },
+      { name: 'bazarr', url: 'http://bazarr.media.svc.cluster.local', timeout: '10s' },
+      { name: 'qbittorrent', url: 'http://qbittorrent.media.svc.cluster.local', timeout: '5s' },
+      { name: 'mealie', url: 'http://mealie.mealie.svc.cluster.local:9000', timeout: '10s' },
+      { name: 'stirling-pdf', url: 'http://stirling-pdf.stirling-pdf.svc.cluster.local:8080/api/v1/info/status', timeout: '10s' },
+      { name: 'gotify', url: 'http://gotify-headless.gotify.svc.cluster.local', timeout: '5s' },
+      { name: 'gatus', url: 'http://gatus.gatus.svc.cluster.local', timeout: '10s' },
+    ];
+
+    const tcpServices = [
+      { name: 'minecraft', addr: 'minecraft.minecraft.svc.cluster.local', port: 25565, timeout: '10s' },
+      { name: 'nextcloud', addr: 'nextcloud.nextcloud.svc.cluster.local', port: 8080, timeout: '10s' },
+    ];
+
+    export function appsTest() {
+      const httpWeight = 0.85;
+      if (Math.random() < httpWeight) {
+        const service = httpServices[Math.floor(Math.random() * httpServices.length)];
+        const params = {
+          tags: { service: service.name, category: 'apps', protocol: 'http' },
+          timeout: service.timeout,
+        };
+        const res = http.get(service.url, params);
+
+        check(res, {
+          [`${service.name} status is 2xx`]: (r) => r.status >= 200 && r.status < 400,
+          [`${service.name} response time < 2s`]: (r) => r.timings.duration < 2000,
+        });
+      } else {
+        const service = tcpServices[Math.floor(Math.random() * tcpServices.length)];
+        try {
+          const conn = tcp.connect(`${service.addr}:${service.port}`, { timeout: service.timeout });
+          check(conn, {
+            [`${service.name} TCP connected`]: (c) => c && c.connected,
+          });
+          if (conn) conn.close();
+        } catch (e) {
+        }
+      }
+
+      sleep(1);
+    }

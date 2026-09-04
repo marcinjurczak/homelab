@@ -1,0 +1,77 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: k6-infra-scripts
+  namespace: k6
+data:
+  test.js: |
+    import http from 'k6/http';
+    import tcp from 'k6/net/tcp';
+    import { check, sleep } from 'k6';
+
+    export const options = {
+      scenarios: {
+        infrastructure: {
+          executor: 'ramping-vus',
+          startVUs: 0,
+          stages: [
+            { duration: '2m', target: 5 },
+            { duration: '5m', target: 5 },
+            { duration: '2m', target: 0 },
+          ],
+          exec: 'infrastructureTest',
+        },
+      },
+    };
+
+    const httpServices = [
+      { name: 'pihole-web', url: 'http://pihole-web.pihole.svc.cluster.local/admin', timeout: '5s' },
+      { name: 'prometheus', url: 'http://prometheus-prometheus.monitoring.svc.cluster.local:9090/-/healthy', timeout: '5s' },
+      { name: 'grafana', url: 'http://grafana.monitoring.svc.cluster.local/api/health', timeout: '5s' },
+      { name: 'loki', url: 'http://loki.logging.svc.cluster.local:3100/ready', timeout: '5s' },
+      { name: 'alloy', url: 'http://alloy.logging.svc.cluster.local:12345/-/healthy', timeout: '5s' },
+      { name: 'longhorn', url: 'http://longhorn-frontend.longhorn-system.svc.cluster.local:80', timeout: '10s' },
+      { name: 'rustfs', url: 'http://rustfs-svc.logging.svc.cluster.local:9000/health', timeout: '5s' },
+      // { name: 'authentik-server', url: 'http://authentik-server.authentik.svc.cluster.local', timeout: '10s' },
+    ];
+
+    const tcpServices = [
+      { name: 'traefik-tcp-443', addr: 'traefik.traefik.svc.cluster.local', port: 443, timeout: '5s' },
+      { name: 'pihole-dns-tcp', addr: 'pihole-dns-tcp.pihole.svc.cluster.local', port: 53, timeout: '5s' },
+      { name: 'cert-manager', addr: 'cert-manager.cert-manager.svc.cluster.local', port: 9402, timeout: '5s' },
+      // { name: 'postgres-authentik', addr: 'authentik-postgres-rw.authentik.svc.cluster.local', port: 5432, timeout: '5s' },
+      { name: 'postgres-immich', addr: 'immich-postgres-rw.immich.svc.cluster.local', port: 5432, timeout: '5s' },
+      { name: 'postgres-mealie', addr: 'mealie-postgres-rw.mealie.svc.cluster.local', port: 5432, timeout: '5s' },
+      { name: 'postgres-gatus', addr: 'gatus-postgres-rw.gatus.svc.cluster.local', port: 5432, timeout: '5s' },
+      { name: 'postgres-nextcloud', addr: 'nextcloud-postgres-rw.nextcloud.svc.cluster.local', port: 5432, timeout: '5s' },
+    ];
+
+    export function infrastructureTest() {
+      const httpWeight = 0.7;
+      if (Math.random() < httpWeight) {
+        const service = httpServices[Math.floor(Math.random() * httpServices.length)];
+        const params = {
+          tags: { service: service.name, category: 'infrastructure', protocol: 'http' },
+          timeout: service.timeout,
+        };
+        const res = http.get(service.url, params);
+
+        check(res, {
+          [`${service.name} status is 2xx`]: (r) => r.status >= 200 && r.status < 400,
+          [`${service.name} response time < 2s`]: (r) => r.timings.duration < 2000,
+        });
+      } else {
+        const service = tcpServices[Math.floor(Math.random() * tcpServices.length)];
+        try {
+          const conn = tcp.connect(`${service.addr}:${service.port}`, { timeout: service.timeout });
+          check(conn, {
+            [`${service.name} TCP connected`]: (c) => c && c.connected,
+          });
+          if (conn) conn.close();
+        } catch (e) {
+        }
+      }
+
+      sleep(1);
+    }

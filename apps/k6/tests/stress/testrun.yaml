@@ -1,0 +1,29 @@
+---
+apiVersion: k6.io/v1alpha1
+kind: TestRun
+metadata:
+  name: k6-stress-test
+  namespace: k6
+spec:
+  parallelism: 8
+  cleanup: post
+  script:
+    configMap:
+      name: k6-stress-scripts
+      file: test.js
+  runner:
+    env:
+      - name: K6_PROMETHEUS_RW_SERVER_URL
+        value: "http://prometheus-prometheus.monitoring.svc.cluster.local:9090/api/v1/write"
+      - name: K6_PROMETHEUS_RW_TREND_AS_NATIVE_HISTOGRAM
+        value: "true"
+      - name: K6_CONSOLE_OUTPUT
+        value: "stdout"
+    resources:
+      requests:
+        cpu: "500m"
+        memory: "1Gi"
+      limits:
+        cpu: "2000m"
+        memory: "2Gi"
+  arguments: -o experimental-prometheus-rw --verbose

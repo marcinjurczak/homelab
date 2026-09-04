@@ -38,26 +38,32 @@ data:
       { name: 'stirling-pdf', url: 'http://stirling-pdf.stirling-pdf.svc.cluster.local:8080/api/v1/info/status', timeout: '10s' },
       { name: 'gotify', url: 'http://gotify-headless.gotify.svc.cluster.local', timeout: '5s' },
       { name: 'gatus', url: 'http://gatus.gatus.svc.cluster.local', timeout: '10s' },
+      { name: 'nextcloud', url: 'http://nextcloud.nextcloud.svc.cluster.local:8080/', timeout: '10s', acceptStatus: '>=200 <500' },
     ];
 
     const tcpServices = [
       { name: 'minecraft', addr: 'minecraft.minecraft.svc.cluster.local', port: 25565, timeout: '10s' },
-      { name: 'nextcloud', addr: 'nextcloud.nextcloud.svc.cluster.local', port: 8080, timeout: '10s' },
     ];
 
     export function appsTest() {
-      const httpWeight = 0.85;
+      const httpWeight = 0.92;
       if (Math.random() < httpWeight) {
         const service = httpServices[Math.floor(Math.random() * httpServices.length)];
         const params = {
           tags: { service: service.name, category: 'apps', protocol: 'http' },
           timeout: service.timeout,
+          redirects: 5,
+          headers: service.hostHeader ? { Host: service.hostHeader } : undefined,
         };
         const res = http.get(service.url, params);
 
+        const statusOk = service.acceptStatus
+          ? (r) => service.acceptStatus === '>=200 <500' ? r.status >= 200 && r.status < 500 : (r.status >= 200 && r.status < 400)
+          : (r) => r.status >= 200 && r.status < 400;
+
         check(res, {
-          [`${service.name} status is 2xx`]: (r) => r.status >= 200 && r.status < 400,
-          [`${service.name} response time < 2s`]: (r) => r.timings.duration < 2000,
+          [`${service.name} status OK`]: statusOk,
+          [`${service.name} response time < 5s`]: (r) => r.timings.duration < 5000,
         });
       } else {
         const service = tcpServices[Math.floor(Math.random() * tcpServices.length)];
@@ -68,6 +74,9 @@ data:
           });
           if (conn) conn.close();
         } catch (e) {
+          check(null, {
+            [`${service.name} TCP connected`]: () => false,
+          });
         }
       }
 

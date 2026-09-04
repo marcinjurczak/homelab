@@ -5,3 +5,4 @@ resources:
   - service.yaml
   - ingressroute.yaml
   - testrun.yaml
+  - configmap.yaml

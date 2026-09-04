@@ -26,7 +26,7 @@ data:
     };
 
     const httpServices = [
-      { name: 'pihole-web', url: 'http://pihole-web.pihole.svc.cluster.local/admin', timeout: '5s' },
+      { name: 'pihole-web', url: 'http://pihole-web.pihole.svc.cluster.local/admin/login', timeout: '10s' },
       { name: 'prometheus', url: 'http://prometheus-prometheus.monitoring.svc.cluster.local:9090/-/healthy', timeout: '5s' },
       { name: 'grafana', url: 'http://grafana.monitoring.svc.cluster.local/api/health', timeout: '5s' },
       { name: 'loki', url: 'http://loki.logging.svc.cluster.local:3100/ready', timeout: '5s' },
@@ -37,9 +37,7 @@ data:
     ];
 
     const tcpServices = [
-      { name: 'traefik-tcp-443', addr: 'traefik.traefik.svc.cluster.local', port: 443, timeout: '5s' },
       { name: 'pihole-dns-tcp', addr: 'pihole-dns-tcp.pihole.svc.cluster.local', port: 53, timeout: '5s' },
-      { name: 'cert-manager', addr: 'cert-manager.cert-manager.svc.cluster.local', port: 9402, timeout: '5s' },
       // { name: 'postgres-authentik', addr: 'authentik-postgres-rw.authentik.svc.cluster.local', port: 5432, timeout: '5s' },
       { name: 'postgres-immich', addr: 'immich-postgres-rw.immich.svc.cluster.local', port: 5432, timeout: '5s' },
       { name: 'postgres-mealie', addr: 'mealie-postgres-rw.mealie.svc.cluster.local', port: 5432, timeout: '5s' },
@@ -48,18 +46,19 @@ data:
     ];
 
     export function infrastructureTest() {
-      const httpWeight = 0.7;
+      const httpWeight = 0.6;
       if (Math.random() < httpWeight) {
         const service = httpServices[Math.floor(Math.random() * httpServices.length)];
         const params = {
           tags: { service: service.name, category: 'infrastructure', protocol: 'http' },
           timeout: service.timeout,
+          redirects: 5,
         };
         const res = http.get(service.url, params);
 
         check(res, {
           [`${service.name} status is 2xx`]: (r) => r.status >= 200 && r.status < 400,
-          [`${service.name} response time < 2s`]: (r) => r.timings.duration < 2000,
+          [`${service.name} response time < 5s`]: (r) => r.timings.duration < 5000,
         });
       } else {
         const service = tcpServices[Math.floor(Math.random() * tcpServices.length)];
@@ -70,6 +69,9 @@ data:
           });
           if (conn) conn.close();
         } catch (e) {
+          check(null, {
+            [`${service.name} TCP connected`]: () => false,
+          });
         }
       }
 

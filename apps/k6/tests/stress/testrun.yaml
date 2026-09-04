@@ -17,8 +17,6 @@ spec:
         value: "http://prometheus-prometheus.monitoring.svc.cluster.local:9090/api/v1/write"
       - name: K6_PROMETHEUS_RW_TREND_AS_NATIVE_HISTOGRAM
         value: "true"
-      - name: K6_CONSOLE_OUTPUT
-        value: "stdout"
     resources:
       requests:
         cpu: "500m"
@@ -26,4 +24,4 @@ spec:
       limits:
         cpu: "2000m"
         memory: "2Gi"
-  arguments: -o experimental-prometheus-rw --verbose
+  arguments: -o experimental-prometheus-rw

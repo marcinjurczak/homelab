@@ -2,19 +2,21 @@
 apiVersion: k6.io/v1alpha1
 kind: TestRun
 metadata:
-  name: k6-test
+  name: k6-infra-test
   namespace: k6
 spec:
   parallelism: 4
   cleanup: post
   script:
     configMap:
-      name: k6-scripts-test
+      name: k6-infra-scripts
       file: test.js
   runner:
     env:
-      - name: K6_PROMETHEUS_REMOTE_URL
+      - name: K6_PROMETHEUS_RW_SERVER_URL
         value: "http://prometheus-prometheus.monitoring.svc.cluster.local:9090/api/v1/write"
+      - name: K6_PROMETHEUS_RW_TREND_AS_NATIVE_HISTOGRAM
+        value: "true"
     resources:
       requests:
         cpu: "200m"
@@ -22,3 +24,4 @@ spec:
       limits:
         cpu: "1000m"
         memory: "1Gi"
+  arguments: -o experimental-prometheus-rw

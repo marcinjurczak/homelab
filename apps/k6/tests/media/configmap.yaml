@@ -18,8 +18,9 @@ data:
     };
 
     const services = [
-      'http://jellyfin.media.svc.cluster.local/health',
+      'http://jellyfin.media.svc.cluster.local:8096/health',
       'http://seerr-seerr-chart.media.svc.cluster.local/api/v1/status',
+      'http://immich-server.immich.svc.cluster.local:2283/api/server/ping',
       'http://sonarr.media.svc.cluster.local/ping',
       'http://radarr.media.svc.cluster.local/ping',
       'http://prowlarr.media.svc.cluster.local/ping',

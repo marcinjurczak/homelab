@@ -12,4 +12,4 @@ resources:
   - minecraft
   - nextcloud
   - stirling-pdf
-  # - k6
+  - k6

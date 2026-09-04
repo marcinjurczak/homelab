@@ -12,7 +12,7 @@ spec:
     - match: Host("k6-infra.jurczak.site")
       kind: Rule
       services:
-        - name: k6-infrastructure-service
+        - name: k6-infrastructure-dashboard-service
           port: 6565
   tls:
     secretName: jurczak-site-tls

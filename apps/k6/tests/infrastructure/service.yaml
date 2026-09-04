@@ -10,6 +10,6 @@ spec:
     app.kubernetes.io/name: k6-infrastructure-test-runner
   ports:
     - name: http-dashboard
-      port: 5665
-      targetPort: 5665
+      port: 6565
+      targetPort: 6565
       protocol: TCP

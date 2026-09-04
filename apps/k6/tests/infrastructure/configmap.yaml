@@ -23,7 +23,7 @@ data:
       'http://grafana.monitoring.svc.cluster.local/api/health',
       'http://loki.logging.svc.cluster.local:3100/ready',
       'http://alloy.logging.svc.cluster.local:12345/-/healthy',
-      'http://longhorn-backend.longhorn-system.svc.cluster.local/v1/healthz',
+      'http://longhorn-frontend.longhorn-system.svc.cluster.local:80',
       'http://rustfs-svc.logging.svc.cluster.local:9000/health',
     ];
 

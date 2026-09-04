@@ -5,6 +5,3 @@ resources:
   - namespace.yaml
   # Tests - apply manually when needed
   - tests
-  # - tests/kustomization.yaml
-  # - tests/infrastructure
-  # - tests/media

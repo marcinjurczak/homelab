@@ -5,15 +5,13 @@ metadata:
   name: k6-test
   namespace: k6
 spec:
-  parallelism: 1
+  parallelism: 4
+  cleanup: post
   script:
     configMap:
-      name: k6-scripts
+      name: k6-scripts-test
       file: test.js
   runner:
-    metadata:
-      labels:
-        app.kubernetes.io/name: k6-test-runner
     env:
       - name: K6_PROMETHEUS_REMOTE_URL
         value: "http://prometheus-prometheus.monitoring.svc.cluster.local:9090/api/v1/write"

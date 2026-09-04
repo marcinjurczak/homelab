@@ -17,6 +17,26 @@ spec:
       interval: 10m
   releaseName: nextcloud
   values:
+    # --- PROBE OVERRIDES ---
+    livenessProbe:
+      enabled: true
+      initialDelaySeconds: 60
+      periodSeconds: 15
+      timeoutSeconds: 5
+      failureThreshold: 6
+    readinessProbe:
+      enabled: true
+      initialDelaySeconds: 30
+      periodSeconds: 10
+      timeoutSeconds: 5
+      failureThreshold: 3
+    startupProbe:
+      enabled: true
+      initialDelaySeconds: 10
+      periodSeconds: 10
+      timeoutSeconds: 5
+      failureThreshold: 30 # Gives Nextcloud up to 5 minutes to start up cleanly
+    # -----------------------
     nodeSelector:
       is-minipc: "true"
     ingress:

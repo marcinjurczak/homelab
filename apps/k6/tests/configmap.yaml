@@ -1,0 +1,81 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: k6-scripts
+  namespace: k6
+data:
+  test.js: |
+    import http from 'k6/http';
+    import { check, sleep } from 'k6';
+
+    export const options = {
+      scenarios: {
+        media: {
+          executor: 'ramping-vus',
+          startVUs: 0,
+          stages: [
+            { duration: '2m', target: 5 },
+            { duration: '5m', target: 5 },
+            { duration: '2m', target: 0 },
+          ],
+          exec: 'mediaTest',
+        },
+        infrastructure: {
+          executor: 'ramping-vus',
+          startVUs: 0,
+          stages: [
+            { duration: '2m', target: 5 },
+            { duration: '5m', target: 5 },
+            { duration: '2m', target: 0 },
+          ],
+          exec: 'infrastructureTest',
+        },
+      },
+    };
+
+    const mediaServices = [
+      'http://jellyfin.media.svc.cluster.local:8096/health',
+      'http://seerr-seerr-chart.media.svc.cluster.local/api/v1/status',
+      'http://immich-server.immich.svc.cluster.local:2283/api/server/ping',
+      'http://sonarr.media.svc.cluster.local/ping',
+      'http://radarr.media.svc.cluster.local/ping',
+      'http://prowlarr.media.svc.cluster.local/ping',
+      'http://bazarr.media.svc.cluster.local',
+      'http://qbittorrent.media.svc.cluster.local',
+      'http://mealie.mealie.svc.cluster.local:9000',
+    ];
+
+    const infrastructureServices = [
+      'http://pihole-web.pihole.svc.cluster.local/admin',
+      'http://prometheus-prometheus.monitoring.svc.cluster.local:9090/-/healthy',
+      'http://grafana.monitoring.svc.cluster.local/api/health',
+      'http://loki.logging.svc.cluster.local:3100/ready',
+      'http://alloy.logging.svc.cluster.local:12345/-/healthy',
+      'http://longhorn-frontend.longhorn-system.svc.cluster.local:80',
+      'http://rustfs-svc.logging.svc.cluster.local:9000/health',
+    ];
+
+    export function mediaTest() {
+      const service = mediaServices[Math.floor(Math.random() * mediaServices.length)];
+      const res = http.get(service);
+
+      check(res, {
+        'media status is 200': (r) => r.status === 200,
+        'media response time < 500ms': (r) => r.timings.duration < 500,
+      });
+
+      sleep(1);
+    }
+
+    export function infrastructureTest() {
+      const service = infrastructureServices[Math.floor(Math.random() * infrastructureServices.length)];
+      const res = http.get(service);
+
+      check(res, {
+        'infrastructure status is 200': (r) => r.status === 200,
+        'infrastructure response time < 200ms': (r) => r.timings.duration < 200,
+      });
+
+      sleep(1);
+    }

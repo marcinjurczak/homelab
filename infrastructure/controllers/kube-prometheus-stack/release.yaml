@@ -191,6 +191,12 @@ spec:
             memory: 100Mi
     prometheus:
       prometheusSpec:
+        storageSpec:
+          volumeClaimTemplate:
+            spec:
+              resources:
+                requests:
+                  storage: 10Gi
         enableRemoteWriteReceiver: true
         replicaExternalLabelName: replica
         ruleSelectorNilUsesHelmValues: false

@@ -9,7 +9,7 @@ resources:
   - pgadmin
   - gotify
   - arc-runners
-  - minecraft
-  - nextcloud
-  - stirling-pdf
+  # - minecraft
+  # - nextcloud
+  # - stirling-pdf
   - k6

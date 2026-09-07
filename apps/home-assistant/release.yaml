@@ -20,32 +20,11 @@ spec:
       accessMode: ReadWriteOnce
     service:
       port: 8123
-    ingress:
-      external: true
     configuration:
       enabled: true
       forceInit: true
       trusted_proxies:
-        - 10.42.0.0/16
-      templateConfig: |-
-        # Loads default set of integrations. Do not remove.
-        default_config:
-
-        {{- if and (include "home-assistant.httpYamlSupported" .) (or .Values.ingress.enabled .Values.ingress.external .Values.httpRoute.enabled) }}
-        http:
-          use_x_forwarded_for: true
-          trusted_proxies:
-            {{- range .Values.configuration.trusted_proxies }}
-            - {{ . }}
-            {{- end }}
-        {{- end}}
-        # Load frontend themes from the themes folder
-        frontend:
-          themes: !include_dir_merge_named themes
-
-        automation: !include automations.yaml
-        script: !include scripts.yaml
-        scene: !include scenes.yaml
+        - 10.43.0.0/16
     resources:
       requests:
         cpu: 250m

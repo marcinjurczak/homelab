@@ -20,6 +20,8 @@ spec:
       accessMode: ReadWriteOnce
     service:
       port: 8123
+    ingress:
+      external: true
     configuration:
       enabled: true
       trusted_proxies:

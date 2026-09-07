@@ -352,6 +352,12 @@ spec:
           <<: *default-endpoint
           conditions: *tcp-50ms
 
+        - name: home-assistant
+          group: services
+          url: tcp://home-assistant.home-assistant.svc.cluster.local:8123
+          <<: *default-endpoint
+          conditions: *tcp-100ms
+
         - name: nextcloud
           group: services
           url: tcp://nextcloud.nextcloud.svc.cluster.local:8080

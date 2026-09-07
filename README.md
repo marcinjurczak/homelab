@@ -104,19 +104,20 @@ To enable near-instant reconciliation upon pushing changes to GitHub, a webhook 
 
 ### Application Releases
 
-| App          | Purpose                                                        |
-| ------------ | -------------------------------------------------------------- |
-| Gatus        | Health checks and uptime dashboard                             |
-| Gotify       | Notification server                                            |
-| Immich       | Photo and video management                                     |
-| Mealie       | Recipe management                                              |
-| pgAdmin      | PostgreSQL administration for app databases                    |
-| ARC runners  | Self-hosted GitHub Actions runner sets for x64 and ARM64       |
-| Media stack  | Jellyfin, Seerr, Sonarr, Radarr, Bazarr, Prowlarr, qBittorrent |
-| k6 tests     | Load testing scripts and infrastructure                        |
-| Minecraft    | Game server                                                    |
-| Nextcloud    | File sync and collaboration                                    |
-| Stirling PDF | PDF manipulation tools                                         |
+| App            | Purpose                                                        |
+| -------------- | -------------------------------------------------------------- |
+| Gatus          | Health checks and uptime dashboard                             |
+| Gotify         | Notification server                                            |
+| Immich         | Photo and video management                                     |
+| Mealie         | Recipe management                                              |
+| pgAdmin        | PostgreSQL administration for app databases                    |
+| ARC runners    | Self-hosted GitHub Actions runner sets for x64 and ARM64       |
+| Media stack    | Jellyfin, Seerr, Sonarr, Radarr, Bazarr, Prowlarr, qBittorrent |
+| k6 tests       | Load testing scripts and infrastructure                        |
+| Minecraft      | Game server                                                    |
+| Nextcloud      | File sync and collaboration                                    |
+| Stirling PDF   | PDF manipulation tools                                         |
+| Home Assistant | Home automation and control                                    |
 
 ---
 

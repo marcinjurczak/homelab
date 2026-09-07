@@ -46,6 +46,7 @@ graph TD
     E --> E9[nextcloud]
     E --> E10[stirling-pdf]
     E --> E11[k6]
+    E --> E12[home-assistant]
 
     style A fill:#e1f5ff
     style B fill:#ffe1e1
@@ -113,6 +114,7 @@ User-facing services deployed via Helm releases:
 - **minecraft**: Minecraft server
 - **nextcloud**: File synchronization and sharing
 - **stirling-pdf**: PDF manipulation tools
+- **home-assistant**: Home automation and control
 
 ## Release Inventory
 
@@ -141,6 +143,7 @@ User-facing services deployed via Helm releases:
 | `pgadmin`  | `apps/pgadmin/`        | PostgreSQL administration   |
 | `jellyfin` | `apps/media/jellyfin/` | Media server                |
 | `seerr`    | `apps/media/seerr/`    | Media request management    |
+| `home-assistant` | `apps/home-assistant/` | Home automation and control |
 
 The media stack also includes manifest-based deployments for Sonarr, Radarr, Bazarr, Prowlarr, and qBittorrent.
 

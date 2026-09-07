@@ -18,6 +18,8 @@ spec:
       enabled: true
       size: 5Gi
       accessMode: ReadWriteOnce
+    service:
+      port: 8123
     resources:
       requests:
         cpu: 250m

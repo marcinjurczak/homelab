@@ -64,3 +64,14 @@ spec:
   url: oci://ghcr.io/home-operations/charts/kromgo
   ref:
     tag: 0.16.1
+---
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: home-assistant-chart
+  namespace: flux-system
+spec:
+  interval: 1h
+  url: oci://ghcr.io/pajikos/charts/home-assistant
+  ref:
+    tag: 0.3.75

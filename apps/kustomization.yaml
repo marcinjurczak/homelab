@@ -8,6 +8,7 @@ resources:
   - mealie
   - pgadmin
   - gotify
+  - home-assistant
   - arc-runners
   # - minecraft
   # - nextcloud

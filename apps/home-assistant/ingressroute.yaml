@@ -1,0 +1,18 @@
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: home-assistant
+  namespace: home-assistant
+spec:
+  ingressClassName: traefik-external
+  entryPoints:
+    - websecure
+  routes:
+    - match: Host("home.homelab.example.com")
+      kind: Rule
+      services:
+        - name: home-assistant
+          port: 8123
+  tls:
+    secretName: homelab-tls

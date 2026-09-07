@@ -11,11 +11,11 @@ spec:
       reflector.v1.k8s.emberstack.com/reflection-allowed: "true"
       reflector.v1.k8s.emberstack.com/reflection-allowed-namespaces: >-
         traefik,monitoring,logging,k6,pihole,longhorn-system,argocd,cattle-system,
-        media,nextcloud,gatus,immich,stirling-pdf,authentik,mealie,gotify,pgadmin,flux-system
+        media,nextcloud,gatus,immich,stirling-pdf,authentik,mealie,gotify,pgadmin,flux-system,home-assistant
       reflector.v1.k8s.emberstack.com/reflection-auto-enabled: "true"
       reflector.v1.k8s.emberstack.com/reflection-auto-namespaces: >-
         traefik,monitoring,logging,k6,pihole,longhorn-system,argocd,cattle-system,
-        media,nextcloud,gatus,immich,stirling-pdf,authentik,mealie,gotify,pgadmin,flux-system
+        media,nextcloud,gatus,immich,stirling-pdf,authentik,mealie,gotify,pgadmin,flux-system,home-assistant
   issuerRef:
     name: letsencrypt-production
     kind: ClusterIssuer

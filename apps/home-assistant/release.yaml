@@ -20,6 +20,10 @@ spec:
       accessMode: ReadWriteOnce
     service:
       port: 8123
+    configuration:
+      enabled: true
+      trusted_proxies:
+        - 10.42.0.0/16
     resources:
       requests:
         cpu: 250m

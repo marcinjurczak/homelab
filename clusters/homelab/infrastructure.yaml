@@ -44,7 +44,7 @@ spec:
               name: RemediateOnFailure
             remediation:
               remediateLastFailure: true
-              retries: 5
+              retries: 2
       target:
         group: helm.toolkit.fluxcd.io
         kind: HelmRelease
@@ -95,7 +95,7 @@ spec:
               name: RemediateOnFailure
             remediation:
               remediateLastFailure: true
-              retries: 5
+              retries: 2
       target:
         group: helm.toolkit.fluxcd.io
         kind: HelmRelease

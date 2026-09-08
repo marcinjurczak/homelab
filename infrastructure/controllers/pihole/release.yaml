@@ -57,15 +57,15 @@ spec:
     ingress:
       enabled: true
       hosts:
-        - pihole.${CLUSTER_DOMAIN}
+        - "pihole.${CLUSTER_DOMAIN}"
       annotations:
         kubernetes.io/ingress.class: traefik
         traefik.ingress.kubernetes.io/router.entrypoints: websecure
       tls:
         - secretName: homelab-tls
           hosts:
-            - pihole.${CLUSTER_DOMAIN}
-            - pi.hole
+            - "pihole.${CLUSTER_DOMAIN}"
+            - "pi.hole"
     admin:
       enabled: true
       existingSecret: pihole-secret

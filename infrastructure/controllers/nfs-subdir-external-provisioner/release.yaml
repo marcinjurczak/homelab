@@ -32,5 +32,5 @@ spec:
       name: nfs-client
       reclaimPolicy: Retain
     nfs:
-      server: nas.local
+      server: 192.168.0.200
       path: /media

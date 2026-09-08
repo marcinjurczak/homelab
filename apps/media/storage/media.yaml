@@ -10,7 +10,7 @@
 #     - ReadWriteMany
 #   nfs:
 #     path: /media
-#     server: nas.local
+#     server: 192.168.0.200
 #   persistentVolumeReclaimPolicy: Retain
 #   storageClassName: "nfs-storage"
 ---

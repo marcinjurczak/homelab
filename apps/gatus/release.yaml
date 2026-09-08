@@ -270,7 +270,7 @@ spec:
 
         - name: nas
           group: nodes
-          url: tcp://nas.local:22
+          url: tcp://192.168.0.200:22
           <<: *default-endpoint
           conditions: *tcp-50ms
 

@@ -33,7 +33,7 @@ spec:
                 cpu: "500m"
                 memory: "1Gi"
             env:
-              BASE_URL: https://mealie.homelab.example.com
+              BASE_URL: https://mealie.${CLUSTER_DOMAIN}
               DB_ENGINE: postgres
               POSTGRES_DB:
                 valueFrom:

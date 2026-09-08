@@ -52,10 +52,10 @@ spec:
       enabled: true
       size: 10Gi
     nextcloud:
-      host: nextcloud.homelab.example.com
+      host: nextcloud.${CLUSTER_DOMAIN}
       trustedDomains:
         - localhost
-        - nextcloud.homelab.example.com
+        - nextcloud.${CLUSTER_DOMAIN}
       existingSecret:
         enabled: true
         secretName: nextcloud-admin-secret

@@ -9,7 +9,7 @@ spec:
   entryPoints:
     - websecure
   routes:
-    - match: Host("gotify.homelab.example.com")
+    - match: Host("gotify.${CLUSTER_DOMAIN}")
       kind: Rule
       services:
         - name: gotify-headless

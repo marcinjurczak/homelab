@@ -9,7 +9,7 @@ spec:
   entryPoints:
     - websecure
   routes:
-    - match: Host("kromgo.homelab.example.com")
+    - match: Host("kromgo.${CLUSTER_DOMAIN}")
       kind: Rule
       services:
         - name: kromgo

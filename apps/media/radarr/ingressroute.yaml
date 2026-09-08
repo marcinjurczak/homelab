@@ -9,7 +9,7 @@ spec:
   entryPoints:
     - websecure
   routes:
-    - match: Host("radarr.homelab.example.com")
+    - match: Host("radarr.${CLUSTER_DOMAIN}")
       kind: Rule
       services:
         - name: radarr

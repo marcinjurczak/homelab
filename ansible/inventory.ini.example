@@ -1,0 +1,14 @@
+[rpi]
+rpi5-1 ansible_host=192.168.1.10
+rpi5-2 ansible_host=192.168.1.10
+rpi5-3 ansible_host=192.168.1.10
+rpi4-1 ansible_host=192.168.1.10
+
+[minipc]
+minipc-1 ansible_host=192.168.1.10
+minipc-2 ansible_host=192.168.1.10
+minipc-3 ansible_host=192.168.1.10
+
+[k3s_nodes:children]
+rpi
+minipc

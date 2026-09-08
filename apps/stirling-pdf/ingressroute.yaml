@@ -9,7 +9,7 @@ spec:
   entryPoints:
     - websecure
   routes:
-    - match: Host("stirlingpdf.homelab.example.com")
+    - match: Host("stirlingpdf.${CLUSTER_DOMAIN}")
       kind: Rule
       services:
         - name: stirling-pdf

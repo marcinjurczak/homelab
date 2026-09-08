@@ -52,12 +52,12 @@ spec:
       #   auth_url: ${AUTHENTIK_BASE_URL}/application/o/authorize/
       #   token_url: ${AUTHENTIK_BASE_URL}/application/o/token/
       #   user_info_url: ${AUTHENTIK_BASE_URL}/application/o/userinfo/
-      #   redirect_url: https://gatus.homelab.example.com/
+      #   redirect_url: https://gatus.${CLUSTER_DOMAIN}/
       #   scopes:
       #     - openid
       #     - profile
       #     - email
-      #   default_redirect_url: https://gatus.homelab.example.com/
+      #   default_redirect_url: https://gatus.${CLUSTER_DOMAIN}/
       storage:
         type: postgres
         path: ${GATUS_POSTGRES_URI}?sslmode=disable

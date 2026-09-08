@@ -30,8 +30,8 @@ spec:
         memory: "256Mi"
     dnsmasq:
       customDnsEntries:
-        - address=/homelab.example.com/192.168.1.100
-        - address=/pihole.homelab.example.com/192.168.1.101
+        - address=/${CLUSTER_DOMAIN}/192.168.1.100
+        - address=/pihole.${CLUSTER_DOMAIN}/192.168.1.101
         - address=/pi.hole/192.168.1.101
     adlists:
       - https://raw.githubusercontent.com/hagezi/dns-blocklists/main/hosts/multi.txt
@@ -57,14 +57,14 @@ spec:
     ingress:
       enabled: true
       hosts:
-        - pihole.homelab.example.com
+        - pihole.${CLUSTER_DOMAIN}
       annotations:
         kubernetes.io/ingress.class: traefik
         traefik.ingress.kubernetes.io/router.entrypoints: websecure
       tls:
         - secretName: homelab-tls
           hosts:
-            - pihole.homelab.example.com
+            - pihole.${CLUSTER_DOMAIN}
             - pi.hole
     admin:
       enabled: true

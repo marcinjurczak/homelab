@@ -5,5 +5,5 @@ resources:
   - issuers/cf-token-secret.yaml
   # - issuers/letsencrypt-staging.yaml
   - issuers/letsencrypt-production.yaml
-  # - certificates/staging/homelab-site.yaml
-  - certificates/production/homelab-site.yaml
+  # - certificates/staging/homelab-tls.yaml
+  - certificates/production/homelab-tls.yaml

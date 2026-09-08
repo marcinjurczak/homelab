@@ -2,7 +2,7 @@
 apiVersion: cert-manager.io/v1
 kind: Certificate
 metadata:
-  name: homelab-site
+  name: homelab-certificate
   namespace: default
 spec:
   secretName: homelab-tls
@@ -19,7 +19,7 @@ spec:
   issuerRef:
     name: letsencrypt-staging
     kind: ClusterIssuer
-  commonName: "*.homelab.example.com"
+  commonName: "*.${CLUSTER_DOMAIN}"
   dnsNames:
-    - "homelab.example.com"
-    - "*.homelab.example.com"
+    - "${CLUSTER_DOMAIN}"
+    - "*.${CLUSTER_DOMAIN}"

@@ -1,0 +1,25 @@
+apiVersion: v1
+kind: Secret
+metadata:
+    name: cluster-vars
+    namespace: flux-system
+type: Opaque
+stringData:
+    LETSENCRYPT_EMAIL: ENC[AES256_GCM,data:mGQhy5T6silePEfrNg6H21iysogV,iv:PgpTlsbBW6GszQJRKslU2CUK82VFfTApqHFBeyvt1zc=,tag:Mhz8lqrD3uEIJOifRVTw4Q==,type:str]
+    CLOUDFLARE_EMAIL: ENC[AES256_GCM,data:MFbByBC0ZaEhyqUliHbP/Mbqp4fO,iv:nRS7WR+oQVIGjWgf+EEjmdeXfcVz5XQgAI8bJtroSzQ=,tag:7VQlACft8iXNWOV0EswIiA==,type:str]
+    CLUSTER_DOMAIN: ENC[AES256_GCM,data:x2e0aXuS7BSu3Q9W,iv:ZxIkgndHXM91kboL98R0WPVbomCtxSYrIN5ZPfWqbpE=,tag:56nM/scT0hYbF/LgDTr6hg==,type:str]
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBlODhyV3g4Ung1SnlhcE5F
+            amw4TFV5amQ2UHNjUXdRS21QQllwTUNsV3hrClpQdmpzWkRzTG9KWFRNU0JycVdz
+            dDlhZzVxemh3bjBYMDluZFFkQWl1emcKLS0tIHdFeldhWTdGZ1N5SmRWelJNTE5N
+            RmlYUDFESzJ1WG05a04xeGFMdGV2cHcKBzc/D60eIRb1KfAfCxiltivNxuIHLwTR
+            YnTmtESauNSZN4TqLPj2vVu1oGtiK1hFU4hPqPN3hrtJvaN8iD5wgw==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age1rpj7y96m787940zmw9h5xyvmzus596crh7qj2wv50kfgknhspehs659hq4
+    encrypted_regex: ^(data|stringData)$
+    lastmodified: "2026-09-08T19:38:59Z"
+    mac: ENC[AES256_GCM,data:d/OlHDrvK1x+cK1lTw77H0YpElbkLzTrWMXzfj2JKOYxYSD9xYIsHx3+K30QxY+BvOvquai9ezw5d/RfSDAr57e2KuNaqJHMfkQyjMRKyNDVNEUeFSALG3ecFROXZEbqqva2zzL9D8hGEvqyqjissFOV2XfJ16110gckHEYGvwg=,iv:oV93nE517bmr7swtoSk8clI7o0piMOvcJ7XWbbY/jH4=,tag:5HtWX8VnrVRC9RCNCoJqeQ==,type:str]
+    version: 3.13.3

@@ -9,7 +9,7 @@ spec:
   entryPoints:
     - websecure
   routes:
-    - match: Host("pgadmin.homelab.example.com")
+    - match: Host("pgadmin.${CLUSTER_DOMAIN}")
       kind: Rule
       services:
         - name: pgadmin-pgadmin4

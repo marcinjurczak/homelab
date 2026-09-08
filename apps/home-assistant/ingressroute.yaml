@@ -9,7 +9,7 @@ spec:
   entryPoints:
     - websecure
   routes:
-    - match: Host("home.homelab.example.com")
+    - match: Host("home.${CLUSTER_DOMAIN}")
       kind: Rule
       services:
         - name: home-assistant

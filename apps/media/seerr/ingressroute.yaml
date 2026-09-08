@@ -9,7 +9,7 @@ spec:
   entryPoints:
     - websecure
   routes:
-    - match: Host("seerr.homelab.example.com")
+    - match: Host("seerr.${CLUSTER_DOMAIN}")
       kind: Rule
       services:
         - name: seerr-seerr-chart

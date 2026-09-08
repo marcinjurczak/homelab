@@ -242,7 +242,7 @@ If setting up from scratch, the following must be manually configured on the clu
 | Requirement         | Details                                              |
 | ------------------- | ---------------------------------------------------- |
 | **Node Labels**     | `node-type=minipc`, `node-type=rpi`                  |
-| **MetalLB IPs**     | `192.168.1.100` (Traefik), `192.168.1.101` (Pi-hole) |
+| **MetalLB IPs**     | `192.168.0.211` (Traefik), `192.168.0.212` (Pi-hole) |
 | **Age Key**         | Secret named `sops-age` in `flux-system` namespace   |
 | **Git Credentials** | Flux needs access to read this repository            |
 

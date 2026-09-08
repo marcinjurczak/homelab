@@ -134,15 +134,15 @@ User-facing services deployed via Helm releases:
 
 ### Active Application Releases
 
-| Release    | Location               | Purpose                     |
-| ---------- | ---------------------- | --------------------------- |
-| `gatus`    | `apps/gatus/`          | Uptime and health dashboard |
-| `gotify`   | `apps/gotify/`         | Notification server         |
-| `immich`   | `apps/immich/`         | Photo and video management  |
-| `mealie`   | `apps/mealie/`         | Recipe management           |
-| `pgadmin`  | `apps/pgadmin/`        | PostgreSQL administration   |
-| `jellyfin` | `apps/media/jellyfin/` | Media server                |
-| `seerr`    | `apps/media/seerr/`    | Media request management    |
+| Release          | Location               | Purpose                     |
+| ---------------- | ---------------------- | --------------------------- |
+| `gatus`          | `apps/gatus/`          | Uptime and health dashboard |
+| `gotify`         | `apps/gotify/`         | Notification server         |
+| `immich`         | `apps/immich/`         | Photo and video management  |
+| `mealie`         | `apps/mealie/`         | Recipe management           |
+| `pgadmin`        | `apps/pgadmin/`        | PostgreSQL administration   |
+| `jellyfin`       | `apps/media/jellyfin/` | Media server                |
+| `seerr`          | `apps/media/seerr/`    | Media request management    |
 | `home-assistant` | `apps/home-assistant/` | Home automation and control |
 
 The media stack also includes manifest-based deployments for Sonarr, Radarr, Bazarr, Prowlarr, and qBittorrent.
@@ -226,7 +226,7 @@ graph LR
 
 ```mermaid
 graph TD
-    A[External Traffic] -->|MetalLB| B[192.168.1.100]
+    A[External Traffic] -->|MetalLB| B[192.168.0.211]
     B --> C[Traefik LoadBalancer]
     C -->|IngressRoute| D[Applications]
 
@@ -235,7 +235,7 @@ graph TD
     FS -->|Route| NC[notification-controller]
     NC -->|Trigger| B
 
-    E[DNS Queries] -->|192.168.1.101| F[Pi-hole LoadBalancer]
+    E[DNS Queries] -->|192.168.0.212| F[Pi-hole LoadBalancer]
     F --> G[Pi-hole]
     G -->|Upstream| H[Cloudflare/Internet]
     I[VPN Mesh] -->|Tailscale Operator| J[Cluster Nodes]
@@ -247,8 +247,8 @@ graph TD
 ```
 
 - **LoadBalancer IPs**: MetalLB reserved
-  - Traefik: `192.168.1.100`
-  - Pi-hole: `192.168.1.101`
+  - Traefik: `192.168.0.211`
+  - Pi-hole: `192.168.0.212`
 - **Ingress**: Traefik with TLS via cert-manager
 - **DNS**: Pi-hole with Cloudflare DNS-01 for certificates
 - **VPN**: Tailscale operator for secure mesh networking

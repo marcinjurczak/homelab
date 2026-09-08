@@ -47,11 +47,11 @@ spec:
       # sso:
       #   enabled: true
       #   provider: generic
-      #   client_id: ${AUTHENTIK_CLIENT_ID}
-      #   client_secret: ${AUTHENTIK_CLIENT_SECRET}
-      #   auth_url: ${AUTHENTIK_BASE_URL}/application/o/authorize/
-      #   token_url: ${AUTHENTIK_BASE_URL}/application/o/token/
-      #   user_info_url: ${AUTHENTIK_BASE_URL}/application/o/userinfo/
+      #   client_id: $$AUTHENTIK_CLIENT_ID
+      #   client_secret: $$AUTHENTIK_CLIENT_SECRET
+      #   auth_url: $$AUTHENTIK_BASE_URL/application/o/authorize/
+      #   token_url: $$AUTHENTIK_BASE_URL/application/o/token/
+      #   user_info_url: $$AUTHENTIK_BASE_URL/application/o/userinfo/
       #   redirect_url: https://gatus.${CLUSTER_DOMAIN}/
       #   scopes:
       #     - openid
@@ -60,21 +60,21 @@ spec:
       #   default_redirect_url: https://gatus.${CLUSTER_DOMAIN}/
       storage:
         type: postgres
-        path: ${GATUS_POSTGRES_URI}?sslmode=disable
+        path: $$GATUS_POSTGRES_URI?sslmode=disable
       alerting:
         discord:
           default-alert:
             failure-threshold: 5
             send-on-resolved: true
             success-threshold: 3
-          webhook-url: ${DISCORD_WEBHOOK_URL}
+          webhook-url: $$DISCORD_WEBHOOK_URL
         gotify:
           default-alert:
             failure-threshold: 5
             send-on-resolved: true
             success-threshold: 3
           server-url: http://gotify-headless.gotify.svc.cluster.local
-          token: ${GOTIFY_TOKEN}
+          token: $$GOTIFY_TOKEN
       defaults: &default-endpoint
         interval: 30s
         alerts:

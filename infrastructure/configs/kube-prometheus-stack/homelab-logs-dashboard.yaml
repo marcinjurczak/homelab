@@ -53,7 +53,7 @@ data:
         {
           "datasource": {
             "type": "loki",
-            "uid": "${DS_LOKI}"
+            "uid": "$$DS_LOKI"
           },
           "description": "Share of \"$search\" matches across apps (excluding $exclude_pattern).",
           "fieldConfig": {
@@ -112,7 +112,7 @@ data:
             {
               "datasource": {
                 "type": "loki",
-                "uid": "${DS_LOKI}"
+                "uid": "$$DS_LOKI"
               },
               "editorMode": "code",
               "expr": "sum(count_over_time(({job=~\".+\", app=~\"$app\", container=~\"$container\", pod=~\"$pod\"} |~ \"(?i)$search\" !~ \"(?i)$exclude_pattern\")[$__range])) by (app)",
@@ -127,7 +127,7 @@ data:
         {
           "datasource": {
             "type": "loki",
-            "uid": "${DS_LOKI}"
+            "uid": "$$DS_LOKI"
           },
           "fieldConfig": {
             "defaults": {
@@ -211,7 +211,7 @@ data:
             {
               "datasource": {
                 "type": "loki",
-                "uid": "${DS_LOKI}"
+                "uid": "$$DS_LOKI"
               },
               "editorMode": "code",
               "expr": "sum(rate(({job=~\".+\", app=~\"$app\", container=~\"$container\", pod=~\"$pod\"} |~ \"(?i)$search\" !~ \"(?i)$exclude_pattern\")[$__rate_interval])) by (app)",
@@ -236,7 +236,7 @@ data:
             {
               "datasource": {
                 "type": "loki",
-                "uid": "${DS_LOKI}"
+                "uid": "$$DS_LOKI"
               },
               "description": "Live tail of this app's logs, respecting the global search/exclude filters.",
               "fieldConfig": {
@@ -265,7 +265,7 @@ data:
                 {
                   "datasource": {
                     "type": "loki",
-                    "uid": "${DS_LOKI}"
+                    "uid": "$$DS_LOKI"
                   },
                   "editorMode": "code",
                   "expr": "{job=~\".+\", app=~\"$app\", container=~\"$container\", pod=~\"$pod\"} |~ \"(?i)$search\" !~ \"(?i)$exclude_pattern\"",
@@ -279,7 +279,7 @@ data:
             {
               "datasource": {
                 "type": "loki",
-                "uid": "${DS_LOKI}"
+                "uid": "$$DS_LOKI"
               },
               "description": "Total log line count for this app in the selected time range.",
               "fieldConfig": {
@@ -336,7 +336,7 @@ data:
                 {
                   "datasource": {
                     "type": "loki",
-                    "uid": "${DS_LOKI}"
+                    "uid": "$$DS_LOKI"
                   },
                   "editorMode": "code",
                   "expr": "sum(count_over_time(({job=~\".+\", app=~\"$app\", container=~\"$container\", pod=~\"$pod\"} !~ \"(?i)$exclude_pattern\")[$__range]))",
@@ -350,7 +350,7 @@ data:
             {
               "datasource": {
                 "type": "loki",
-                "uid": "${DS_LOKI}"
+                "uid": "$$DS_LOKI"
               },
               "description": "Log volume split by pod for this app.",
               "fieldConfig": {
@@ -409,7 +409,7 @@ data:
                 {
                   "datasource": {
                     "type": "loki",
-                    "uid": "${DS_LOKI}"
+                    "uid": "$$DS_LOKI"
                   },
                   "editorMode": "code",
                   "expr": "sum(count_over_time(({job=~\".+\", app=~\"$app\", container=~\"$container\", pod=~\"$pod\"} !~ \"(?i)$exclude_pattern\")[$__range])) by (pod)",
@@ -424,7 +424,7 @@ data:
             {
               "datasource": {
                 "type": "loki",
-                "uid": "${DS_LOKI}"
+                "uid": "$$DS_LOKI"
               },
               "fieldConfig": {
                 "defaults": {
@@ -511,7 +511,7 @@ data:
                 {
                   "datasource": {
                     "type": "loki",
-                    "uid": "${DS_LOKI}"
+                    "uid": "$$DS_LOKI"
                   },
                   "editorMode": "code",
                   "expr": "sum(count_over_time(({job=~\".+\", app=~\"$app\", container=~\"$container\", pod=~\"$pod\"} !~ \"(?i)$exclude_pattern\")[$__interval])) by (pod)",
@@ -526,7 +526,7 @@ data:
             {
               "datasource": {
                 "type": "loki",
-                "uid": "${DS_LOKI}"
+                "uid": "$$DS_LOKI"
               },
               "description": "Total \"$search\" matches for this app in the selected time range.",
               "fieldConfig": {
@@ -583,7 +583,7 @@ data:
                 {
                   "datasource": {
                     "type": "loki",
-                    "uid": "${DS_LOKI}"
+                    "uid": "$$DS_LOKI"
                   },
                   "editorMode": "code",
                   "expr": "sum(count_over_time(({job=~\".+\", app=~\"$app\", container=~\"$container\", pod=~\"$pod\"} |~ \"(?i)$search\" !~ \"(?i)$exclude_pattern\")[$__range]))",
@@ -597,7 +597,7 @@ data:
             {
               "datasource": {
                 "type": "loki",
-                "uid": "${DS_LOKI}"
+                "uid": "$$DS_LOKI"
               },
               "fieldConfig": {
                 "defaults": {
@@ -655,7 +655,7 @@ data:
                 {
                   "datasource": {
                     "type": "loki",
-                    "uid": "${DS_LOKI}"
+                    "uid": "$$DS_LOKI"
                   },
                   "editorMode": "code",
                   "expr": "sum(count_over_time(({job=~\".+\", app=~\"$app\", container=~\"$container\", pod=~\"$pod\"} |~ \"(?i)$search\" !~ \"(?i)$exclude_pattern\")[$__range])) by (pod)",
@@ -670,7 +670,7 @@ data:
             {
               "datasource": {
                 "type": "loki",
-                "uid": "${DS_LOKI}"
+                "uid": "$$DS_LOKI"
               },
               "fieldConfig": {
                 "defaults": {
@@ -757,7 +757,7 @@ data:
                 {
                   "datasource": {
                     "type": "loki",
-                    "uid": "${DS_LOKI}"
+                    "uid": "$$DS_LOKI"
                   },
                   "editorMode": "code",
                   "expr": "sum(count_over_time(({job=~\".+\", app=~\"$app\", container=~\"$container\", pod=~\"$pod\"} |~ \"(?i)$search\" !~ \"(?i)$exclude_pattern\")[$__interval])) by (pod)",
@@ -772,7 +772,7 @@ data:
             {
               "datasource": {
                 "type": "loki",
-                "uid": "${DS_LOKI}"
+                "uid": "$$DS_LOKI"
               },
               "description": "\"$search\" matches as a percentage of this app's total log volume.",
               "fieldConfig": {
@@ -840,7 +840,7 @@ data:
                 {
                   "datasource": {
                     "type": "loki",
-                    "uid": "${DS_LOKI}"
+                    "uid": "$$DS_LOKI"
                   },
                   "editorMode": "code",
                   "expr": "sum(count_over_time(({job=~\".+\", app=~\"$app\", container=~\"$container\", pod=~\"$pod\"} |~ \"(?i)$search\" !~ \"(?i)$exclude_pattern\")[$__range])) * 100 / sum(count_over_time(({job=~\".+\", app=~\"$app\", container=~\"$container\", pod=~\"$pod\"} !~ \"(?i)$exclude_pattern\")[$__range]))",
@@ -892,7 +892,7 @@ data:
             },
             "datasource": {
               "type": "loki",
-              "uid": "${DS_LOKI}"
+              "uid": "$$DS_LOKI"
             },
             "definition": "label_values({job=~\".+\"}, app)",
             "hide": 0,
@@ -916,7 +916,7 @@ data:
             },
             "datasource": {
               "type": "loki",
-              "uid": "${DS_LOKI}"
+              "uid": "$$DS_LOKI"
             },
             "definition": "label_values({job=~\".+\", app=~\"$app\"}, container)",
             "hide": 0,
@@ -940,7 +940,7 @@ data:
             },
             "datasource": {
               "type": "loki",
-              "uid": "${DS_LOKI}"
+              "uid": "$$DS_LOKI"
             },
             "definition": "label_values({job=~\".+\", app=~\"$app\", container=~\"$container\"}, pod)",
             "hide": 0,

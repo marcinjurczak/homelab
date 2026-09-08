@@ -6,7 +6,7 @@ metadata:
   namespace: flux-system
 spec:
   dependsOn:
-    - name: infra-bootstrap
+    - name: bootstrap
   interval: 10m0s
   path: ./infrastructure/controllers
   prune: true
@@ -56,7 +56,7 @@ metadata:
   namespace: flux-system
 spec:
   dependsOn:
-    - name: infra-bootstrap
+    - name: bootstrap
     - name: infra-controllers
   interval: 10m0s
   path: ./infrastructure/configs

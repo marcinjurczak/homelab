@@ -61,6 +61,7 @@ homelab/
 ├── apps/                          # End-user workloads
 ├── clusters/                      # Flux entry point
 ├── infrastructure/
+│   ├── bootstrap/                 # Global environment variables
 │   ├── configs/                   # Service configurations
 │   └── controllers/               # Platform services
 └── scripts/                       # Maintenance scripts
@@ -71,7 +72,7 @@ homelab/
 FluxCD applies changes in a specific order to ensure dependencies are met:
 
 ```text
-namespaces → infrastructure/controllers → infrastructure/configs → apps
+bootstrap → infrastructure/controllers → infrastructure/configs → apps
 ```
 
 ### GitHub Webhook Receiver
@@ -180,6 +181,14 @@ All sensitive information (API tokens, passwords) is encrypted using **SOPS**
 and **Age**. Encrypted secrets are safely committed to this repository.
 Flux decrypts them on the fly inside the cluster using an `age` key
 stored in the `flux-system` namespace.
+
+### Global Configuration & Variable Substitution
+
+To avoid hardcoding PII and environment-specific data, this cluster uses **Flux Variable Substitution**.
+
+- **Source**: A global encrypted secret `cluster-vars` in the `flux-system` namespace.
+- **Mechanism**: Flux's `postBuild` substitution replaces placeholders (e.g., `${CLUSTER_DOMAIN}`) in manifests with values from this secret just before application.
+- **Escaping**: Variables intended for other tools (e.g., Grafana) are escaped as `$$VARIABLE` to prevent Flux from attempting substitution.
 
 ### Editing Secrets
 

@@ -188,7 +188,7 @@ To avoid hardcoding PII and environment-specific data, this cluster uses **Flux 
 
 - **Source**: A global encrypted secret `cluster-vars` in the `flux-system` namespace.
 - **Mechanism**: Flux's `postBuild` substitution replaces placeholders (e.g., `${CLUSTER_DOMAIN}`) in manifests with values from this secret just before application.
-- **Escaping**: Variables intended for other tools (e.g., Grafana) are escaped as `$$VARIABLE` to prevent Flux from attempting substitution.
+- **Escaping**: Variables intended for other tools (e.g., Grafana) are escaped as `$${VARIABLE}` to prevent Flux from attempting substitution.
 
 ### Editing Secrets
 

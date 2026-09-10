@@ -41,8 +41,8 @@ spec:
           bucketnames: loki-chunks
           insecure: true
           s3forcepathstyle: true
-          access_key_id: $$S3_ACCESS_KEY
-          secret_access_key: $$S3_SECRET_KEY
+          access_key_id: $${S3_ACCESS_KEY}
+          secret_access_key: $${S3_SECRET_KEY}
 
       pattern_ingester:
         enabled: true

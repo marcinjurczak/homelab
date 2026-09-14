@@ -196,7 +196,7 @@ spec:
             spec:
               resources:
                 requests:
-                  storage: 10Gi
+                  storage: 20Gi
         enableRemoteWriteReceiver: true
         replicaExternalLabelName: replica
         ruleSelectorNilUsesHelmValues: false

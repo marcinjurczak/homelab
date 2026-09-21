@@ -48,7 +48,7 @@ spec:
               mountPath: /tmp
 
         - name: init-flaresolverr-app
-          image: flaresolverr/flaresolverr:v3.5.0
+          image: flaresolverr/flaresolverr:v3.5.2
           command: ["sh", "-c", "cp -a /app/. /app-writable/ && chown -R 1000:1000 /app-writable"]
           resources:
             requests:
@@ -68,7 +68,7 @@ spec:
       terminationGracePeriodSeconds: 15
       containers:
         - name: prowlarr
-          image: linuxserver/prowlarr:2.5.2
+          image: linuxserver/prowlarr:2.6.5
           resources:
             requests:
               cpu: 100m
@@ -115,7 +115,7 @@ spec:
               mountPath: /run
 
         - name: flaresolverr
-          image: flaresolverr/flaresolverr:v3.5.0
+          image: flaresolverr/flaresolverr:v3.5.2
           resources:
             requests:
               cpu: 50m

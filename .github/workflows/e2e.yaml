@@ -37,12 +37,12 @@ jobs:
         uses: fluxcd/flux2/action@main
 
       - name: Setup Kubernetes
-        uses: helm/kind-action@v1.14.0
+        uses: helm/kind-action@v1.15.0
         with:
           cluster_name: flux
           config: .github/kind/e2e.yaml
-          version: v0.31.0
-          node_image: kindest/node:v1.33.4
+          version: v0.33.0
+          node_image: kindest/node:v1.37.0
 
       - name: Install Flux in Kubernetes Kind
         run: flux install --components-extra source-watcher

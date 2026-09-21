@@ -49,7 +49,7 @@ spec:
       terminationGracePeriodSeconds: 15
       containers:
         - name: bazarr
-          image: linuxserver/bazarr:1.6.0
+          image: linuxserver/bazarr:1.6.1
           resources:
             requests:
               cpu: 100m

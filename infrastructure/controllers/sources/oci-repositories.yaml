@@ -41,7 +41,7 @@ spec:
   interval: 1h
   url: oci://ghcr.io/immich-app/immich-charts/immich
   ref:
-    tag: "0.13.1"
+    tag: "0.13.2"
 ---
 apiVersion: source.toolkit.fluxcd.io/v1
 kind: OCIRepository
@@ -74,4 +74,4 @@ spec:
   interval: 1h
   url: oci://ghcr.io/pajikos/charts/home-assistant
   ref:
-    tag: 0.3.80
+    tag: 0.3.82

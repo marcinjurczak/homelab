@@ -12,5 +12,5 @@ resources:
   - arc-runners
   # - minecraft
   # - nextcloud
-  # - stirling-pdf
+  - stirling-pdf
   - k6

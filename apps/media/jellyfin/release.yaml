@@ -55,5 +55,6 @@ spec:
     ingress:
       enabled: false
     service:
+      port: 80
       annotations:
         tailscale.com/expose: "true"

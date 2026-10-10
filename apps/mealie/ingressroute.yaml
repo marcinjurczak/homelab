@@ -13,6 +13,6 @@ spec:
       kind: Rule
       services:
         - name: mealie
-          port: 9000
+          port: 80
   tls:
     secretName: homelab-tls

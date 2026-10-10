@@ -13,6 +13,6 @@ spec:
       kind: Rule
       services:
         - name: immich-server
-          port: 2283
+          port: 80
   tls:
     secretName: homelab-tls

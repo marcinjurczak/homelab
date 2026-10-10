@@ -14,7 +14,7 @@ spec:
   values:
     image:
       repository: ghcr.io/actions/gha-runner-scale-set-controller
-      tag: "0.14.2"
+      tag: "0.15.0"
     resources:
       requests:
         cpu: "300m"

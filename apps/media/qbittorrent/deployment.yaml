@@ -61,7 +61,7 @@ spec:
         is-minipc: "true"
       containers:
         - name: qbittorrent
-          image: linuxserver/qbittorrent:5.2.3
+          image: linuxserver/qbittorrent:5.2.4
           resources:
             requests:
               cpu: "200m"

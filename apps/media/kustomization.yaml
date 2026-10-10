@@ -7,12 +7,10 @@ resources:
   - bazarr/ingressroute.yaml
   - bazarr/pvc.yaml
   - bazarr/service.yaml
-  # - jellyfin/deployment.yaml
   - jellyfin/ingressroute.yaml
   - jellyfin/middleware.yaml
   - jellyfin/pvc.yaml
   - jellyfin/release.yaml
-  # - jellyfin/service.yaml
   - seerr/release.yaml
   # - seerr/deployment.yaml
   - seerr/ingressroute.yaml

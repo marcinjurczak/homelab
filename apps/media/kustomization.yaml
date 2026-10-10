@@ -10,7 +10,7 @@ resources:
   - jellyfin/ingressroute.yaml
   - jellyfin/middleware.yaml
   - jellyfin/pvc.yaml
-  - jellyfin/release.yaml
+  # - jellyfin/release.yaml
   - seerr/release.yaml
   # - seerr/deployment.yaml
   - seerr/ingressroute.yaml

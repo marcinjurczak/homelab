@@ -60,9 +60,9 @@ spec:
                   secretKeyRef:
                     name: mealie-postgres-app
                     key: username
-    service:
-      main:
-        annotations:
-          tailscale.com/expose: "true"
+    # service:
+    #   main:
+    #     annotations:
+    #       tailscale.com/expose: "true"
     postgresql:
       enabled: false

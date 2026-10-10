@@ -75,10 +75,10 @@ spec:
           accessMode: ReadWriteOnce
     server:
       enabled: true
-      # service:
-      #   main:
-      #     annotations:
-      #       tailscale.com/expose: "true"
+      service:
+        main:
+          annotations:
+            tailscale.com/expose: "true"
     machine-learning:
       enabled: true
       resources:

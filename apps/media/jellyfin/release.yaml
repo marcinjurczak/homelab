@@ -54,6 +54,6 @@ spec:
         mountPath: /dev/dri
     ingress:
       enabled: false
-    # service:
-    #   annotations:
-    #     tailscale.com/expose: "true"
+    service:
+      annotations:
+        tailscale.com/expose: "true"

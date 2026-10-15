@@ -15,7 +15,6 @@ resources:
   - kube-prometheus-stack
   - logging
   - tailscale
-  - metallb
   - arc-systems
   - kured
   - k6-operator

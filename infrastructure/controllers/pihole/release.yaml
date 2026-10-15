@@ -31,8 +31,8 @@ spec:
     dnsmasq:
       customDnsEntries:
         - address=/${CLUSTER_DOMAIN}/192.168.0.211
-        - address=/pihole.${CLUSTER_DOMAIN}/192.168.0.212
-        - address=/pi.hole/192.168.0.212
+        - address=/pihole.${CLUSTER_DOMAIN}/192.168.0.215
+        - address=/pi.hole/192.168.0.215
     adlists:
       - https://raw.githubusercontent.com/hagezi/dns-blocklists/main/hosts/multi.txt
       - https://raw.githubusercontent.com/PolishFiltersTeam/KADhosts/master/KADhosts.txt
@@ -71,17 +71,17 @@ spec:
       existingSecret: pihole-secret
       passwordKey: password
     serviceWeb:
-      loadBalancerIP: 192.168.0.212
+      loadBalancerIP: 192.168.0.215
       annotations:
         metallb.universe.tf/allow-shared-ip: pihole-svc
       type: LoadBalancer
     serviceDns:
-      loadBalancerIP: 192.168.0.212
+      loadBalancerIP: 192.168.0.215
       annotations:
         metallb.universe.tf/allow-shared-ip: pihole-svc
       type: LoadBalancer
     serviceDhcp:
-      loadBalancerIP: 192.168.0.212
+      loadBalancerIP: 192.168.0.215
       annotations:
         metallb.universe.tf/allow-shared-ip: pihole-svc
       type: LoadBalancer

@@ -5,6 +5,7 @@ resources:
   - coredns
   - cert-manager
   - traefik
+  - metallb
   - longhorn
   - notifications
   - github-webhook

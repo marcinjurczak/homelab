@@ -17,12 +17,9 @@ spec:
       interval: 10m
   releaseName: metallb
   values:
-    # Install the MetalLB CRDs with the chart; the address-pool resources are
-    # reconciled separately after this controller Kustomization is ready.
     crds:
       enabled: true
     frrk8s:
-      # This cluster uses Layer 2 announcements and has no BGP peers.
       enabled: false
     prometheus:
       serviceMonitor:

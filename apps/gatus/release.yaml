@@ -114,7 +114,7 @@ spec:
       endpoints:
         - name: jellyfin
           group: media
-          url: http://jellyfin.media.svc.cluster.local:8096/health
+          url: http://jellyfin.media.svc.cluster.local/health
           <<: *default-endpoint
           conditions: *http-100ms
 
@@ -126,7 +126,7 @@ spec:
 
         - name: immich
           group: media
-          url: http://immich-server.immich.svc.cluster.local:2283/api/server/ping
+          url: http://immich-server.immich.svc.cluster.local/api/server/ping
           <<: *default-endpoint
           conditions: *http-200ms
 
@@ -291,7 +291,7 @@ spec:
 
         - name: mealie
           group: services
-          url: http://mealie.mealie.svc.cluster.local:9000
+          url: http://mealie.mealie.svc.cluster.local/api/app/about
           <<: *default-endpoint
           conditions: *http-300ms
 

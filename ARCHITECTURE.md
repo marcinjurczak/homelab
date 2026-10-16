@@ -248,7 +248,7 @@ graph TD
 
 - **LoadBalancer IPs**: MetalLB reserved
   - Traefik: `192.168.0.211`
-  - Pi-hole: `192.168.0.215`
+  - Pi-hole: `192.168.0.212`
 - **Ingress**: Traefik with TLS via cert-manager
 - **DNS**: Pi-hole with Cloudflare DNS-01 for certificates
 - **VPN**: Tailscale operator for secure mesh networking

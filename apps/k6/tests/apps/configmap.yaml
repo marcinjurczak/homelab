@@ -26,15 +26,15 @@ data:
     };
 
     const httpServices = [
-      { name: 'jellyfin', url: 'http://jellyfin.media.svc.cluster.local:8096/health', timeout: '5s' },
+      { name: 'jellyfin', url: 'http://jellyfin.media.svc.cluster.local/health', timeout: '5s' },
       { name: 'seerr', url: 'http://seerr-seerr-chart.media.svc.cluster.local/api/v1/status', timeout: '5s' },
-      { name: 'immich', url: 'http://immich-server.immich.svc.cluster.local:2283/api/server/ping', timeout: '5s' },
+      { name: 'immich', url: 'http://immich-server.immich.svc.cluster.local/api/server/ping', timeout: '5s' },
       { name: 'sonarr', url: 'http://sonarr.media.svc.cluster.local/ping', timeout: '5s' },
       { name: 'radarr', url: 'http://radarr.media.svc.cluster.local/ping', timeout: '5s' },
       { name: 'prowlarr', url: 'http://prowlarr.media.svc.cluster.local/ping', timeout: '5s' },
       { name: 'bazarr', url: 'http://bazarr.media.svc.cluster.local', timeout: '10s' },
       { name: 'qbittorrent', url: 'http://qbittorrent.media.svc.cluster.local', timeout: '5s' },
-      { name: 'mealie', url: 'http://mealie.mealie.svc.cluster.local:9000', timeout: '10s' },
+      { name: 'mealie', url: 'http://mealie.mealie.svc.cluster.local/api/app/about', timeout: '10s' },
       { name: 'stirling-pdf', url: 'http://stirling-pdf.stirling-pdf.svc.cluster.local:8080/api/v1/info/status', timeout: '10s' },
       { name: 'gotify', url: 'http://gotify-headless.gotify.svc.cluster.local', timeout: '5s' },
       { name: 'gatus', url: 'http://gatus.gatus.svc.cluster.local', timeout: '10s' },

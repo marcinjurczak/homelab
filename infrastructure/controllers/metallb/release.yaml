@@ -21,6 +21,3 @@ spec:
       enabled: true
     frrk8s:
       enabled: false
-    prometheus:
-      serviceMonitor:
-        enabled: true

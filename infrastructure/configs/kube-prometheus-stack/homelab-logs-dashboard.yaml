@@ -9,35 +9,37 @@ metadata:
     app.kubernetes.io/part-of: kube-prometheus-stack
     reconcile.fluxcd.io/watch: Enabled
   annotations:
+    # Required: dashboard JSON uses ${datasource} and $vars that Flux postBuild would otherwise try to substitute.
     kustomize.toolkit.fluxcd.io/substitute: disabled
 data:
   homelab-logs.json: |-
     {
-      "annotations": {
-        "list": [
-          {
-            "builtIn": 1,
-            "datasource": {
-              "type": "grafana",
-              "uid": "-- Grafana --"
-            },
-            "enable": true,
-            "hide": true,
-            "iconColor": "rgba(0, 211, 255, 1)",
-            "name": "Annotations & Alerts",
-            "type": "dashboard"
-          }
-        ]
-      },
-      "description": "Per-app logging dashboard via Loki. Adapted from the community \"Logging Dashboard via Loki v3\" template (gnetId 24574) \u2014 rewired from Docker-style container_name/service_name/instance labels to this cluster's actual Kubernetes discovery labels (app/container/pod), with a single exclude_pattern variable replacing the per-service dynamic-variable-name scheme.",
+      "title": "Homelab Logs",
+      "uid": "homelab-logs",
+      "tags": [
+        "homelab",
+        "loki",
+        "logs"
+      ],
+      "description": "Loki log overview: volume, pattern matches, log stream, per-pod breakdown.",
       "editable": true,
-      "fiscalYearStartMonth": 0,
-      "graphTooltip": 0,
-      "id": null,
+      "graphTooltip": 1,
+      "timezone": "Europe/Warsaw",
+      "refresh": "",
+      "schemaVersion": 42,
+      "time": {
+        "from": "now-1h",
+        "to": "now"
+      },
+      "annotations": {
+        "list": []
+      },
       "links": [],
-      "liveNow": false,
       "panels": [
         {
+          "type": "row",
+          "id": 1,
+          "title": "Overview",
           "collapsed": false,
           "gridPos": {
             "h": 1,
@@ -45,978 +47,672 @@ data:
             "x": 0,
             "y": 0
           },
-          "id": 100,
-          "panels": [],
-          "title": "All apps statistics",
-          "type": "row"
+          "panels": []
         },
         {
+          "type": "stat",
+          "id": 2,
+          "title": "Log lines",
+          "description": "Total lines in the time range, after the exclude filter.",
           "datasource": {
             "type": "loki",
-            "uid": "$${DS_LOKI}"
-          },
-          "description": "Share of \"$search\" matches across apps (excluding $exclude_pattern).",
-          "fieldConfig": {
-            "defaults": {
-              "color": {
-                "mode": "palette-classic"
-              },
-              "custom": {
-                "hideFrom": {
-                  "legend": false,
-                  "tooltip": false,
-                  "viz": false
-                }
-              },
-              "decimals": 0,
-              "mappings": [],
-              "unit": "short"
-            },
-            "overrides": []
+            "uid": "${datasource}"
           },
           "gridPos": {
-            "h": 10,
-            "w": 9,
+            "h": 4,
+            "w": 8,
             "x": 0,
             "y": 1
           },
-          "id": 101,
-          "options": {
-            "legend": {
-              "calcs": [],
-              "displayMode": "table",
-              "placement": "right",
-              "showLegend": true,
-              "values": [
-                "value",
-                "percent"
-              ]
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "noValue": "0",
+              "color": {
+                "mode": "thresholds"
+              },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "blue",
+                    "value": null
+                  }
+                ]
+              }
             },
-            "pieType": "donut",
+            "overrides": []
+          },
+          "options": {
+            "colorMode": "value",
+            "graphMode": "none",
+            "justifyMode": "auto",
+            "orientation": "auto",
+            "textMode": "auto",
             "reduceOptions": {
               "calcs": [
-                "sum"
+                "lastNotNull"
               ],
               "fields": "",
               "values": false
-            },
-            "sort": "desc",
-            "tooltip": {
-              "hideZeros": false,
-              "mode": "single",
-              "sort": "none"
             }
           },
-          "pluginVersion": "12.3.1",
           "targets": [
             {
               "datasource": {
                 "type": "loki",
-                "uid": "$${DS_LOKI}"
+                "uid": "${datasource}"
               },
               "editorMode": "code",
-              "expr": "sum(count_over_time(({job=~\".+\", app=~\"$app\", container=~\"$container\", pod=~\"$pod\"} |~ \"(?i)$search\" !~ \"(?i)$exclude_pattern\")[$__range])) by (app)",
-              "legendFormat": "{{app}}",
+              "expr": "sum(count_over_time({job=~\".+\", namespace=~\"$namespace\", app=~\"$app\", container=~\"$container\", pod=~\"$pod\"} !~ `(?i)$exclude` [$__range]))",
               "queryType": "instant",
               "refId": "A"
             }
-          ],
-          "title": "\"$search\" pattern matches distribution per app",
-          "type": "piechart"
+          ]
         },
         {
+          "type": "stat",
+          "id": 3,
+          "title": "Matching lines",
+          "description": "Lines matching the search pattern.",
           "datasource": {
             "type": "loki",
-            "uid": "$${DS_LOKI}"
+            "uid": "${datasource}"
+          },
+          "gridPos": {
+            "h": 4,
+            "w": 8,
+            "x": 8,
+            "y": 1
           },
           "fieldConfig": {
             "defaults": {
+              "unit": "short",
+              "noValue": "0",
               "color": {
-                "mode": "palette-classic"
+                "mode": "thresholds"
               },
-              "custom": {
-                "axisBorderShow": false,
-                "axisCenteredZero": false,
-                "axisColorMode": "text",
-                "axisLabel": "",
-                "axisPlacement": "auto",
-                "barAlignment": 0,
-                "barWidthFactor": 0.6,
-                "drawStyle": "line",
-                "fillOpacity": 15,
-                "gradientMode": "opacity",
-                "hideFrom": {
-                  "legend": false,
-                  "tooltip": false,
-                  "viz": false
-                },
-                "insertNulls": false,
-                "lineInterpolation": "linear",
-                "lineWidth": 1,
-                "pointSize": 5,
-                "scaleDistribution": {
-                  "type": "linear"
-                },
-                "showPoints": "never",
-                "showValues": false,
-                "spanNulls": false,
-                "stacking": {
-                  "group": "A",
-                  "mode": "none"
-                },
-                "thresholdsStyle": {
-                  "mode": "off"
-                }
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "blue",
+                    "value": null
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "colorMode": "value",
+            "graphMode": "none",
+            "justifyMode": "auto",
+            "orientation": "auto",
+            "textMode": "auto",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            }
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "loki",
+                "uid": "${datasource}"
               },
-              "mappings": [],
+              "editorMode": "code",
+              "expr": "sum(count_over_time({job=~\".+\", namespace=~\"$namespace\", app=~\"$app\", container=~\"$container\", pod=~\"$pod\"} |~ `(?i)$search` !~ `(?i)$exclude` [$__range]))",
+              "queryType": "instant",
+              "refId": "A"
+            }
+          ]
+        },
+        {
+          "type": "stat",
+          "id": 4,
+          "title": "Match rate",
+          "description": "Matching lines as a percentage of all lines (after exclude).",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "gridPos": {
+            "h": 4,
+            "w": 8,
+            "x": 16,
+            "y": 1
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percent",
+              "noValue": "0",
+              "color": {
+                "mode": "thresholds"
+              },
               "thresholds": {
                 "mode": "absolute",
                 "steps": [
                   {
                     "color": "green",
-                    "value": 0
+                    "value": null
+                  },
+                  {
+                    "color": "orange",
+                    "value": 1
                   },
                   {
                     "color": "red",
-                    "value": 80
+                    "value": 5
                   }
                 ]
               },
-              "unit": "short"
+              "decimals": 2
             },
             "overrides": []
           },
-          "gridPos": {
-            "h": 10,
-            "w": 15,
-            "x": 9,
-            "y": 1
-          },
-          "id": 102,
           "options": {
-            "legend": {
-              "calcs": [],
-              "displayMode": "table",
-              "placement": "bottom",
-              "showLegend": true
-            },
-            "tooltip": {
-              "hideZeros": false,
-              "mode": "multi",
-              "sort": "desc"
+            "colorMode": "value",
+            "graphMode": "none",
+            "justifyMode": "auto",
+            "orientation": "auto",
+            "textMode": "auto",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
             }
           },
-          "pluginVersion": "12.3.1",
           "targets": [
             {
               "datasource": {
                 "type": "loki",
-                "uid": "$${DS_LOKI}"
+                "uid": "${datasource}"
               },
               "editorMode": "code",
-              "expr": "sum(rate(({job=~\".+\", app=~\"$app\", container=~\"$container\", pod=~\"$pod\"} |~ \"(?i)$search\" !~ \"(?i)$exclude_pattern\")[$__rate_interval])) by (app)",
-              "legendFormat": "{{app}}",
+              "expr": "sum(count_over_time({job=~\".+\", namespace=~\"$namespace\", app=~\"$app\", container=~\"$container\", pod=~\"$pod\"} |~ `(?i)$search` !~ `(?i)$exclude` [$__range])) / sum(count_over_time({job=~\".+\", namespace=~\"$namespace\", app=~\"$app\", container=~\"$container\", pod=~\"$pod\"} !~ `(?i)$exclude` [$__range])) * 100",
+              "queryType": "instant",
+              "refId": "A"
+            }
+          ]
+        },
+        {
+          "type": "timeseries",
+          "id": 5,
+          "title": "Log volume by app (top 10)",
+          "description": "Lines per interval, after exclude filter. Legend is sorted by total.",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "gridPos": {
+            "h": 9,
+            "w": 12,
+            "x": 0,
+            "y": 5
+          },
+          "interval": "1m",
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "decimals": 0,
+              "min": 0,
+              "color": {
+                "mode": "palette-classic"
+              },
+              "custom": {
+                "drawStyle": "bars",
+                "fillOpacity": 80,
+                "lineWidth": 1,
+                "showPoints": "never",
+                "stacking": {
+                  "mode": "normal",
+                  "group": "A"
+                }
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "right",
+              "showLegend": true,
+              "calcs": [
+                "sum"
+              ],
+              "sortBy": "Total",
+              "sortDesc": true
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "loki",
+                "uid": "${datasource}"
+              },
+              "editorMode": "code",
+              "expr": "topk(10, sum by (app) (count_over_time({job=~\".+\", namespace=~\"$namespace\", app=~\"$app\", container=~\"$container\", pod=~\"$pod\"} !~ `(?i)$exclude` [$__auto])))",
+              "queryType": "range",
+              "refId": "A",
+              "legendFormat": "{{app}}"
+            }
+          ]
+        },
+        {
+          "type": "timeseries",
+          "id": 6,
+          "title": "Matches by app (top 10)",
+          "description": "Lines matching the search pattern, after exclude filter. Legend is sorted by total.",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "gridPos": {
+            "h": 9,
+            "w": 12,
+            "x": 12,
+            "y": 5
+          },
+          "interval": "1m",
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "decimals": 0,
+              "min": 0,
+              "color": {
+                "mode": "palette-classic"
+              },
+              "custom": {
+                "drawStyle": "bars",
+                "fillOpacity": 80,
+                "lineWidth": 1,
+                "showPoints": "never",
+                "stacking": {
+                  "mode": "normal",
+                  "group": "A"
+                }
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "right",
+              "showLegend": true,
+              "calcs": [
+                "sum"
+              ],
+              "sortBy": "Total",
+              "sortDesc": true
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "loki",
+                "uid": "${datasource}"
+              },
+              "editorMode": "code",
+              "expr": "topk(10, sum by (app) (count_over_time({job=~\".+\", namespace=~\"$namespace\", app=~\"$app\", container=~\"$container\", pod=~\"$pod\"} |~ `(?i)$search` !~ `(?i)$exclude` [$__auto])))",
+              "queryType": "range",
+              "refId": "A",
+              "legendFormat": "{{app}}"
+            }
+          ]
+        },
+        {
+          "type": "row",
+          "id": 7,
+          "title": "Logs",
+          "collapsed": false,
+          "gridPos": {
+            "h": 1,
+            "w": 24,
+            "x": 0,
+            "y": 14
+          },
+          "panels": []
+        },
+        {
+          "type": "logs",
+          "id": 8,
+          "title": "Matching logs",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "description": "Respects every variable. Clear the search box to see all lines.",
+          "gridPos": {
+            "h": 16,
+            "w": 24,
+            "x": 0,
+            "y": 15
+          },
+          "options": {
+            "dedupStrategy": "none",
+            "enableInfiniteScrolling": true,
+            "enableLogDetails": true,
+            "prettifyLogMessage": false,
+            "showLabels": false,
+            "showTime": true,
+            "sortOrder": "Descending",
+            "wrapLogMessage": true
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "loki",
+                "uid": "${datasource}"
+              },
+              "editorMode": "code",
+              "expr": "{job=~\".+\", namespace=~\"$namespace\", app=~\"$app\", container=~\"$container\", pod=~\"$pod\"} |~ `(?i)$search` !~ `(?i)$exclude`",
               "queryType": "range",
               "refId": "A"
             }
-          ],
-          "title": "Historical \"$search\" pattern matches distribution per app",
-          "type": "timeseries"
+          ]
         },
         {
+          "type": "row",
+          "id": 9,
+          "title": "By pod",
           "collapsed": true,
           "gridPos": {
             "h": 1,
             "w": 24,
             "x": 0,
-            "y": 11
+            "y": 31
           },
-          "id": 110,
           "panels": [
             {
+              "type": "timeseries",
+              "id": 11,
+              "title": "Log volume by pod (top 10)",
+              "description": "Lines per interval, after exclude filter.",
               "datasource": {
                 "type": "loki",
-                "uid": "$${DS_LOKI}"
-              },
-              "description": "Live tail of this app's logs, respecting the global search/exclude filters.",
-              "fieldConfig": {
-                "defaults": {},
-                "overrides": []
+                "uid": "${datasource}"
               },
               "gridPos": {
-                "h": 14,
-                "w": 24,
+                "h": 9,
+                "w": 12,
                 "x": 0,
-                "y": 0
+                "y": 32
               },
-              "id": 111,
-              "options": {
-                "dedupStrategy": "numbers",
-                "enableInfiniteScrolling": false,
-                "enableLogDetails": true,
-                "prettifyLogMessage": false,
-                "showLabels": true,
-                "showTime": true,
-                "sortOrder": "Descending",
-                "wrapLogMessage": true
-              },
-              "pluginVersion": "12.3.1",
-              "targets": [
-                {
-                  "datasource": {
-                    "type": "loki",
-                    "uid": "$${DS_LOKI}"
-                  },
-                  "editorMode": "code",
-                  "expr": "{job=~\".+\", app=~\"$app\", container=~\"$container\", pod=~\"$pod\"} |~ \"(?i)$search\" !~ \"(?i)$exclude_pattern\"",
-                  "queryType": "range",
-                  "refId": "A"
-                }
-              ],
-              "title": "Live logs ($app, excluding \"$exclude_pattern\")",
-              "type": "logs"
-            },
-            {
-              "datasource": {
-                "type": "loki",
-                "uid": "$${DS_LOKI}"
-              },
-              "description": "Total log line count for this app in the selected time range.",
+              "interval": "1m",
               "fieldConfig": {
                 "defaults": {
-                  "mappings": [
-                    {
-                      "options": {
-                        "match": "null",
-                        "result": {
-                          "color": "rgb(31, 255, 7)",
-                          "text": "0"
-                        }
-                      },
-                      "type": "special"
-                    }
-                  ],
-                  "thresholds": {
-                    "mode": "absolute",
-                    "steps": [
-                      {
-                        "color": "rgb(31, 255, 7)",
-                        "value": 0
-                      }
-                    ]
-                  },
-                  "unit": "short"
-                },
-                "overrides": []
-              },
-              "gridPos": {
-                "h": 6,
-                "w": 3,
-                "x": 0,
-                "y": 14
-              },
-              "id": 112,
-              "options": {
-                "colorMode": "value",
-                "graphMode": "area",
-                "justifyMode": "auto",
-                "orientation": "horizontal",
-                "reduceOptions": {
-                  "calcs": [
-                    "lastNotNull"
-                  ],
-                  "fields": "",
-                  "values": false
-                },
-                "textMode": "auto",
-                "wideLayout": true
-              },
-              "pluginVersion": "12.3.1",
-              "targets": [
-                {
-                  "datasource": {
-                    "type": "loki",
-                    "uid": "$${DS_LOKI}"
-                  },
-                  "editorMode": "code",
-                  "expr": "sum(count_over_time(({job=~\".+\", app=~\"$app\", container=~\"$container\", pod=~\"$pod\"} !~ \"(?i)$exclude_pattern\")[$__range]))",
-                  "queryType": "instant",
-                  "refId": "A"
-                }
-              ],
-              "title": "All logs count",
-              "type": "stat"
-            },
-            {
-              "datasource": {
-                "type": "loki",
-                "uid": "$${DS_LOKI}"
-              },
-              "description": "Log volume split by pod for this app.",
-              "fieldConfig": {
-                "defaults": {
-                  "color": {
-                    "mode": "palette-classic"
-                  },
-                  "custom": {
-                    "hideFrom": {
-                      "legend": false,
-                      "tooltip": false,
-                      "viz": false
-                    }
-                  },
+                  "unit": "short",
                   "decimals": 0,
-                  "mappings": [],
-                  "unit": "short"
-                },
-                "overrides": []
-              },
-              "gridPos": {
-                "h": 8,
-                "w": 4,
-                "x": 3,
-                "y": 14
-              },
-              "id": 113,
-              "options": {
-                "legend": {
-                  "calcs": [],
-                  "displayMode": "table",
-                  "placement": "bottom",
-                  "showLegend": true,
-                  "values": [
-                    "value",
-                    "percent"
-                  ]
-                },
-                "pieType": "pie",
-                "reduceOptions": {
-                  "calcs": [
-                    "sum"
-                  ],
-                  "fields": "",
-                  "values": false
-                },
-                "sort": "desc",
-                "tooltip": {
-                  "hideZeros": false,
-                  "mode": "single",
-                  "sort": "none"
-                }
-              },
-              "pluginVersion": "12.3.1",
-              "targets": [
-                {
-                  "datasource": {
-                    "type": "loki",
-                    "uid": "$${DS_LOKI}"
-                  },
-                  "editorMode": "code",
-                  "expr": "sum(count_over_time(({job=~\".+\", app=~\"$app\", container=~\"$container\", pod=~\"$pod\"} !~ \"(?i)$exclude_pattern\")[$__range])) by (pod)",
-                  "legendFormat": "{{pod}}",
-                  "queryType": "instant",
-                  "refId": "A"
-                }
-              ],
-              "title": "Logs per pod",
-              "type": "piechart"
-            },
-            {
-              "datasource": {
-                "type": "loki",
-                "uid": "$${DS_LOKI}"
-              },
-              "fieldConfig": {
-                "defaults": {
-                  "color": {
-                    "mode": "palette-classic"
-                  },
-                  "custom": {
-                    "axisBorderShow": false,
-                    "axisCenteredZero": false,
-                    "axisColorMode": "text",
-                    "axisLabel": "Count",
-                    "axisPlacement": "auto",
-                    "barAlignment": 0,
-                    "barWidthFactor": 0.6,
-                    "drawStyle": "bars",
-                    "fillOpacity": 80,
-                    "gradientMode": "none",
-                    "hideFrom": {
-                      "legend": false,
-                      "tooltip": false,
-                      "viz": false
-                    },
-                    "insertNulls": false,
-                    "lineInterpolation": "linear",
-                    "lineWidth": 1,
-                    "pointSize": 5,
-                    "scaleDistribution": {
-                      "type": "linear"
-                    },
-                    "showPoints": "never",
-                    "showValues": false,
-                    "spanNulls": false,
-                    "stacking": {
-                      "group": "A",
-                      "mode": "normal"
-                    },
-                    "thresholdsStyle": {
-                      "mode": "off"
-                    }
-                  },
-                  "decimals": 0,
-                  "mappings": [],
-                  "thresholds": {
-                    "mode": "absolute",
-                    "steps": [
-                      {
-                        "color": "green",
-                        "value": 0
-                      },
-                      {
-                        "color": "red",
-                        "value": 80
-                      }
-                    ]
-                  },
-                  "unit": "short"
-                },
-                "overrides": []
-              },
-              "gridPos": {
-                "h": 8,
-                "w": 17,
-                "x": 7,
-                "y": 14
-              },
-              "id": 114,
-              "options": {
-                "legend": {
-                  "calcs": [
-                    "lastNotNull"
-                  ],
-                  "displayMode": "table",
-                  "placement": "bottom",
-                  "showLegend": true
-                },
-                "tooltip": {
-                  "hideZeros": false,
-                  "mode": "multi",
-                  "sort": "desc"
-                }
-              },
-              "pluginVersion": "12.3.1",
-              "targets": [
-                {
-                  "datasource": {
-                    "type": "loki",
-                    "uid": "$${DS_LOKI}"
-                  },
-                  "editorMode": "code",
-                  "expr": "sum(count_over_time(({job=~\".+\", app=~\"$app\", container=~\"$container\", pod=~\"$pod\"} !~ \"(?i)$exclude_pattern\")[$__interval])) by (pod)",
-                  "legendFormat": "{{pod}}",
-                  "queryType": "range",
-                  "refId": "A"
-                }
-              ],
-              "title": "Logs count over time by pod",
-              "type": "timeseries"
-            },
-            {
-              "datasource": {
-                "type": "loki",
-                "uid": "$${DS_LOKI}"
-              },
-              "description": "Total \"$search\" matches for this app in the selected time range.",
-              "fieldConfig": {
-                "defaults": {
-                  "mappings": [
-                    {
-                      "options": {
-                        "match": "null",
-                        "result": {
-                          "color": "rgb(222, 15, 43)",
-                          "text": "0"
-                        }
-                      },
-                      "type": "special"
-                    }
-                  ],
-                  "thresholds": {
-                    "mode": "absolute",
-                    "steps": [
-                      {
-                        "color": "rgb(222, 15, 43)",
-                        "value": 0
-                      }
-                    ]
-                  },
-                  "unit": "short"
-                },
-                "overrides": []
-              },
-              "gridPos": {
-                "h": 5,
-                "w": 3,
-                "x": 0,
-                "y": 22
-              },
-              "id": 115,
-              "options": {
-                "colorMode": "value",
-                "graphMode": "area",
-                "justifyMode": "auto",
-                "orientation": "horizontal",
-                "reduceOptions": {
-                  "calcs": [
-                    "lastNotNull"
-                  ],
-                  "fields": "",
-                  "values": false
-                },
-                "textMode": "auto",
-                "wideLayout": true
-              },
-              "pluginVersion": "12.3.1",
-              "targets": [
-                {
-                  "datasource": {
-                    "type": "loki",
-                    "uid": "$${DS_LOKI}"
-                  },
-                  "editorMode": "code",
-                  "expr": "sum(count_over_time(({job=~\".+\", app=~\"$app\", container=~\"$container\", pod=~\"$pod\"} |~ \"(?i)$search\" !~ \"(?i)$exclude_pattern\")[$__range]))",
-                  "queryType": "instant",
-                  "refId": "A"
-                }
-              ],
-              "title": "\"$search\" matches count",
-              "type": "stat"
-            },
-            {
-              "datasource": {
-                "type": "loki",
-                "uid": "$${DS_LOKI}"
-              },
-              "fieldConfig": {
-                "defaults": {
-                  "color": {
-                    "mode": "palette-classic"
-                  },
-                  "custom": {
-                    "hideFrom": {
-                      "legend": false,
-                      "tooltip": false,
-                      "viz": false
-                    }
-                  },
-                  "decimals": 0,
-                  "mappings": [],
-                  "unit": "short"
-                },
-                "overrides": []
-              },
-              "gridPos": {
-                "h": 8,
-                "w": 4,
-                "x": 3,
-                "y": 22
-              },
-              "id": 116,
-              "options": {
-                "legend": {
-                  "calcs": [],
-                  "displayMode": "table",
-                  "placement": "bottom",
-                  "showLegend": true,
-                  "values": [
-                    "value",
-                    "percent"
-                  ]
-                },
-                "pieType": "pie",
-                "reduceOptions": {
-                  "calcs": [
-                    "sum"
-                  ],
-                  "fields": "",
-                  "values": false
-                },
-                "sort": "desc",
-                "tooltip": {
-                  "hideZeros": false,
-                  "mode": "single",
-                  "sort": "none"
-                }
-              },
-              "pluginVersion": "12.3.1",
-              "targets": [
-                {
-                  "datasource": {
-                    "type": "loki",
-                    "uid": "$${DS_LOKI}"
-                  },
-                  "editorMode": "code",
-                  "expr": "sum(count_over_time(({job=~\".+\", app=~\"$app\", container=~\"$container\", pod=~\"$pod\"} |~ \"(?i)$search\" !~ \"(?i)$exclude_pattern\")[$__range])) by (pod)",
-                  "legendFormat": "{{pod}}",
-                  "queryType": "instant",
-                  "refId": "A"
-                }
-              ],
-              "title": "\"$search\" matches per pod",
-              "type": "piechart"
-            },
-            {
-              "datasource": {
-                "type": "loki",
-                "uid": "$${DS_LOKI}"
-              },
-              "fieldConfig": {
-                "defaults": {
-                  "color": {
-                    "mode": "palette-classic"
-                  },
-                  "custom": {
-                    "axisBorderShow": false,
-                    "axisCenteredZero": false,
-                    "axisColorMode": "text",
-                    "axisLabel": "Count",
-                    "axisPlacement": "auto",
-                    "barAlignment": 0,
-                    "barWidthFactor": 0.6,
-                    "drawStyle": "bars",
-                    "fillOpacity": 80,
-                    "gradientMode": "none",
-                    "hideFrom": {
-                      "legend": false,
-                      "tooltip": false,
-                      "viz": false
-                    },
-                    "insertNulls": false,
-                    "lineInterpolation": "linear",
-                    "lineWidth": 1,
-                    "pointSize": 5,
-                    "scaleDistribution": {
-                      "type": "linear"
-                    },
-                    "showPoints": "never",
-                    "showValues": false,
-                    "spanNulls": false,
-                    "stacking": {
-                      "group": "A",
-                      "mode": "normal"
-                    },
-                    "thresholdsStyle": {
-                      "mode": "off"
-                    }
-                  },
-                  "decimals": 0,
-                  "mappings": [],
-                  "thresholds": {
-                    "mode": "absolute",
-                    "steps": [
-                      {
-                        "color": "green",
-                        "value": 0
-                      },
-                      {
-                        "color": "red",
-                        "value": 80
-                      }
-                    ]
-                  },
-                  "unit": "short"
-                },
-                "overrides": []
-              },
-              "gridPos": {
-                "h": 8,
-                "w": 17,
-                "x": 7,
-                "y": 22
-              },
-              "id": 117,
-              "options": {
-                "legend": {
-                  "calcs": [
-                    "lastNotNull"
-                  ],
-                  "displayMode": "table",
-                  "placement": "bottom",
-                  "showLegend": true
-                },
-                "tooltip": {
-                  "hideZeros": false,
-                  "mode": "multi",
-                  "sort": "desc"
-                }
-              },
-              "pluginVersion": "12.3.1",
-              "targets": [
-                {
-                  "datasource": {
-                    "type": "loki",
-                    "uid": "$${DS_LOKI}"
-                  },
-                  "editorMode": "code",
-                  "expr": "sum(count_over_time(({job=~\".+\", app=~\"$app\", container=~\"$container\", pod=~\"$pod\"} |~ \"(?i)$search\" !~ \"(?i)$exclude_pattern\")[$__interval])) by (pod)",
-                  "legendFormat": "{{pod}}",
-                  "queryType": "range",
-                  "refId": "A"
-                }
-              ],
-              "title": "\"$search\" matches over time by pod",
-              "type": "timeseries"
-            },
-            {
-              "datasource": {
-                "type": "loki",
-                "uid": "$${DS_LOKI}"
-              },
-              "description": "\"$search\" matches as a percentage of this app's total log volume.",
-              "fieldConfig": {
-                "defaults": {
-                  "mappings": [
-                    {
-                      "options": {
-                        "match": "null",
-                        "result": {
-                          "color": "#299c46",
-                          "text": "0"
-                        }
-                      },
-                      "type": "special"
-                    }
-                  ],
-                  "max": 100,
                   "min": 0,
-                  "noValue": "0",
-                  "thresholds": {
-                    "mode": "absolute",
-                    "steps": [
-                      {
-                        "color": "#299c46",
-                        "value": 0
-                      },
-                      {
-                        "color": "rgba(237, 129, 40, 0.89)",
-                        "value": 10
-                      },
-                      {
-                        "color": "#C4162A",
-                        "value": 50
-                      }
-                    ]
+                  "color": {
+                    "mode": "palette-classic"
                   },
-                  "unit": "percent"
+                  "custom": {
+                    "drawStyle": "bars",
+                    "fillOpacity": 80,
+                    "lineWidth": 1,
+                    "showPoints": "never",
+                    "stacking": {
+                      "mode": "normal",
+                      "group": "A"
+                    }
+                  }
                 },
                 "overrides": []
               },
-              "gridPos": {
-                "h": 5,
-                "w": 3,
-                "x": 0,
-                "y": 30
-              },
-              "id": 118,
               "options": {
-                "minVizHeight": 75,
-                "minVizWidth": 75,
-                "orientation": "auto",
-                "reduceOptions": {
+                "legend": {
+                  "displayMode": "table",
+                  "placement": "right",
+                  "showLegend": true,
                   "calcs": [
-                    "mean"
+                    "sum"
                   ],
-                  "fields": "",
-                  "values": false
+                  "sortBy": "Total",
+                  "sortDesc": true
                 },
-                "showThresholdLabels": false,
-                "showThresholdMarkers": false,
-                "sizing": "auto"
+                "tooltip": {
+                  "mode": "multi",
+                  "sort": "desc"
+                }
               },
-              "pluginVersion": "12.3.1",
               "targets": [
                 {
                   "datasource": {
                     "type": "loki",
-                    "uid": "$${DS_LOKI}"
+                    "uid": "${datasource}"
                   },
                   "editorMode": "code",
-                  "expr": "sum(count_over_time(({job=~\".+\", app=~\"$app\", container=~\"$container\", pod=~\"$pod\"} |~ \"(?i)$search\" !~ \"(?i)$exclude_pattern\")[$__range])) * 100 / sum(count_over_time(({job=~\".+\", app=~\"$app\", container=~\"$container\", pod=~\"$pod\"} !~ \"(?i)$exclude_pattern\")[$__range]))",
-                  "queryType": "instant",
-                  "refId": "A"
+                  "expr": "topk(10, sum by (pod) (count_over_time({job=~\".+\", namespace=~\"$namespace\", app=~\"$app\", container=~\"$container\", pod=~\"$pod\"} !~ `(?i)$exclude` [$__auto])))",
+                  "queryType": "range",
+                  "refId": "A",
+                  "legendFormat": "{{pod}}"
                 }
-              ],
-              "title": "\"$search\" as % of $app's total logs",
-              "type": "gauge"
+              ]
+            },
+            {
+              "type": "timeseries",
+              "id": 12,
+              "title": "Matches by pod (top 10)",
+              "description": "Lines matching the search pattern, after exclude filter.",
+              "datasource": {
+                "type": "loki",
+                "uid": "${datasource}"
+              },
+              "gridPos": {
+                "h": 9,
+                "w": 12,
+                "x": 12,
+                "y": 32
+              },
+              "interval": "1m",
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "short",
+                  "decimals": 0,
+                  "min": 0,
+                  "color": {
+                    "mode": "palette-classic"
+                  },
+                  "custom": {
+                    "drawStyle": "bars",
+                    "fillOpacity": 80,
+                    "lineWidth": 1,
+                    "showPoints": "never",
+                    "stacking": {
+                      "mode": "normal",
+                      "group": "A"
+                    }
+                  }
+                },
+                "overrides": []
+              },
+              "options": {
+                "legend": {
+                  "displayMode": "table",
+                  "placement": "right",
+                  "showLegend": true,
+                  "calcs": [
+                    "sum"
+                  ],
+                  "sortBy": "Total",
+                  "sortDesc": true
+                },
+                "tooltip": {
+                  "mode": "multi",
+                  "sort": "desc"
+                }
+              },
+              "targets": [
+                {
+                  "datasource": {
+                    "type": "loki",
+                    "uid": "${datasource}"
+                  },
+                  "editorMode": "code",
+                  "expr": "topk(10, sum by (pod) (count_over_time({job=~\".+\", namespace=~\"$namespace\", app=~\"$app\", container=~\"$container\", pod=~\"$pod\"} |~ `(?i)$search` !~ `(?i)$exclude` [$__auto])))",
+                  "queryType": "range",
+                  "refId": "A",
+                  "legendFormat": "{{pod}}"
+                }
+              ]
             }
-          ],
-          "repeat": "app",
-          "title": "$app",
-          "type": "row"
+          ]
         }
-      ],
-      "preload": false,
-      "refresh": "1m",
-      "schemaVersion": 42,
-      "tags": [
-        "homelab",
-        "loki",
-        "logs"
       ],
       "templating": {
         "list": [
           {
-            "current": {
-              "text": "Loki",
-              "value": "loki"
-            },
-            "hide": 0,
-            "includeAll": false,
+            "type": "datasource",
+            "name": "datasource",
             "label": "Data source",
-            "multi": false,
-            "name": "DS_LOKI",
-            "options": [],
             "query": "loki",
             "refresh": 1,
-            "regex": "",
-            "skipUrlSync": false,
-            "type": "datasource"
+            "multi": false,
+            "includeAll": false,
+            "current": {},
+            "options": [],
+            "regex": ""
           },
           {
+            "type": "query",
+            "name": "namespace",
+            "label": "Namespace",
+            "datasource": {
+              "type": "loki",
+              "uid": "${datasource}"
+            },
+            "definition": "label_values({job=~\".+\"}, namespace)",
+            "query": "label_values({job=~\".+\"}, namespace)",
+            "refresh": 2,
+            "sort": 1,
+            "multi": true,
+            "includeAll": true,
             "allValue": ".*",
             "current": {
               "text": "All",
               "value": "$__all"
             },
-            "datasource": {
-              "type": "loki",
-              "uid": "$${DS_LOKI}"
-            },
-            "definition": "label_values({job=~\".+\"}, app)",
-            "hide": 0,
-            "includeAll": true,
-            "label": "App",
-            "multi": true,
+            "options": [],
+            "regex": ""
+          },
+          {
+            "type": "query",
             "name": "app",
-            "options": [],
-            "query": "label_values({job=~\".+\"}, app)",
+            "label": "App",
+            "datasource": {
+              "type": "loki",
+              "uid": "${datasource}"
+            },
+            "definition": "label_values({job=~\".+\", namespace=~\"$namespace\"}, app)",
+            "query": "label_values({job=~\".+\", namespace=~\"$namespace\"}, app)",
             "refresh": 2,
-            "regex": "",
-            "skipUrlSync": false,
             "sort": 1,
-            "type": "query"
-          },
-          {
+            "multi": true,
+            "includeAll": true,
             "allValue": ".*",
             "current": {
               "text": "All",
               "value": "$__all"
             },
-            "datasource": {
-              "type": "loki",
-              "uid": "$${DS_LOKI}"
-            },
-            "definition": "label_values({job=~\".+\", app=~\"$app\"}, container)",
-            "hide": 0,
-            "includeAll": true,
-            "label": "Container",
-            "multi": true,
+            "options": [],
+            "regex": ""
+          },
+          {
+            "type": "query",
             "name": "container",
-            "options": [],
-            "query": "label_values({job=~\".+\", app=~\"$app\"}, container)",
+            "label": "Container",
+            "datasource": {
+              "type": "loki",
+              "uid": "${datasource}"
+            },
+            "definition": "label_values({job=~\".+\", namespace=~\"$namespace\", app=~\"$app\"}, container)",
+            "query": "label_values({job=~\".+\", namespace=~\"$namespace\", app=~\"$app\"}, container)",
             "refresh": 2,
-            "regex": "",
-            "skipUrlSync": false,
             "sort": 1,
-            "type": "query"
-          },
-          {
+            "multi": true,
+            "includeAll": true,
             "allValue": ".*",
             "current": {
               "text": "All",
               "value": "$__all"
             },
+            "options": [],
+            "regex": ""
+          },
+          {
+            "type": "query",
+            "name": "pod",
+            "label": "Pod",
             "datasource": {
               "type": "loki",
-              "uid": "$${DS_LOKI}"
+              "uid": "${datasource}"
             },
-            "definition": "label_values({job=~\".+\", app=~\"$app\", container=~\"$container\"}, pod)",
-            "hide": 0,
-            "includeAll": true,
-            "label": "Pod",
-            "multi": true,
-            "name": "pod",
-            "options": [],
-            "query": "label_values({job=~\".+\", app=~\"$app\", container=~\"$container\"}, pod)",
+            "definition": "label_values({job=~\".+\", namespace=~\"$namespace\", app=~\"$app\", container=~\"$container\"}, pod)",
+            "query": "label_values({job=~\".+\", namespace=~\"$namespace\", app=~\"$app\", container=~\"$container\"}, pod)",
             "refresh": 2,
-            "regex": "",
-            "skipUrlSync": false,
             "sort": 1,
-            "type": "query"
+            "multi": true,
+            "includeAll": true,
+            "allValue": ".*",
+            "current": {
+              "text": "All",
+              "value": "$__all"
+            },
+            "options": [],
+            "regex": ""
           },
           {
-            "current": {
-              "text": "",
-              "value": ""
-            },
-            "hide": 0,
-            "label": "Search pattern (regex, case-insensitive)",
+            "type": "textbox",
             "name": "search",
+            "label": "Search (regex, case-insensitive)",
+            "description": "Heuristic for error-level lines across common log formats (logfmt, JSON, [ERR]). Drives 'Matching lines', 'Matches' panels and the log stream. Empty = match everything.",
+            "query": "level=(error|fatal|crit)|\"level\":\"(error|fatal|crit)|\\[(error|err|fatal)\\]|panic|exception",
+            "current": {
+              "text": "level=(error|fatal|crit)|\"level\":\"(error|fatal|crit)|\\[(error|err|fatal)\\]|panic|exception",
+              "value": "level=(error|fatal|crit)|\"level\":\"(error|fatal|crit)|\\[(error|err|fatal)\\]|panic|exception"
+            },
             "options": [
               {
                 "selected": true,
-                "text": "",
-                "value": ""
+                "text": "level=(error|fatal|crit)|\"level\":\"(error|fatal|crit)|\\[(error|err|fatal)\\]|panic|exception",
+                "value": "level=(error|fatal|crit)|\"level\":\"(error|fatal|crit)|\\[(error|err|fatal)\\]|panic|exception"
               }
-            ],
-            "query": "",
-            "skipUrlSync": false,
-            "type": "textbox"
+            ]
           },
           {
+            "type": "textbox",
+            "name": "exclude",
+            "label": "Exclude (regex, case-insensitive)",
+            "description": "Lines matching this are dropped from every panel. Default hides Loki's own query-log lines (roundtrip.go / metrics.go); set to '.^' (matches nothing) to show them. Do NOT leave empty: an empty regex matches every line.",
+            "query": "caller=(roundtrip|metrics).go",
             "current": {
-              "text": ".^",
-              "value": ".^"
+              "text": "caller=(roundtrip|metrics).go",
+              "value": "caller=(roundtrip|metrics).go"
             },
-            "hide": 0,
-            "description": "Lines matching this regex are excluded from every panel. Default '.^' never matches anything, i.e. excludes nothing.",
-            "label": "Exclude pattern (regex, case-insensitive)",
-            "name": "exclude_pattern",
             "options": [
               {
                 "selected": true,
-                "text": ".^",
-                "value": ".^"
+                "text": "caller=(roundtrip|metrics).go",
+                "value": "caller=(roundtrip|metrics).go"
               }
-            ],
-            "query": ".^",
-            "skipUrlSync": false,
-            "type": "textbox"
+            ]
           }
         ]
-      },
-      "time": {
-        "from": "now-1h",
-        "to": "now"
-      },
-      "timepicker": {
-        "refresh_intervals": [
-          "10s",
-          "30s",
-          "1m",
-          "5m",
-          "15m",
-          "30m",
-          "1h",
-          "2h",
-          "1d"
-        ]
-      },
-      "timezone": "Europe/Warsaw",
-      "title": "Homelab Logs",
-      "uid": "homelab-logs",
-      "version": 8,
-      "weekStart": ""
+      }
     }

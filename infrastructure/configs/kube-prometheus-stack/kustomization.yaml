@@ -4,5 +4,6 @@ kind: Kustomization
 resources:
   - homelab-monitoring-dashboard.yaml
   - homelab-logs-dashboard.yaml
+  - homelab-rack-dashboard.yaml
   - ingressroute.yaml
   - kromgo/ingressroute.yaml

@@ -52,6 +52,9 @@ spec:
       ruler:
         enable_api: true
 
+    lokiCanary:
+      enabled: false
+
     chunksCache:
       allocatedCPU: 100m
       allocatedMemory: 512

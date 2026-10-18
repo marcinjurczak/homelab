@@ -95,10 +95,10 @@ spec:
     extraEnvVars:
       TZ: "Europe/Warsaw"
       DNSMASQ_USER: "root"
-      FTLCONF_dhcp_active: "true"
-      FTLCONF_dhcp_start: "192.168.0.10"
-      FTLCONF_dhcp_end: "192.168.0.199"
-      FTLCONF_dhcp_router: "192.168.0.1"
+      # FTLCONF_dhcp_active: "true"
+      # FTLCONF_dhcp_start: "192.168.0.10"
+      # FTLCONF_dhcp_end: "192.168.0.199"
+      # FTLCONF_dhcp_router: "192.168.0.1"
       FTLCONF_dns_interface: "eth0"
       FTLCONF_dns_rateLimit_count: 0
       FTLCONF_dns_rateLimit_interval: 0

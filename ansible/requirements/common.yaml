@@ -1,5 +1,4 @@
 ---
 collections:
-  - name:
-      - ansible.posix
-      - community.general
+  - ansible.posix
+  - community.general

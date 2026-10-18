@@ -1,0 +1,22 @@
+---
+- name: Configure static DNS on K3S nodes
+  hosts: k3s_nodes
+  become: true
+
+  tasks:
+    - name: Configure Pi-hole DNS on eth0
+      community.general.nmcli:
+        conn_name: eth0
+        type: ethernet
+        ifname: eth0
+        gw4: 192.168.0.1
+        dns4:
+          - 192.168.0.212
+        dns4_ignore_auto: true
+        state: present
+      notify: Reapply network configuration
+
+  handlers:
+    - name: Reapply network configuration
+      ansible.builtin.command: nmcli device reapply eth0
+      changed_when: true

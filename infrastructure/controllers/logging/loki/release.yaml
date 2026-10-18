@@ -1,4 +1,3 @@
----
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
@@ -17,7 +16,18 @@ spec:
       interval: 10m
   releaseName: loki
   values:
+    # Disable Loki Canary and its validation test dependency
+    lokiCanary:
+      enabled: false
+
+    test:
+      enabled: false
+
     loki:
+      # Lower Loki's internal server logging verbosity from info to warn
+      server:
+        log_level: warn
+
       commonConfig:
         replication_factor: 1
 
@@ -51,9 +61,6 @@ spec:
         volume_enabled: true
       ruler:
         enable_api: true
-
-    lokiCanary:
-      enabled: false
 
     chunksCache:
       allocatedCPU: 100m

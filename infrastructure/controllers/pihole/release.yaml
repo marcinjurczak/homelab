@@ -28,6 +28,12 @@ spec:
       limits:
         cpu: "500m"
         memory: "256Mi"
+    probes:
+      liveness:
+        enabled: true
+      readiness:
+        enabled: true
+        initialDelaySeconds: 0
     dnsmasq:
       customDnsEntries:
         - address=/${CLUSTER_DOMAIN}/192.168.0.211

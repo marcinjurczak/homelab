@@ -208,7 +208,7 @@ spec:
         scrapeInterval: 30s
         evaluationInterval: 30s
         nodeSelector:
-          is-minipc: "true"
+          is-rpi: "true"
         resources:
           requests:
             cpu: "250m"

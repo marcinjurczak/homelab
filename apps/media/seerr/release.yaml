@@ -13,7 +13,7 @@ spec:
   releaseName: seerr
   values:
     nodeSelector:
-      is-minipc: "true"
+      is-rpi: "true"
     image:
       repository: ghcr.io/seerr-team/seerr
       tag: v3.5.0

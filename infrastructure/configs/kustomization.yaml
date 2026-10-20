@@ -13,3 +13,4 @@ resources:
   # - authentik
   - kube-prometheus-stack
   - logging
+  - blocky

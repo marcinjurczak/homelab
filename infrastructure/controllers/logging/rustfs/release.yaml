@@ -21,6 +21,9 @@ spec:
       - name: RUST_LOG
         value: "info,rustfs_scanner=warn"
 
+    podSecurityContext:
+      fsGroupChangePolicy: "OnRootMismatch"
+
     resources:
       requests:
         cpu: "200m"

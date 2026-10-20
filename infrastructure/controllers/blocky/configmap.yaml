@@ -1,0 +1,75 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: blocky-config
+  namespace: blocky
+data:
+  config.yml: |
+    ports:
+      dns: 53
+      http: 4000
+
+    upstreams:
+      init:
+        strategy: fast
+      groups:
+        default:
+          - tcp-tls:1.1.1.1:853
+          - tcp-tls:1.0.0.1:853
+          - tcp-tls:dns.quad9.net:853
+          - https://cloudflare-dns.com/dns-query
+
+    customDNS:
+      customTTL: 1h
+      filterUnmappedTypes: true
+      mapping:
+        ${CLUSTER_DOMAIN}: 192.168.0.211
+        blocky.${CLUSTER_DOMAIN}: 192.168.0.211
+
+    conditional:
+      mapping:
+        cluster.local: udp:10.43.0.10:53
+        0.168.192.in-addr.arpa: udp:192.168.0.1:53
+
+    blocking:
+      denylists:
+        ads:
+          - https://raw.githubusercontent.com/hagezi/dns-blocklists/main/hosts/multi.txt
+          - https://raw.githubusercontent.com/PolishFiltersTeam/KADhosts/master/KADhosts.txt
+          - https://raw.githubusercontent.com/FadeMind/hosts.extras/master/add.Spam/hosts
+          - https://v.firebog.net/hosts/static/w3kbl.txt
+          - https://adaway.org/hosts.txt
+          - https://v.firebog.net/hosts/AdguardDNS.txt
+          - https://v.firebog.net/hosts/Admiral.txt
+          - https://raw.githubusercontent.com/anudeepND/blacklist/master/adservers.txt
+          - https://v.firebog.net/hosts/Easylist.txt
+          - https://pgl.yoyo.org/adservers/serverlist.php?hostformat=hosts&showintro=0&mimetype=plaintext
+          - https://raw.githubusercontent.com/FadeMind/hosts.extras/master/UncheckyAds/hosts
+          - https://raw.githubusercontent.com/bigdargon/hostsVN/master/hosts
+      clientGroupsBlock:
+        default:
+          - ads
+      blockType: zeroIP
+      blockTTL: 1h
+      refreshPeriod: 4h
+      downloadTimeout: 60s
+      downloadAttempts: 3
+      downloadCooldown: 5s
+
+    caching:
+      minTime: 5m
+      maxTime: 60m
+      prefetching: true
+      prefetchExpires: 2h
+      prefetchThreshold: 3
+      cacheTimeNegative: 5m
+
+    prometheus:
+      enable: true
+      path: /metrics
+
+    log:
+      level: info
+      format: json
+      privacy: false

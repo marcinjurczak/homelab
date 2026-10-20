@@ -49,7 +49,7 @@ data:
     };
 
     const httpServices = [
-      { tag: 'pihole-web', category: 'dns', url: 'http://pihole-web.pihole.svc.cluster.local/admin/login', timeout: '10s' },
+      { tag: 'blocky-http', category: 'dns', url: 'http://blocky-http.blocky.svc.cluster.local:4000/metrics', timeout: '10s' },
       { tag: 'prometheus', category: 'monitoring', url: 'http://prometheus-prometheus.monitoring.svc.cluster.local:9090/-/healthy', timeout: '5s' },
       { tag: 'grafana', category: 'monitoring', url: 'http://grafana.monitoring.svc.cluster.local/api/health', timeout: '5s' },
       { tag: 'loki', category: 'monitoring', url: 'http://loki.logging.svc.cluster.local:3100/ready', timeout: '5s' },
@@ -73,7 +73,7 @@ data:
     ];
 
     const tcpServices = [
-      { tag: 'pihole-dns-tcp', category: 'dns', addr: 'pihole-dns-tcp.pihole.svc.cluster.local', port: 53, timeout: '5s' },
+      { tag: 'blocky-dns-tcp', category: 'dns', addr: 'blocky-dns-primary.blocky.svc.cluster.local', port: 53, timeout: '5s' },
       // { tag: 'postgres-authentik', category: 'database', addr: 'authentik-postgres-rw.authentik.svc.cluster.local', port: 5432, timeout: '5s' },
       { tag: 'postgres-immich', category: 'database', addr: 'immich-postgres-rw.immich.svc.cluster.local', port: 5432, timeout: '5s' },
       { tag: 'postgres-mealie', category: 'database', addr: 'mealie-postgres-rw.mealie.svc.cluster.local', port: 5432, timeout: '5s' },

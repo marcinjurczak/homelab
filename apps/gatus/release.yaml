@@ -108,7 +108,7 @@ spec:
           - "[RESPONSE_TIME] < 250ms"
         certificate-expiration-48h: &certificate-expiration-48h
           - "[CERTIFICATE_EXPIRATION] > 48h"
-        pihole-dns-block: &pihole-dns-block
+        dns-block: &dns-block
           - "[BODY] == 0.0.0.0"
           - "[RESPONSE_TIME] < 250ms"
       endpoints:
@@ -142,63 +142,57 @@ spec:
           <<: *default-endpoint
           conditions: *tcp-50ms
 
-        - name: pihole-web
-          group: pihole
-          url: http://pihole-web.pihole.svc.cluster.local/admin
+        - name: blocky-http
+          group: blocky
+          url: http://blocky-http.blocky.svc.cluster.local:4000/api/blocking/status
           <<: *default-endpoint
           conditions: *http-250ms
 
-        - name: pihole-dns-udp-resolve
-          group: pihole
-          url: pihole-dns-udp.pihole.svc.cluster.local:53
+        - name: blocky-primary-dns-udp-resolve
+          group: blocky
+          url: 192.168.0.212:53
           <<: *default-endpoint
           conditions: *dns-noerror-250ms
           dns:
             query-name: cloudflare.com
             query-type: A
 
-        - name: pihole-dns-udp-block
-          group: pihole
-          url: pihole-dns-udp.pihole.svc.cluster.local:53
+        - name: blocky-primary-dns-udp-block
+          group: blocky
+          url: 192.168.0.212:53
           <<: *default-endpoint
-          conditions: *pihole-dns-block
+          conditions: *dns-block
           dns:
             query-name: flurry.com
             query-type: A
 
-        - name: pihole-dns-tcp
-          group: pihole
-          url: tcp://pihole-dns-tcp.pihole.svc.cluster.local:53
+        - name: blocky-primary-dns-tcp
+          group: blocky
+          url: tcp://192.168.0.212:53
           <<: *default-endpoint
           conditions: *tcp-100ms
 
-        - name: pihole-secondary-web
-          group: pihole
-          url: http://pihole-secondary-web.pihole.svc.cluster.local/admin
-          <<: *default-endpoint
-          conditions: *http-250ms
-
-        - name: pihole-secondary-dns-udp-resolve
-          group: pihole
-          url: pihole-secondary-dns-udp.pihole.svc.cluster.local:53
+        - name: blocky-secondary-dns-udp-resolve
+          group: blocky
+          url: 192.168.0.213:53
           <<: *default-endpoint
           conditions: *dns-noerror-250ms
           dns:
             query-name: cloudflare.com
             query-type: A
 
-        - name: pihole-secondary-dns-udp-block
-          group: pihole
-          url: pihole-secondary-dns-udp.pihole.svc.cluster.local:53
+        - name: blocky-secondary-dns-udp-block
+          group: blocky
+          url: 192.168.0.213:53
           <<: *default-endpoint
-          conditions: *pihole-dns-block
+          conditions: *dns-block
           dns:
             query-name: flurry.com
             query-type: A
 
-        - name: pihole-secondary-dns-tcp
-          group: pihole
-          url: tcp://pihole-secondary-dns-tcp.pihole.svc.cluster.local:53
+        - name: blocky-secondary-dns-tcp
+          group: blocky
+          url: tcp://192.168.0.213:53
           <<: *default-endpoint
           conditions: *tcp-100ms
 

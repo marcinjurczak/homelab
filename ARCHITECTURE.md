@@ -15,7 +15,7 @@ graph TD
     C --> C3[traefik]
     C --> C4[cnpg]
     C --> C5[reflector]
-    C --> C6[pihole]
+    C --> C6[blocky]
     C --> C7[nfs-subdir-external-provisioner]
     C --> C8[longhorn]
     C --> C9[kube-prometheus-stack]
@@ -73,7 +73,7 @@ Helm charts and operators that provide core cluster capabilities:
 - **traefik**: Ingress controller and reverse proxy
 - **cnpg**: CloudNativePG PostgreSQL operator
 - **reflector**: Kubernetes secret reflection
-- **pihole**: DNS server and ad blocker
+- **blocky**: Fast, stateless DNS proxy and ad blocker
 - **nfs-subdir-external-provisioner**: NFS storage provisioning
 - **longhorn**: Distributed block storage
 - **kube-prometheus-stack**: Prometheus monitoring and Grafana dashboards
@@ -126,7 +126,7 @@ User-facing services deployed via Helm releases:
 | Certificates | `cert-manager`                                                                                      | Let's Encrypt and Cloudflare DNS-01         |
 | Databases    | `cnpg`                                                                                              | CloudNativePG operator and webhook          |
 | Storage      | `longhorn`, `snapshot-controller`, `nfs-subdir-external-provisioner`                                | Block storage, snapshots, and NFS PVCs      |
-| DNS          | `pihole`                                                                                            | DNS and ad blocking                         |
+| DNS          | `blocky`                                                                                            | DNS and ad blocking                         |
 | Networking   | `tailscale-operator`                                                                                | Tailscale operator and connectors           |
 | Monitoring   | `kube-prometheus-stack`                                                                             | Prometheus, Alertmanager, Grafana           |
 | Logging      | `loki`, `alloy`, `rustfs`                                                                           | Logs and S3-compatible object storage       |
@@ -235,12 +235,11 @@ graph TD
     FS -->|Route| NC[notification-controller]
     NC -->|Trigger| B
 
-    E[DNS Queries] -->|192.168.0.212| F[Pi-hole Primary LoadBalancer]
-    E -->|192.168.0.213| F2[Pi-hole Secondary LoadBalancer]
-    F --> G[Pi-hole Primary]
-    F2 --> G2[Pi-hole Secondary]
-    G -->|Upstream| H[Cloudflare/Internet]
-    G2 -->|Upstream| H
+    E[DNS Queries] -->|192.168.0.212| F[Blocky Primary LoadBalancer]
+    E -->|192.168.0.213| F2[Blocky Secondary LoadBalancer]
+    F --> G[Blocky HA Pods]
+    F2 --> G
+    G -->|DoT / DoH Upstream| H[Cloudflare/Quad9]
     I[VPN Mesh] -->|Tailscale Operator| J[Cluster Nodes]
     J -->|Private IPs| K[Applications]
 
@@ -252,10 +251,10 @@ graph TD
 
 - **LoadBalancer IPs**: MetalLB reserved
   - Traefik: `192.168.0.211`
-  - Pi-hole Primary: `192.168.0.212`
-  - Pi-hole Secondary: `192.168.0.213`
+  - Blocky Primary: `192.168.0.212`
+  - Blocky Secondary: `192.168.0.213`
 - **Ingress**: Traefik with TLS via cert-manager
-- **DNS**: Pi-hole with Cloudflare DNS-01 for certificates
+- **DNS**: Blocky with Cloudflare DNS-01 for certificates
 - **VPN**: Tailscale operator for secure mesh networking
 
 ## Monitoring & Observability
@@ -298,7 +297,7 @@ homelab/
 │   │   ├── traefik/
 │   │   ├── cnpg/
 │   │   ├── reflector/
-│   │   ├── pihole/
+│   │   ├── blocky/
 │   │   ├── nfs-subdir-external-provisioner/
 │   │   ├── longhorn/
 │   │   ├── kube-prometheus-stack/

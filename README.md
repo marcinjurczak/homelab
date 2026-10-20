@@ -96,7 +96,7 @@ To enable near-instant reconciliation upon pushing changes to GitHub, a webhook 
 | Certificates | cert-manager                                          | Let's Encrypt certificates via Cloudflare |
 | Databases    | CloudNativePG                                         | PostgreSQL operator and admission webhook |
 | Storage      | Longhorn, snapshot-controller, NFS subdir provisioner | Block storage, snapshots, and NFS claims  |
-| DNS          | Pi-hole                                               | LAN DNS and ad blocking                   |
+| DNS          | Blocky                                                | Fast, stateless DNS proxy and ad blocker  |
 | Networking   | Tailscale operator                                    | Private mesh access                       |
 | Monitoring   | kube-prometheus-stack                                 | Prometheus, Alertmanager, and Grafana     |
 | Logging      | Loki, Alloy, RustFS                                   | Logs and S3-compatible log storage        |
@@ -242,7 +242,7 @@ If setting up from scratch, the following must be manually configured on the clu
 | Requirement         | Details                                              |
 | ------------------- | ---------------------------------------------------- |
 | **Node Labels**     | `node-type=minipc`, `node-type=rpi`                  |
-| **MetalLB IPs**     | `192.168.0.211` (Traefik), `192.168.0.212` (Pi-hole Primary), `192.168.0.213` (Pi-hole Secondary) |
+| **MetalLB IPs**     | `192.168.0.211` (Traefik), `192.168.0.212` (Blocky Primary), `192.168.0.213` (Blocky Secondary) |
 | **Age Key**         | Secret named `sops-age` in `flux-system` namespace   |
 | **Git Credentials** | Flux needs access to read this repository            |
 

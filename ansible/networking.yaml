@@ -4,7 +4,7 @@
   become: true
 
   tasks:
-    - name: Configure Pi-hole DNS on eth0
+    - name: Configure DNS on eth0
       community.general.nmcli:
         conn_name: eth0
         type: ethernet

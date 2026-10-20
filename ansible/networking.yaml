@@ -12,6 +12,7 @@
         gw4: 192.168.0.1
         dns4:
           - 192.168.0.212
+          - 192.168.0.213
         dns4_ignore_auto: true
         state: present
       notify: Reapply network configuration

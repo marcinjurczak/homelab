@@ -172,6 +172,36 @@ spec:
           <<: *default-endpoint
           conditions: *tcp-100ms
 
+        - name: pihole-secondary-web
+          group: pihole
+          url: http://pihole-secondary-web.pihole.svc.cluster.local/admin
+          <<: *default-endpoint
+          conditions: *http-250ms
+
+        - name: pihole-secondary-dns-udp-resolve
+          group: pihole
+          url: pihole-secondary-dns-udp.pihole.svc.cluster.local:53
+          <<: *default-endpoint
+          conditions: *dns-noerror-250ms
+          dns:
+            query-name: cloudflare.com
+            query-type: A
+
+        - name: pihole-secondary-dns-udp-block
+          group: pihole
+          url: pihole-secondary-dns-udp.pihole.svc.cluster.local:53
+          <<: *default-endpoint
+          conditions: *pihole-dns-block
+          dns:
+            query-name: flurry.com
+            query-type: A
+
+        - name: pihole-secondary-dns-tcp
+          group: pihole
+          url: tcp://pihole-secondary-dns-tcp.pihole.svc.cluster.local:53
+          <<: *default-endpoint
+          conditions: *tcp-100ms
+
         - name: prometheus
           group: monitoring
           url: http://prometheus-prometheus.monitoring.svc.cluster.local:9090/-/healthy

@@ -235,20 +235,25 @@ graph TD
     FS -->|Route| NC[notification-controller]
     NC -->|Trigger| B
 
-    E[DNS Queries] -->|192.168.0.212| F[Pi-hole LoadBalancer]
-    F --> G[Pi-hole]
+    E[DNS Queries] -->|192.168.0.212| F[Pi-hole Primary LoadBalancer]
+    E -->|192.168.0.213| F2[Pi-hole Secondary LoadBalancer]
+    F --> G[Pi-hole Primary]
+    F2 --> G2[Pi-hole Secondary]
     G -->|Upstream| H[Cloudflare/Internet]
+    G2 -->|Upstream| H
     I[VPN Mesh] -->|Tailscale Operator| J[Cluster Nodes]
     J -->|Private IPs| K[Applications]
 
     style B fill:#ffe1e1
     style F fill:#ffe1e1
+    style F2 fill:#ffe1e1
     style I fill:#e1f5ff
 ```
 
 - **LoadBalancer IPs**: MetalLB reserved
   - Traefik: `192.168.0.211`
-  - Pi-hole: `192.168.0.212`
+  - Pi-hole Primary: `192.168.0.212`
+  - Pi-hole Secondary: `192.168.0.213`
 - **Ingress**: Traefik with TLS via cert-manager
 - **DNS**: Pi-hole with Cloudflare DNS-01 for certificates
 - **VPN**: Tailscale operator for secure mesh networking

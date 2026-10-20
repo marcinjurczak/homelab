@@ -25,7 +25,7 @@ data:
       "editable": true,
       "graphTooltip": 1,
       "timezone": "Europe/Warsaw",
-      "refresh": "",
+      "refresh": "1m",
       "schemaVersion": 42,
       "time": {
         "from": "now-1h",

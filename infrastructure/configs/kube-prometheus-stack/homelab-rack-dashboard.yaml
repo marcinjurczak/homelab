@@ -164,7 +164,7 @@ data:
               "description": "",
               "id": 11,
               "links": [],
-              "title": "Node Load",
+              "title": "NODE LOAD",
               "vizConfig": {
                 "group": "timeseries",
                 "kind": "VizConfig",

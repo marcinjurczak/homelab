@@ -38,6 +38,7 @@ spec:
       customDnsEntries:
         - address=/${CLUSTER_DOMAIN}/192.168.0.211
         - address=/pihole.${CLUSTER_DOMAIN}/192.168.0.212
+        - address=/pihole2.${CLUSTER_DOMAIN}/192.168.0.213
         - address=/pi.hole/192.168.0.212
     adlists:
       - https://raw.githubusercontent.com/hagezi/dns-blocklists/main/hosts/multi.txt

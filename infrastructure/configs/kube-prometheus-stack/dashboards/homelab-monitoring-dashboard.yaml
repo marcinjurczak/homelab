@@ -2,11 +2,11 @@
 apiVersion: v1
 kind: ConfigMap
 metadata:
+  name: dashboard-configmap
+  namespace: monitoring
   labels:
     grafana_dashboard: "1"
     reconcile.fluxcd.io/watch: Enabled
-  name: dashboard-configmap
-  namespace: monitoring
 data:
   homelab-dashboard.json: |-
     {

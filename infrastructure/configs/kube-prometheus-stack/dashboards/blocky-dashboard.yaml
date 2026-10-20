@@ -6,11 +6,7 @@ metadata:
   namespace: monitoring
   labels:
     grafana_dashboard: "1"
-    app.kubernetes.io/part-of: kube-prometheus-stack
     reconcile.fluxcd.io/watch: Enabled
-  annotations:
-    # Required: dashboard JSON uses ${datasource} and $vars that Flux postBuild would otherwise try to substitute.
-    kustomize.toolkit.fluxcd.io/substitute: disabled
 data:
   blocky.json: |-
     {

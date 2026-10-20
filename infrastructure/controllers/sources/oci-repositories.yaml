@@ -63,7 +63,7 @@ spec:
   interval: 1h
   url: oci://ghcr.io/home-operations/charts/kromgo
   ref:
-    tag: 0.16.1
+    tag: 0.16.2
 ---
 apiVersion: source.toolkit.fluxcd.io/v1
 kind: OCIRepository
@@ -74,4 +74,4 @@ spec:
   interval: 1h
   url: oci://ghcr.io/pajikos/charts/home-assistant
   ref:
-    tag: 0.3.85
+    tag: 0.3.87

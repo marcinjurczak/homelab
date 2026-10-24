@@ -451,6 +451,7 @@ data:
                         }
                       },
                       "decimals": 1,
+                      "min": 30,
                       "thresholds": {
                         "mode": "absolute",
                         "steps": [
@@ -480,7 +481,8 @@ data:
                     "legend": {
                       "calcs": [
                         "lastNotNull",
-                        "max"
+                        "max",
+                        "avg"
                       ],
                       "displayMode": "table",
                       "placement": "bottom",
@@ -3007,8 +3009,8 @@ data:
                               "kind": "ElementReference",
                               "name": "panel-12"
                             },
-                            "height": 8,
-                            "width": 8,
+                            "height": 10,
+                            "width": 24,
                             "x": 0,
                             "y": 8
                           }
@@ -3021,9 +3023,9 @@ data:
                               "name": "panel-13"
                             },
                             "height": 8,
-                            "width": 8,
-                            "x": 8,
-                            "y": 8
+                            "width": 12,
+                            "x": 0,
+                            "y": 18
                           }
                         },
                         {
@@ -3034,9 +3036,9 @@ data:
                               "name": "panel-14"
                             },
                             "height": 8,
-                            "width": 8,
-                            "x": 16,
-                            "y": 8
+                            "width": 12,
+                            "x": 12,
+                            "y": 18
                           }
                         }
                       ]

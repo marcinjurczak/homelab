@@ -1,0 +1,22 @@
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: node-temperature
+  namespace: monitoring
+  labels:
+    release: prometheus
+spec:
+  groups:
+    - name: node-temperature
+      rules:
+        - alert: NodeTemperatureHigh
+          expr: max by (kubernetes_node) (node_hwmon_temp_celsius) > 80
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: Node {{ $labels.kubernetes_node }} temperature is high
+            description: >-
+              Hottest hwmon sensor on {{ $labels.kubernetes_node }} has stayed above 80°C
+              for 5 minutes (current {{ $value | printf "%.1f" }}°C).

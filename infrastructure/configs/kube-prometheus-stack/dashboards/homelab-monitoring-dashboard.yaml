@@ -7,6 +7,9 @@ metadata:
   labels:
     grafana_dashboard: "1"
     reconcile.fluxcd.io/watch: Enabled
+  annotations:
+    # Required: dashboard JSON uses Grafana variables that Flux postBuild would otherwise try to substitute.
+    kustomize.toolkit.fluxcd.io/substitute: disabled
 data:
   homelab-dashboard.json: |-
     {

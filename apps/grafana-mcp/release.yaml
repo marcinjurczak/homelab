@@ -25,5 +25,24 @@ spec:
         name: grafana-mcp-secret
         key: GRAFANA_TOKEN
 
+    # Bearer token callers must send as `Authorization: Bearer <token>`. Sending
+    # it also stops MCP clients from attempting OAuth dynamic client registration.
     serverAuth:
-      token: null
+      tokenSecret:
+        name: grafana-mcp-secret
+        key: MCP_GRAFANA_SERVER_TOKEN
+
+    # Setting args replaces the image CMD, so the SSE defaults have to be
+    # restated. --allowed-hosts is required because the image default only
+    # allows loopback Host headers, which rejects everything arriving via
+    # Traefik with a 404.
+    extraArgs:
+      - --transport=sse
+      - --address=0.0.0.0:8000
+      - --allowed-hosts=grafana-mcp.${CLUSTER_DOMAIN}
+
+    readinessProbe:
+      tcpSocket:
+        port: mcp-http
+      initialDelaySeconds: 3
+      periodSeconds: 10

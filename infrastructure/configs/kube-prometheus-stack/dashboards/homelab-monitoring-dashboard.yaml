@@ -3272,7 +3272,7 @@ data:
           "timezone": "browser",
           "to": "now"
         },
-        "title": "Homelab Monitoring2",
+        "title": "Homelab Monitoring",
         "variables": [
           {
             "kind": "DatasourceVariable",

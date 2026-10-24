@@ -14,3 +14,4 @@ resources:
   # - nextcloud
   - stirling-pdf
   - k6
+  - grafana-mcp

@@ -21,12 +21,6 @@ spec:
       upgradeJob:
         enabled: true
     fullnameOverride: prometheus
-    defaultRules:
-      rules:
-        kubeApiserverAvailability: false
-        kubeApiserverBurnrate: false
-        kubeApiserverHistogram: false
-        kubeApiserverSlos: false
     alertmanager:
       fullnameOverride: alertmanager
       config:
@@ -115,13 +109,6 @@ spec:
         limits:
           cpu: "500m"
           memory: "1Gi"
-    kubelet:
-      serviceMonitor:
-        metricRelabelings:
-          - action: replace
-            sourceLabels:
-              - node
-            targetLabel: instance
     kubeControllerManager:
       endpoints:
         - 192.168.0.241

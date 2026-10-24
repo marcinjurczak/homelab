@@ -26,11 +26,11 @@ spec:
 
     resources:
       requests:
-        cpu: "200m"
-        memory: "256Mi"
+        cpu: 200m
+        memory: 512Mi
       limits:
-        cpu: "1000m"
-        memory: "1Gi"
+        cpu: 1000m
+        memory: 2Gi
 
     mode:
       standalone:

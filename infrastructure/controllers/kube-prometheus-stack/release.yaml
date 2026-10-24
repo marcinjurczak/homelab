@@ -45,9 +45,9 @@ spec:
         receivers:
           - name: default-receiver
           - name: discord-receiver
-            webhook_configs:
+            discord_configs:
               - send_resolved: true
-                api_url_file: /etc/alertmanager/secrets/alertmanager-discord-webhook-secret/webhook-url
+                webhook_url_file: /etc/alertmanager/secrets/alertmanager-discord-webhook-secret/webhook-url
         inhibit_rules: []
       alertmanagerSpec:
         secrets:

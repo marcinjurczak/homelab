@@ -3,3 +3,4 @@ kind: Kustomization
 resources:
   - grafana-mcp-secret.yaml
   - release.yaml
+  - ingressroute.yaml

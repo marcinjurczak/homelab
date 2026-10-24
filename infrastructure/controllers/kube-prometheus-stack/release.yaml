@@ -189,7 +189,6 @@ spec:
           cpu: "100m"
         limits:
           memory: "128Mi"
-          cpu: "200m"
     prometheusOperator:
       prometheusConfigReloader:
         resources:

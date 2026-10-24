@@ -137,6 +137,11 @@ spec:
         - 192.168.0.241
         - 192.168.0.242
         - 192.168.0.243
+    kubeEtcd:
+      endpoints:
+        - 192.168.0.241
+        - 192.168.0.242
+        - 192.168.0.243
     kube-state-metrics:
       fullnameOverride: kube-state-metrics
       selfMonitor:

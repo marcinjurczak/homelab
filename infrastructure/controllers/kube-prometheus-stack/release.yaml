@@ -34,10 +34,18 @@ spec:
           repeat_interval: 1h
           receiver: default-receiver
           routes:
+            # Watchdog (always-firing deadman-switch probe) and InfoInhibitor
+            # (internal meta-alert that suppresses noisy info alerts) are not
+            # actionable, so route them to a null receiver to keep them out of
+            # Discord. Watchdog's deadman behavior is handled by Gatus instead.
+            - receiver: "null"
+              matchers:
+                - alertname =~ "Watchdog|InfoInhibitor"
             - receiver: discord-receiver
               continue: true
         receivers:
           - name: default-receiver
+          - name: "null"
           - name: discord-receiver
             discord_configs:
               - send_resolved: true

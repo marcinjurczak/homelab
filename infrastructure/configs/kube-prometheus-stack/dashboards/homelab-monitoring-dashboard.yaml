@@ -1485,9 +1485,9 @@ data:
                           "kind": "DataQuery",
                           "spec": {
                             "editorMode": "code",
-                            "expr": "histogram_quantile(0.99, sum by (le, instance) (rate(etcd_disk_wal_fsync_duration_seconds_bucket[$__rate_interval])))",
+                            "expr": "histogram_quantile(0.99, sum by (le, kubernetes_node) (rate(etcd_disk_wal_fsync_duration_seconds_bucket[$__rate_interval])))",
                             "instant": false,
-                            "legendFormat": "{{instance}}",
+                            "legendFormat": "{{kubernetes_node}}",
                             "range": true
                           },
                           "version": "v0"
@@ -1500,7 +1500,7 @@ data:
                   "transformations": []
                 }
               },
-              "description": "p99 WAL fsync latency. etcd guidance is < 10ms. Needs etcd metrics scraped (k3s: etcd-expose-metrics: true). Series are keyed by 'instance'.",
+              "description": "p99 WAL fsync latency. etcd guidance is < 10ms. Needs etcd metrics scraped (k3s: etcd-expose-metrics: true). Series are keyed by 'kubernetes_node'.",
               "id": 21,
               "links": [],
               "title": "etcd WAL fsync p99",
@@ -1602,9 +1602,9 @@ data:
                           "kind": "DataQuery",
                           "spec": {
                             "editorMode": "code",
-                            "expr": "histogram_quantile(0.99, sum by (le, instance) (rate(etcd_disk_backend_commit_duration_seconds_bucket[$__rate_interval])))",
+                            "expr": "histogram_quantile(0.99, sum by (le, kubernetes_node) (rate(etcd_disk_backend_commit_duration_seconds_bucket[$__rate_interval])))",
                             "instant": false,
-                            "legendFormat": "{{instance}}",
+                            "legendFormat": "{{kubernetes_node}}",
                             "range": true
                           },
                           "version": "v0"
@@ -1741,9 +1741,9 @@ data:
                           "kind": "DataQuery",
                           "spec": {
                             "editorMode": "code",
-                            "expr": "sum by (instance) (increase(etcd_server_slow_apply_total[$__rate_interval]))",
+                            "expr": "sum by (kubernetes_node) (increase(etcd_server_slow_apply_total[$__rate_interval]))",
                             "instant": false,
-                            "legendFormat": "slow applies {{instance}}",
+                            "legendFormat": "slow applies {{kubernetes_node}}",
                             "range": true
                           },
                           "version": "v0"

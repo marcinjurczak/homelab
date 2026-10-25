@@ -137,6 +137,29 @@ spec:
         - 192.168.0.241
         - 192.168.0.242
         - 192.168.0.243
+      # Endpoints are bare IPs, so map them to node hostnames at scrape time to
+      # keep dashboard legends readable. Uses the same kubernetes_node label as
+      # node-exporter and kube-state-metrics.
+      serviceMonitor:
+        relabelings:
+          - action: replace
+            sourceLabels:
+              - __address__
+            regex: "192\\.168\\.0\\.241(:.*)?"
+            targetLabel: kubernetes_node
+            replacement: minipc-1
+          - action: replace
+            sourceLabels:
+              - __address__
+            regex: "192\\.168\\.0\\.242(:.*)?"
+            targetLabel: kubernetes_node
+            replacement: minipc-2
+          - action: replace
+            sourceLabels:
+              - __address__
+            regex: "192\\.168\\.0\\.243(:.*)?"
+            targetLabel: kubernetes_node
+            replacement: minipc-3
     kube-state-metrics:
       fullnameOverride: kube-state-metrics
       selfMonitor:

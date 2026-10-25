@@ -142,8 +142,6 @@ spec:
             regex: "192\\.168\\.0\\.243(:.*)?"
             targetLabel: kubernetes_node
             replacement: minipc-3
-          - targetLabel: cluster
-            replacement: homelab
     kubeScheduler:
       endpoints:
         - 192.168.0.241
@@ -169,8 +167,6 @@ spec:
             regex: "192\\.168\\.0\\.243(:.*)?"
             targetLabel: kubernetes_node
             replacement: minipc-3
-          - targetLabel: cluster
-            replacement: homelab
     kubeProxy:
       endpoints:
         - 192.168.0.241
@@ -196,8 +192,6 @@ spec:
             regex: "192\\.168\\.0\\.243(:.*)?"
             targetLabel: kubernetes_node
             replacement: minipc-3
-          - targetLabel: cluster
-            replacement: homelab
     kubeEtcd:
       endpoints:
         - 192.168.0.241
@@ -226,8 +220,6 @@ spec:
             regex: "192\\.168\\.0\\.243(:.*)?"
             targetLabel: kubernetes_node
             replacement: minipc-3
-          - targetLabel: cluster
-            replacement: homelab
     kube-state-metrics:
       fullnameOverride: kube-state-metrics
       selfMonitor:
@@ -241,8 +233,6 @@ spec:
               sourceLabels:
                 - __meta_kubernetes_pod_node_name
               targetLabel: kubernetes_node
-            - targetLabel: cluster
-              replacement: homelab
       resources:
         requests:
           cpu: "10m"
@@ -250,22 +240,8 @@ spec:
         limits:
           cpu: "100m"
           memory: "256Mi"
-    kubelet:
-      serviceMonitor:
-        relabelings:
-          - targetLabel: cluster
-            replacement: homelab
-    nodeExporter:
-      serviceMonitor:
-        relabelings:
-          - action: replace
-            regex: (.*)
-            replacement: $1
-            sourceLabels:
-              - __meta_kubernetes_pod_node_name
-            targetLabel: kubernetes_node
-          - targetLabel: cluster
-            replacement: homelab
+    # kubelet.serviceMonitor override removed on purpose: the chart defaults
+    # set the metrics_path label that the bundled rules and dashboards rely on.
     prometheus-node-exporter:
       fullnameOverride: node-exporter
       extraArgs:
@@ -283,8 +259,6 @@ spec:
               sourceLabels:
                 - __meta_kubernetes_pod_node_name
               targetLabel: kubernetes_node
-            - targetLabel: cluster
-              replacement: homelab
       resources:
         requests:
           memory: "64Mi"

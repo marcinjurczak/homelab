@@ -253,12 +253,6 @@ spec:
     kubelet:
       serviceMonitor:
         relabelings:
-          - action: replace
-            regex: (.*)
-            replacement: $1
-            sourceLabels:
-              - node
-            targetLabel: kubernetes_node
           - targetLabel: cluster
             replacement: homelab
     nodeExporter:

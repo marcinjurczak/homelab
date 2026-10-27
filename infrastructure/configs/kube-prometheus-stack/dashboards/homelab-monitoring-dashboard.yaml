@@ -41,7 +41,7 @@ data:
           }
         ],
         "cursorSync": "Crosshair",
-        "description": "k3s homelab: node health, compute, storage/disk I/O, etcd and workloads.",
+        "description": "k3s homelab: node health, compute, storage/disk I/O, etcd, network, pod restarts/OOM and top workload consumers.",
         "editable": true,
         "elements": {
           "panel-1": {
@@ -63,7 +63,7 @@ data:
                           "kind": "DataQuery",
                           "spec": {
                             "editorMode": "code",
-                            "expr": "sum(kube_node_status_condition{condition=\"Ready\",status=\"true\"})",
+                            "expr": "count(max by (node) (kube_node_status_condition{condition=\"Ready\",status=\"true\"} == 1)) or vector(0)",
                             "format": "time_series",
                             "instant": true,
                             "legendFormat": "",
@@ -79,7 +79,7 @@ data:
                   "transformations": []
                 }
               },
-              "description": "Nodes reporting Ready=true (kube-state-metrics).",
+              "description": "Count of unique Kubernetes nodes reporting Ready=true.",
               "id": 1,
               "links": [],
               "title": "Nodes Ready",
@@ -143,7 +143,7 @@ data:
                           "kind": "DataQuery",
                           "spec": {
                             "editorMode": "code",
-                            "expr": "100 * (1 - avg by (kubernetes_node) (rate(node_cpu_seconds_total{mode=\"idle\", kubernetes_node=~\"$HOST\"}[$__rate_interval])))",
+                            "expr": "100 * (1 - avg by (kubernetes_node) (max by (kubernetes_node, cpu) (rate(node_cpu_seconds_total{mode=\"idle\", kubernetes_node=~\"$HOST\"}[$__rate_interval]))))",
                             "instant": false,
                             "legendFormat": "{{kubernetes_node}}",
                             "range": true
@@ -158,7 +158,7 @@ data:
                   "transformations": []
                 }
               },
-              "description": "Non-idle CPU time per node, averaged over cores.",
+              "description": "Non-idle CPU time per node, averaged over unique CPU cores.",
               "id": 10,
               "links": [],
               "title": "CPU Usage",
@@ -265,7 +265,7 @@ data:
                           "kind": "DataQuery",
                           "spec": {
                             "editorMode": "code",
-                            "expr": "100 * (1 - node_memory_MemAvailable_bytes{kubernetes_node=~\"$HOST\"} / node_memory_MemTotal_bytes{kubernetes_node=~\"$HOST\"})",
+                            "expr": "100 * (1 - max by (kubernetes_node) (node_memory_MemAvailable_bytes{kubernetes_node=~\"$HOST\"}) / max by (kubernetes_node) (node_memory_MemTotal_bytes{kubernetes_node=~\"$HOST\"}))",
                             "instant": false,
                             "legendFormat": "{{kubernetes_node}}",
                             "range": true
@@ -640,7 +640,7 @@ data:
                           "kind": "DataQuery",
                           "spec": {
                             "editorMode": "code",
-                            "expr": "node_netstat_Tcp_CurrEstab{kubernetes_node=~\"$HOST\"}",
+                            "expr": "max by (kubernetes_node) (node_netstat_Tcp_CurrEstab{kubernetes_node=~\"$HOST\"})",
                             "instant": false,
                             "legendFormat": "{{kubernetes_node}}",
                             "range": true
@@ -754,7 +754,7 @@ data:
                           "kind": "DataQuery",
                           "spec": {
                             "editorMode": "code",
-                            "expr": "100 * (1 - node_filesystem_avail_bytes{kubernetes_node=~\"$HOST\", mountpoint=\"/\", fstype!~\"tmpfs|overlay\"} / node_filesystem_size_bytes{kubernetes_node=~\"$HOST\", mountpoint=\"/\", fstype!~\"tmpfs|overlay\"})",
+                            "expr": "100 * (1 - max by (kubernetes_node) (node_filesystem_avail_bytes{kubernetes_node=~\"$HOST\", mountpoint=\"/\", fstype!~\"tmpfs|overlay\"}) / max by (kubernetes_node) (node_filesystem_size_bytes{kubernetes_node=~\"$HOST\", mountpoint=\"/\", fstype!~\"tmpfs|overlay\"}))",
                             "format": "time_series",
                             "instant": true,
                             "legendFormat": "{{kubernetes_node}}",
@@ -859,7 +859,7 @@ data:
                           "kind": "DataQuery",
                           "spec": {
                             "editorMode": "code",
-                            "expr": "node_filesystem_avail_bytes{kubernetes_node=~\"$HOST\", mountpoint=\"/\", fstype!~\"tmpfs|overlay\"}",
+                            "expr": "max by (kubernetes_node) (node_filesystem_avail_bytes{kubernetes_node=~\"$HOST\", mountpoint=\"/\", fstype!~\"tmpfs|overlay\"})",
                             "instant": false,
                             "legendFormat": "{{kubernetes_node}}",
                             "range": true
@@ -972,7 +972,7 @@ data:
                           "kind": "DataQuery",
                           "spec": {
                             "editorMode": "code",
-                            "expr": "rate(node_disk_write_time_seconds_total{kubernetes_node=~\"$HOST\", device!~\"loop.*|ram.*|dm-.*|nbd.*|sr.*\"}[$__rate_interval]) / rate(node_disk_writes_completed_total{kubernetes_node=~\"$HOST\", device!~\"loop.*|ram.*|dm-.*|nbd.*|sr.*\"}[$__rate_interval])",
+                            "expr": "(\n  rate(node_disk_write_time_seconds_total{kubernetes_node=~\"$HOST\", device!~\"loop.*|ram.*|dm-.*|nbd.*|sr.*\"}[$__rate_interval])\n  /\n  rate(node_disk_writes_completed_total{kubernetes_node=~\"$HOST\", device!~\"loop.*|ram.*|dm-.*|nbd.*|sr.*\"}[$__rate_interval])\n)\nand on (kubernetes_node, device)\n(\n  rate(node_disk_writes_completed_total{kubernetes_node=~\"$HOST\", device!~\"loop.*|ram.*|dm-.*|nbd.*|sr.*\"}[$__rate_interval]) > 0\n)",
                             "instant": false,
                             "legendFormat": "{{kubernetes_node}} {{device}}",
                             "range": true
@@ -1085,7 +1085,7 @@ data:
                           "kind": "DataQuery",
                           "spec": {
                             "editorMode": "code",
-                            "expr": "rate(node_disk_io_time_seconds_total{kubernetes_node=~\"$HOST\", device!~\"loop.*|ram.*|dm-.*|nbd.*|sr.*\"}[$__rate_interval])",
+                            "expr": "max by (kubernetes_node, device) (rate(node_disk_io_time_seconds_total{kubernetes_node=~\"$HOST\", device!~\"loop.*|ram.*|dm-.*|nbd.*|sr.*\"}[$__rate_interval]))",
                             "instant": false,
                             "legendFormat": "{{kubernetes_node}} {{device}}",
                             "range": true
@@ -1207,7 +1207,7 @@ data:
                           "kind": "DataQuery",
                           "spec": {
                             "editorMode": "code",
-                            "expr": "100 * longhorn_node_storage_usage_bytes / longhorn_node_storage_capacity_bytes",
+                            "expr": "100 * max by (node) (longhorn_node_storage_usage_bytes) / clamp_min(max by (node) (longhorn_node_storage_capacity_bytes), 1)",
                             "format": "time_series",
                             "instant": true,
                             "legendFormat": "{{node}}",
@@ -1223,7 +1223,7 @@ data:
                   "transformations": []
                 }
               },
-              "description": "Longhorn disk usage per node. Shows no data if Longhorn metrics are not scraped.",
+              "description": "Longhorn disk usage per node, deduplicated by node. Shows no data if Longhorn metrics are not scraped.",
               "id": 19,
               "links": [],
               "title": "Longhorn Node Storage Used",
@@ -1312,7 +1312,7 @@ data:
                           "kind": "DataQuery",
                           "spec": {
                             "editorMode": "code",
-                            "expr": "count(kube_node_status_condition{condition=\"Ready\",status=\"true\"} == 0) or (0 * count(kube_node_status_condition{condition=\"Ready\",status=\"true\"}))",
+                            "expr": "(count(max by (node) (kube_node_status_condition{condition=\"Ready\",status=\"false\"} == 1)) or vector(0)) + (count(max by (node) (kube_node_status_condition{condition=\"Ready\",status=\"unknown\"} == 1)) or vector(0))",
                             "format": "time_series",
                             "instant": true,
                             "legendFormat": "",
@@ -1328,7 +1328,7 @@ data:
                   "transformations": []
                 }
               },
-              "description": "Nodes whose Ready condition is not true. A node that disappears entirely is not counted here; check Nodes Ready.",
+              "description": "Count of unique nodes whose Ready condition is false or unknown. Nodes that disappear entirely are not counted here; check Targets Down and Nodes Ready.",
               "id": 2,
               "links": [],
               "title": "Nodes Not Ready",
@@ -1485,7 +1485,7 @@ data:
                           "kind": "DataQuery",
                           "spec": {
                             "editorMode": "code",
-                            "expr": "histogram_quantile(0.99, sum by (le, kubernetes_node) (rate(etcd_disk_wal_fsync_duration_seconds_bucket[$__rate_interval])))",
+                            "expr": "histogram_quantile(0.99, sum by (le, kubernetes_node) (max by (le, kubernetes_node) (rate(etcd_disk_wal_fsync_duration_seconds_bucket[$__rate_interval]))))",
                             "instant": false,
                             "legendFormat": "{{kubernetes_node}}",
                             "range": true
@@ -1602,7 +1602,7 @@ data:
                           "kind": "DataQuery",
                           "spec": {
                             "editorMode": "code",
-                            "expr": "histogram_quantile(0.99, sum by (le, kubernetes_node) (rate(etcd_disk_backend_commit_duration_seconds_bucket[$__rate_interval])))",
+                            "expr": "histogram_quantile(0.99, sum by (le, kubernetes_node) (max by (le, kubernetes_node) (rate(etcd_disk_backend_commit_duration_seconds_bucket[$__rate_interval]))))",
                             "instant": false,
                             "legendFormat": "{{kubernetes_node}}",
                             "range": true
@@ -1750,13 +1750,35 @@ data:
                         },
                         "refId": "B"
                       }
+                    },
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "datasource": {
+                            "name": "${datasource}"
+                          },
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "editorMode": "code",
+                            "expr": "sum by (kubernetes_node) (increase(etcd_server_proposals_failed_total[$__rate_interval]))",
+                            "instant": false,
+                            "legendFormat": "failed proposals {{kubernetes_node}}",
+                            "range": true
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "C"
+                      }
                     }
                   ],
                   "queryOptions": {},
                   "transformations": []
                 }
               },
-              "description": "Leader elections and 'apply request took too long' events per interval.",
+              "description": "Leader elections, 'apply request took too long' events and failed raft proposals per interval.",
               "id": 23,
               "links": [],
               "title": "etcd Leader Changes & Slow Applies",
@@ -1855,7 +1877,7 @@ data:
                           "kind": "DataQuery",
                           "spec": {
                             "editorMode": "code",
-                            "expr": "sum by (kubernetes_node) (rate(node_network_receive_bytes_total{kubernetes_node=~\"$HOST\", device!~\"lo|veth.*|cni.*|flannel.*|cali.*|docker.*|br-.*\"}[$__rate_interval]))",
+                            "expr": "sum by (kubernetes_node) (max by (kubernetes_node, device) (rate(node_network_receive_bytes_total{kubernetes_node=~\"$HOST\", device!~\"lo|veth.*|cni.*|flannel.*|cali.*|docker.*|br-.*\"}[$__rate_interval])) )",
                             "instant": false,
                             "legendFormat": "{{kubernetes_node}} IN",
                             "range": true
@@ -1877,7 +1899,7 @@ data:
                           "kind": "DataQuery",
                           "spec": {
                             "editorMode": "code",
-                            "expr": "sum by (kubernetes_node) (rate(node_network_transmit_bytes_total{kubernetes_node=~\"$HOST\", device!~\"lo|veth.*|cni.*|flannel.*|cali.*|docker.*|br-.*\"}[$__rate_interval]))",
+                            "expr": "sum by (kubernetes_node) (max by (kubernetes_node, device) (rate(node_network_transmit_bytes_total{kubernetes_node=~\"$HOST\", device!~\"lo|veth.*|cni.*|flannel.*|cali.*|docker.*|br-.*\"}[$__rate_interval])) )",
                             "instant": false,
                             "legendFormat": "{{kubernetes_node}} OUT",
                             "range": true
@@ -1964,120 +1986,6 @@ data:
                         ]
                       }
                     ]
-                  },
-                  "options": {
-                    "legend": {
-                      "calcs": [],
-                      "displayMode": "list",
-                      "placement": "bottom",
-                      "showLegend": true
-                    },
-                    "tooltip": {
-                      "hideZeros": false,
-                      "mode": "multi",
-                      "sort": "desc"
-                    }
-                  }
-                },
-                "version": "13.2.4"
-              }
-            }
-          },
-          "panel-25": {
-            "kind": "Panel",
-            "spec": {
-              "data": {
-                "kind": "QueryGroup",
-                "spec": {
-                  "queries": [
-                    {
-                      "kind": "PanelQuery",
-                      "spec": {
-                        "hidden": false,
-                        "query": {
-                          "datasource": {
-                            "name": "${datasource}"
-                          },
-                          "group": "prometheus",
-                          "kind": "DataQuery",
-                          "spec": {
-                            "editorMode": "code",
-                            "expr": "sum by (namespace, pod) (increase(kube_pod_container_status_restarts_total[$__rate_interval])) > 0",
-                            "instant": false,
-                            "legendFormat": "{{namespace}}/{{pod}}",
-                            "range": true
-                          },
-                          "version": "v0"
-                        },
-                        "refId": "A"
-                      }
-                    }
-                  ],
-                  "queryOptions": {},
-                  "transformations": []
-                }
-              },
-              "description": "Restarts per pod per interval; only pods that restarted are shown.",
-              "id": 25,
-              "links": [],
-              "title": "Container Restarts",
-              "vizConfig": {
-                "group": "timeseries",
-                "kind": "VizConfig",
-                "spec": {
-                  "fieldConfig": {
-                    "defaults": {
-                      "color": {
-                        "mode": "palette-classic"
-                      },
-                      "custom": {
-                        "axisBorderShow": false,
-                        "axisCenteredZero": false,
-                        "axisColorMode": "text",
-                        "axisLabel": "",
-                        "axisPlacement": "auto",
-                        "barAlignment": 0,
-                        "barWidthFactor": 0.6,
-                        "drawStyle": "bars",
-                        "fillOpacity": 80,
-                        "gradientMode": "none",
-                        "hideFrom": {
-                          "legend": false,
-                          "tooltip": false,
-                          "viz": false
-                        },
-                        "insertNulls": false,
-                        "lineInterpolation": "linear",
-                        "lineWidth": 1,
-                        "pointSize": 5,
-                        "scaleDistribution": {
-                          "type": "linear"
-                        },
-                        "showPoints": "never",
-                        "showValues": false,
-                        "spanNulls": false,
-                        "stacking": {
-                          "group": "A",
-                          "mode": "none"
-                        },
-                        "thresholdsStyle": {
-                          "mode": "off"
-                        }
-                      },
-                      "decimals": 0,
-                      "min": 0,
-                      "thresholds": {
-                        "mode": "absolute",
-                        "steps": [
-                          {
-                            "color": "green",
-                            "value": 0
-                          }
-                        ]
-                      },
-                      "unit": "none"
-                    },
-                    "overrides": []
                   },
                   "options": {
                     "legend": {
@@ -2215,6 +2123,275 @@ data:
               }
             }
           },
+          "panel-27": {
+            "kind": "Panel",
+            "spec": {
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "datasource": {
+                            "name": "${datasource}"
+                          },
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "editorMode": "code",
+                            "expr": "count(up == 0) or vector(0)",
+                            "format": "time_series",
+                            "instant": true,
+                            "legendFormat": "",
+                            "range": false
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "A"
+                      }
+                    }
+                  ],
+                  "queryOptions": {},
+                  "transformations": []
+                }
+              },
+              "description": "Scrape targets with up == 0. A target that was never discovered or has vanished from service discovery is not counted here.",
+              "id": 27,
+              "links": [],
+              "title": "Targets Down",
+              "vizConfig": {
+                "group": "stat",
+                "kind": "VizConfig",
+                "spec": {
+                  "fieldConfig": {
+                    "defaults": {
+                      "decimals": 0,
+                      "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                          {
+                            "color": "green",
+                            "value": 0
+                          },
+                          {
+                            "color": "red",
+                            "value": 1
+                          }
+                        ]
+                      },
+                      "unit": "none"
+                    },
+                    "overrides": []
+                  },
+                  "options": {
+                    "colorMode": "value",
+                    "graphMode": "none",
+                    "justifyMode": "auto",
+                    "orientation": "auto",
+                    "percentChangeColorMode": "standard",
+                    "reduceOptions": {
+                      "calcs": [
+                        "lastNotNull"
+                      ],
+                      "fields": "",
+                      "values": false
+                    },
+                    "showPercentChange": false,
+                    "textMode": "auto",
+                    "wideLayout": true
+                  }
+                },
+                "version": "13.2.4"
+              }
+            }
+          },
+          "panel-28": {
+            "kind": "Panel",
+            "spec": {
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "datasource": {
+                            "name": "${datasource}"
+                          },
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "editorMode": "code",
+                            "expr": "sum(sum_over_time((changes(kube_pod_container_status_last_terminated_timestamp[1m]) * on (namespace, pod, container) group_left() kube_pod_container_status_last_terminated_reason{reason=\"OOMKilled\"})[24h:1m])) or vector(0)",
+                            "format": "time_series",
+                            "instant": true,
+                            "legendFormat": "",
+                            "range": false
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "A"
+                      }
+                    }
+                  ],
+                  "queryOptions": {},
+                  "transformations": []
+                }
+              },
+              "description": "Estimated count of OOMKilled last-termination timestamp changes over the last 24h. This depends on scrape history and retained pod/container metrics; it is not a durable event log.",
+              "id": 28,
+              "links": [],
+              "title": "OOMKilled Containers (24h)",
+              "vizConfig": {
+                "group": "stat",
+                "kind": "VizConfig",
+                "spec": {
+                  "fieldConfig": {
+                    "defaults": {
+                      "decimals": 0,
+                      "noValue": "N/A",
+                      "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                          {
+                            "color": "green",
+                            "value": 0
+                          },
+                          {
+                            "color": "orange",
+                            "value": 1
+                          },
+                          {
+                            "color": "red",
+                            "value": 3
+                          }
+                        ]
+                      },
+                      "unit": "none"
+                    },
+                    "overrides": []
+                  },
+                  "options": {
+                    "colorMode": "value",
+                    "graphMode": "none",
+                    "justifyMode": "auto",
+                    "orientation": "auto",
+                    "percentChangeColorMode": "standard",
+                    "reduceOptions": {
+                      "calcs": [
+                        "lastNotNull"
+                      ],
+                      "fields": "",
+                      "values": false
+                    },
+                    "showPercentChange": false,
+                    "textMode": "auto",
+                    "wideLayout": true
+                  }
+                },
+                "version": "13.2.4"
+              }
+            }
+          },
+          "panel-29": {
+            "kind": "Panel",
+            "spec": {
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "datasource": {
+                            "name": "${datasource}"
+                          },
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "editorMode": "code",
+                            "expr": "max(max by (namespace, persistentvolumeclaim) (100 * kubelet_volume_stats_used_bytes{job=\"kubelet\", metrics_path=\"/metrics\"} / clamp_min(kubelet_volume_stats_capacity_bytes{job=\"kubelet\", metrics_path=\"/metrics\"}, 1)))",
+                            "format": "time_series",
+                            "instant": true,
+                            "legendFormat": "",
+                            "range": false
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "A"
+                      }
+                    }
+                  ],
+                  "queryOptions": {},
+                  "transformations": []
+                }
+              },
+              "description": "Highest used percentage among unique PVCs, using kubelet /metrics volume statistics.",
+              "id": 29,
+              "links": [],
+              "title": "Fullest PVC",
+              "vizConfig": {
+                "group": "stat",
+                "kind": "VizConfig",
+                "spec": {
+                  "fieldConfig": {
+                    "defaults": {
+                      "decimals": 1,
+                      "noValue": "N/A",
+                      "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                          {
+                            "color": "green",
+                            "value": 0
+                          },
+                          {
+                            "color": "yellow",
+                            "value": 70
+                          },
+                          {
+                            "color": "orange",
+                            "value": 80
+                          },
+                          {
+                            "color": "red",
+                            "value": 90
+                          }
+                        ]
+                      },
+                      "unit": "percent"
+                    },
+                    "overrides": []
+                  },
+                  "options": {
+                    "colorMode": "value",
+                    "graphMode": "none",
+                    "justifyMode": "auto",
+                    "orientation": "auto",
+                    "percentChangeColorMode": "standard",
+                    "reduceOptions": {
+                      "calcs": [
+                        "lastNotNull"
+                      ],
+                      "fields": "",
+                      "values": false
+                    },
+                    "showPercentChange": false,
+                    "textMode": "auto",
+                    "wideLayout": true
+                  }
+                },
+                "version": "13.2.4"
+              }
+            }
+          },
           "panel-3": {
             "kind": "Panel",
             "spec": {
@@ -2303,6 +2480,1194 @@ data:
               }
             }
           },
+          "panel-30": {
+            "kind": "Panel",
+            "spec": {
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "datasource": {
+                            "name": "${datasource}"
+                          },
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "editorMode": "code",
+                            "expr": "rate(node_disk_written_bytes_total{kubernetes_node=~\"$HOST\", device!~\"loop.*|ram.*|dm-.*|nbd.*|sr.*\"}[$__rate_interval])",
+                            "instant": false,
+                            "legendFormat": "{{kubernetes_node}} {{device}} write",
+                            "range": true
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "A"
+                      }
+                    },
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "datasource": {
+                            "name": "${datasource}"
+                          },
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "editorMode": "code",
+                            "expr": "rate(node_disk_read_bytes_total{kubernetes_node=~\"$HOST\", device!~\"loop.*|ram.*|dm-.*|nbd.*|sr.*\"}[$__rate_interval])",
+                            "instant": false,
+                            "legendFormat": "{{kubernetes_node}} {{device}} read",
+                            "range": true
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "B"
+                      }
+                    }
+                  ],
+                  "queryOptions": {},
+                  "transformations": []
+                }
+              },
+              "description": "Bytes per second per device. Writes above zero, reads mirrored below zero.",
+              "id": 30,
+              "links": [],
+              "title": "Disk Throughput (Write / Read)",
+              "vizConfig": {
+                "group": "timeseries",
+                "kind": "VizConfig",
+                "spec": {
+                  "fieldConfig": {
+                    "defaults": {
+                      "color": {
+                        "mode": "palette-classic"
+                      },
+                      "custom": {
+                        "axisBorderShow": false,
+                        "axisCenteredZero": false,
+                        "axisColorMode": "text",
+                        "axisLabel": "",
+                        "axisPlacement": "auto",
+                        "barAlignment": 0,
+                        "barWidthFactor": 0.6,
+                        "drawStyle": "line",
+                        "fillOpacity": 10,
+                        "gradientMode": "none",
+                        "hideFrom": {
+                          "legend": false,
+                          "tooltip": false,
+                          "viz": false
+                        },
+                        "insertNulls": false,
+                        "lineInterpolation": "linear",
+                        "lineWidth": 2,
+                        "pointSize": 5,
+                        "scaleDistribution": {
+                          "type": "linear"
+                        },
+                        "showPoints": "never",
+                        "showValues": false,
+                        "spanNulls": false,
+                        "stacking": {
+                          "group": "A",
+                          "mode": "none"
+                        },
+                        "thresholdsStyle": {
+                          "mode": "off"
+                        }
+                      },
+                      "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                          {
+                            "color": "green",
+                            "value": 0
+                          }
+                        ]
+                      },
+                      "unit": "Bps"
+                    },
+                    "overrides": [
+                      {
+                        "matcher": {
+                          "id": "byRegexp",
+                          "options": "/.* read$/"
+                        },
+                        "properties": [
+                          {
+                            "id": "custom.transform",
+                            "value": "negative-Y"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  "options": {
+                    "legend": {
+                      "calcs": [],
+                      "displayMode": "list",
+                      "placement": "bottom",
+                      "showLegend": true
+                    },
+                    "tooltip": {
+                      "hideZeros": false,
+                      "mode": "multi",
+                      "sort": "desc"
+                    }
+                  }
+                },
+                "version": "13.2.4"
+              }
+            }
+          },
+          "panel-31": {
+            "kind": "Panel",
+            "spec": {
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "datasource": {
+                            "name": "${datasource}"
+                          },
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "editorMode": "code",
+                            "expr": "rate(node_pressure_io_stalled_seconds_total{kubernetes_node=~\"$HOST\"}[$__rate_interval])",
+                            "instant": false,
+                            "legendFormat": "{{kubernetes_node}}",
+                            "range": true
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "A"
+                      }
+                    }
+                  ],
+                  "queryOptions": {},
+                  "transformations": []
+                }
+              },
+              "description": "Fraction of time at least one task was stalled waiting on I/O (PSI some). Needs PSI enabled in the kernel; shows no data otherwise.",
+              "id": 31,
+              "links": [],
+              "title": "I/O Pressure (PSI)",
+              "vizConfig": {
+                "group": "timeseries",
+                "kind": "VizConfig",
+                "spec": {
+                  "fieldConfig": {
+                    "defaults": {
+                      "color": {
+                        "mode": "palette-classic"
+                      },
+                      "custom": {
+                        "axisBorderShow": false,
+                        "axisCenteredZero": false,
+                        "axisColorMode": "text",
+                        "axisLabel": "",
+                        "axisPlacement": "auto",
+                        "barAlignment": 0,
+                        "barWidthFactor": 0.6,
+                        "drawStyle": "line",
+                        "fillOpacity": 10,
+                        "gradientMode": "none",
+                        "hideFrom": {
+                          "legend": false,
+                          "tooltip": false,
+                          "viz": false
+                        },
+                        "insertNulls": false,
+                        "lineInterpolation": "linear",
+                        "lineWidth": 2,
+                        "pointSize": 5,
+                        "scaleDistribution": {
+                          "type": "linear"
+                        },
+                        "showPoints": "never",
+                        "showValues": false,
+                        "spanNulls": false,
+                        "stacking": {
+                          "group": "A",
+                          "mode": "none"
+                        },
+                        "thresholdsStyle": {
+                          "mode": "dashed"
+                        }
+                      },
+                      "max": 1,
+                      "min": 0,
+                      "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                          {
+                            "color": "green",
+                            "value": 0
+                          },
+                          {
+                            "color": "orange",
+                            "value": 0.1
+                          },
+                          {
+                            "color": "red",
+                            "value": 0.3
+                          }
+                        ]
+                      },
+                      "unit": "percentunit"
+                    },
+                    "overrides": []
+                  },
+                  "options": {
+                    "legend": {
+                      "calcs": [],
+                      "displayMode": "list",
+                      "placement": "bottom",
+                      "showLegend": true
+                    },
+                    "tooltip": {
+                      "hideZeros": false,
+                      "mode": "multi",
+                      "sort": "desc"
+                    }
+                  }
+                },
+                "version": "13.2.4"
+              }
+            }
+          },
+          "panel-32": {
+            "kind": "Panel",
+            "spec": {
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "datasource": {
+                            "name": "${datasource}"
+                          },
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "editorMode": "code",
+                            "expr": "topk(10, max by (namespace, persistentvolumeclaim) (100 * kubelet_volume_stats_used_bytes{job=\"kubelet\", metrics_path=\"/metrics\"} / clamp_min(kubelet_volume_stats_capacity_bytes{job=\"kubelet\", metrics_path=\"/metrics\"}, 1)))",
+                            "format": "time_series",
+                            "instant": true,
+                            "legendFormat": "{{namespace}}/{{persistentvolumeclaim}}",
+                            "range": false
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "A"
+                      }
+                    }
+                  ],
+                  "queryOptions": {},
+                  "transformations": []
+                }
+              },
+              "description": "Top 10 most-full unique PersistentVolumeClaims by used percentage (kubelet /metrics volume stats). For RWX/NFS claims, reported usage may reflect the shared filesystem rather than claim-exclusive data.",
+              "id": 32,
+              "links": [],
+              "title": "PVC Usage (Top 10)",
+              "vizConfig": {
+                "group": "bargauge",
+                "kind": "VizConfig",
+                "spec": {
+                  "fieldConfig": {
+                    "defaults": {
+                      "color": {
+                        "mode": "thresholds"
+                      },
+                      "decimals": 1,
+                      "max": 100,
+                      "min": 0,
+                      "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                          {
+                            "color": "green",
+                            "value": 0
+                          },
+                          {
+                            "color": "yellow",
+                            "value": 70
+                          },
+                          {
+                            "color": "orange",
+                            "value": 80
+                          },
+                          {
+                            "color": "red",
+                            "value": 90
+                          }
+                        ]
+                      },
+                      "unit": "percent"
+                    },
+                    "overrides": []
+                  },
+                  "options": {
+                    "displayMode": "gradient",
+                    "legend": {
+                      "calcs": [],
+                      "displayMode": "list",
+                      "placement": "bottom",
+                      "showLegend": false
+                    },
+                    "maxVizHeight": 300,
+                    "minVizHeight": 16,
+                    "minVizWidth": 8,
+                    "namePlacement": "auto",
+                    "orientation": "horizontal",
+                    "reduceOptions": {
+                      "calcs": [
+                        "lastNotNull"
+                      ],
+                      "fields": "",
+                      "values": false
+                    },
+                    "showUnfilled": true,
+                    "sizing": "auto",
+                    "valueMode": "color"
+                  }
+                },
+                "version": "13.2.4"
+              }
+            }
+          },
+          "panel-33": {
+            "kind": "Panel",
+            "spec": {
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "datasource": {
+                            "name": "${datasource}"
+                          },
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "editorMode": "code",
+                            "expr": "histogram_quantile(0.99, sum by (le, kubernetes_node) (max by (le, kubernetes_node) (rate(etcd_network_peer_round_trip_time_seconds_bucket[$__rate_interval]))))",
+                            "instant": false,
+                            "legendFormat": "{{kubernetes_node}}",
+                            "range": true
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "A"
+                      }
+                    }
+                  ],
+                  "queryOptions": {},
+                  "transformations": []
+                }
+              },
+              "description": "p99 round-trip time between etcd peers. Compare with the default heartbeat interval (100ms): sustained values near it cause elections regardless of disk speed.",
+              "id": 33,
+              "links": [],
+              "title": "etcd Peer RTT p99",
+              "vizConfig": {
+                "group": "timeseries",
+                "kind": "VizConfig",
+                "spec": {
+                  "fieldConfig": {
+                    "defaults": {
+                      "color": {
+                        "mode": "palette-classic"
+                      },
+                      "custom": {
+                        "axisBorderShow": false,
+                        "axisCenteredZero": false,
+                        "axisColorMode": "text",
+                        "axisLabel": "",
+                        "axisPlacement": "auto",
+                        "barAlignment": 0,
+                        "barWidthFactor": 0.6,
+                        "drawStyle": "line",
+                        "fillOpacity": 10,
+                        "gradientMode": "none",
+                        "hideFrom": {
+                          "legend": false,
+                          "tooltip": false,
+                          "viz": false
+                        },
+                        "insertNulls": false,
+                        "lineInterpolation": "linear",
+                        "lineWidth": 2,
+                        "pointSize": 5,
+                        "scaleDistribution": {
+                          "type": "linear"
+                        },
+                        "showPoints": "never",
+                        "showValues": false,
+                        "spanNulls": false,
+                        "stacking": {
+                          "group": "A",
+                          "mode": "none"
+                        },
+                        "thresholdsStyle": {
+                          "mode": "dashed"
+                        }
+                      },
+                      "min": 0,
+                      "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                          {
+                            "color": "green",
+                            "value": 0
+                          },
+                          {
+                            "color": "red",
+                            "value": 0.1
+                          }
+                        ]
+                      },
+                      "unit": "s"
+                    },
+                    "overrides": []
+                  },
+                  "options": {
+                    "legend": {
+                      "calcs": [],
+                      "displayMode": "list",
+                      "placement": "bottom",
+                      "showLegend": true
+                    },
+                    "tooltip": {
+                      "hideZeros": false,
+                      "mode": "multi",
+                      "sort": "desc"
+                    }
+                  }
+                },
+                "version": "13.2.4"
+              }
+            }
+          },
+          "panel-34": {
+            "kind": "Panel",
+            "spec": {
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "datasource": {
+                            "name": "${datasource}"
+                          },
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "editorMode": "code",
+                            "expr": "max by (kubernetes_node) (etcd_mvcc_db_total_size_in_bytes)",
+                            "instant": false,
+                            "legendFormat": "{{kubernetes_node}}",
+                            "range": true
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "A"
+                      }
+                    }
+                  ],
+                  "queryOptions": {},
+                  "transformations": []
+                }
+              },
+              "description": "Backend database size per member. etcd's default backend quota is 2 GiB.",
+              "id": 34,
+              "links": [],
+              "title": "etcd DB Size",
+              "vizConfig": {
+                "group": "timeseries",
+                "kind": "VizConfig",
+                "spec": {
+                  "fieldConfig": {
+                    "defaults": {
+                      "color": {
+                        "mode": "palette-classic"
+                      },
+                      "custom": {
+                        "axisBorderShow": false,
+                        "axisCenteredZero": false,
+                        "axisColorMode": "text",
+                        "axisLabel": "",
+                        "axisPlacement": "auto",
+                        "barAlignment": 0,
+                        "barWidthFactor": 0.6,
+                        "drawStyle": "line",
+                        "fillOpacity": 10,
+                        "gradientMode": "none",
+                        "hideFrom": {
+                          "legend": false,
+                          "tooltip": false,
+                          "viz": false
+                        },
+                        "insertNulls": false,
+                        "lineInterpolation": "linear",
+                        "lineWidth": 2,
+                        "pointSize": 5,
+                        "scaleDistribution": {
+                          "type": "linear"
+                        },
+                        "showPoints": "never",
+                        "showValues": false,
+                        "spanNulls": false,
+                        "stacking": {
+                          "group": "A",
+                          "mode": "none"
+                        },
+                        "thresholdsStyle": {
+                          "mode": "off"
+                        }
+                      },
+                      "min": 0,
+                      "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                          {
+                            "color": "green",
+                            "value": 0
+                          }
+                        ]
+                      },
+                      "unit": "bytes"
+                    },
+                    "overrides": []
+                  },
+                  "options": {
+                    "legend": {
+                      "calcs": [],
+                      "displayMode": "list",
+                      "placement": "bottom",
+                      "showLegend": true
+                    },
+                    "tooltip": {
+                      "hideZeros": false,
+                      "mode": "multi",
+                      "sort": "desc"
+                    }
+                  }
+                },
+                "version": "13.2.4"
+              }
+            }
+          },
+          "panel-35": {
+            "kind": "Panel",
+            "spec": {
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "datasource": {
+                            "name": "${datasource}"
+                          },
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "editorMode": "code",
+                            "expr": "histogram_quantile(0.99, sum by (le, verb) (rate(apiserver_request_duration_seconds_bucket{verb!~\"WATCH|CONNECT\"}[$__rate_interval])))",
+                            "instant": false,
+                            "legendFormat": "{{verb}}",
+                            "range": true
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "A"
+                      }
+                    }
+                  ],
+                  "queryOptions": {},
+                  "transformations": []
+                }
+              },
+              "description": "p99 API server request latency by verb (WATCH and CONNECT excluded, they are long-lived). Needs apiserver metrics scraped. Threshold is a rough starting point.",
+              "id": 35,
+              "links": [],
+              "title": "API Server Request p99",
+              "vizConfig": {
+                "group": "timeseries",
+                "kind": "VizConfig",
+                "spec": {
+                  "fieldConfig": {
+                    "defaults": {
+                      "color": {
+                        "mode": "palette-classic"
+                      },
+                      "custom": {
+                        "axisBorderShow": false,
+                        "axisCenteredZero": false,
+                        "axisColorMode": "text",
+                        "axisLabel": "",
+                        "axisPlacement": "auto",
+                        "barAlignment": 0,
+                        "barWidthFactor": 0.6,
+                        "drawStyle": "line",
+                        "fillOpacity": 10,
+                        "gradientMode": "none",
+                        "hideFrom": {
+                          "legend": false,
+                          "tooltip": false,
+                          "viz": false
+                        },
+                        "insertNulls": false,
+                        "lineInterpolation": "linear",
+                        "lineWidth": 2,
+                        "pointSize": 5,
+                        "scaleDistribution": {
+                          "type": "linear"
+                        },
+                        "showPoints": "never",
+                        "showValues": false,
+                        "spanNulls": false,
+                        "stacking": {
+                          "group": "A",
+                          "mode": "none"
+                        },
+                        "thresholdsStyle": {
+                          "mode": "dashed"
+                        }
+                      },
+                      "min": 0,
+                      "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                          {
+                            "color": "green",
+                            "value": 0
+                          },
+                          {
+                            "color": "red",
+                            "value": 1
+                          }
+                        ]
+                      },
+                      "unit": "s"
+                    },
+                    "overrides": []
+                  },
+                  "options": {
+                    "legend": {
+                      "calcs": [],
+                      "displayMode": "list",
+                      "placement": "bottom",
+                      "showLegend": true
+                    },
+                    "tooltip": {
+                      "hideZeros": false,
+                      "mode": "multi",
+                      "sort": "desc"
+                    }
+                  }
+                },
+                "version": "13.2.4"
+              }
+            }
+          },
+          "panel-36": {
+            "kind": "Panel",
+            "spec": {
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "datasource": {
+                            "name": "${datasource}"
+                          },
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "editorMode": "code",
+                            "expr": "topk(10, sum by (namespace, pod) (max by (namespace, pod, container) (rate(container_cpu_usage_seconds_total{container!=\"\", container!=\"POD\"}[$__rate_interval]))) )",
+                            "instant": false,
+                            "legendFormat": "{{namespace}}/{{pod}}",
+                            "range": true
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "A"
+                      }
+                    }
+                  ],
+                  "queryOptions": {},
+                  "transformations": []
+                }
+              },
+              "description": "Top 10 pods by CPU usage (cores). Not filtered by $HOST.",
+              "id": 36,
+              "links": [],
+              "title": "Top Pods by CPU",
+              "vizConfig": {
+                "group": "timeseries",
+                "kind": "VizConfig",
+                "spec": {
+                  "fieldConfig": {
+                    "defaults": {
+                      "color": {
+                        "mode": "palette-classic"
+                      },
+                      "custom": {
+                        "axisBorderShow": false,
+                        "axisCenteredZero": false,
+                        "axisColorMode": "text",
+                        "axisLabel": "",
+                        "axisPlacement": "auto",
+                        "barAlignment": 0,
+                        "barWidthFactor": 0.6,
+                        "drawStyle": "line",
+                        "fillOpacity": 10,
+                        "gradientMode": "none",
+                        "hideFrom": {
+                          "legend": false,
+                          "tooltip": false,
+                          "viz": false
+                        },
+                        "insertNulls": false,
+                        "lineInterpolation": "linear",
+                        "lineWidth": 2,
+                        "pointSize": 5,
+                        "scaleDistribution": {
+                          "type": "linear"
+                        },
+                        "showPoints": "never",
+                        "showValues": false,
+                        "spanNulls": false,
+                        "stacking": {
+                          "group": "A",
+                          "mode": "none"
+                        },
+                        "thresholdsStyle": {
+                          "mode": "off"
+                        }
+                      },
+                      "decimals": 2,
+                      "min": 0,
+                      "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                          {
+                            "color": "green",
+                            "value": 0
+                          }
+                        ]
+                      },
+                      "unit": "none"
+                    },
+                    "overrides": []
+                  },
+                  "options": {
+                    "legend": {
+                      "calcs": [
+                        "lastNotNull",
+                        "max"
+                      ],
+                      "displayMode": "table",
+                      "placement": "bottom",
+                      "showLegend": true
+                    },
+                    "tooltip": {
+                      "hideZeros": false,
+                      "mode": "multi",
+                      "sort": "desc"
+                    }
+                  }
+                },
+                "version": "13.2.4"
+              }
+            }
+          },
+          "panel-37": {
+            "kind": "Panel",
+            "spec": {
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "datasource": {
+                            "name": "${datasource}"
+                          },
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "editorMode": "code",
+                            "expr": "topk(10, sum by (namespace, pod) (max by (namespace, pod, container) (container_memory_working_set_bytes{container!=\"\", container!=\"POD\"})))",
+                            "instant": false,
+                            "legendFormat": "{{namespace}}/{{pod}}",
+                            "range": true
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "A"
+                      }
+                    }
+                  ],
+                  "queryOptions": {},
+                  "transformations": []
+                }
+              },
+              "description": "Top 10 pods by working-set memory. Not filtered by $HOST.",
+              "id": 37,
+              "links": [],
+              "title": "Top Pods by Memory",
+              "vizConfig": {
+                "group": "timeseries",
+                "kind": "VizConfig",
+                "spec": {
+                  "fieldConfig": {
+                    "defaults": {
+                      "color": {
+                        "mode": "palette-classic"
+                      },
+                      "custom": {
+                        "axisBorderShow": false,
+                        "axisCenteredZero": false,
+                        "axisColorMode": "text",
+                        "axisLabel": "",
+                        "axisPlacement": "auto",
+                        "barAlignment": 0,
+                        "barWidthFactor": 0.6,
+                        "drawStyle": "line",
+                        "fillOpacity": 10,
+                        "gradientMode": "none",
+                        "hideFrom": {
+                          "legend": false,
+                          "tooltip": false,
+                          "viz": false
+                        },
+                        "insertNulls": false,
+                        "lineInterpolation": "linear",
+                        "lineWidth": 2,
+                        "pointSize": 5,
+                        "scaleDistribution": {
+                          "type": "linear"
+                        },
+                        "showPoints": "never",
+                        "showValues": false,
+                        "spanNulls": false,
+                        "stacking": {
+                          "group": "A",
+                          "mode": "none"
+                        },
+                        "thresholdsStyle": {
+                          "mode": "off"
+                        }
+                      },
+                      "min": 0,
+                      "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                          {
+                            "color": "green",
+                            "value": 0
+                          }
+                        ]
+                      },
+                      "unit": "bytes"
+                    },
+                    "overrides": []
+                  },
+                  "options": {
+                    "legend": {
+                      "calcs": [
+                        "lastNotNull",
+                        "max"
+                      ],
+                      "displayMode": "table",
+                      "placement": "bottom",
+                      "showLegend": true
+                    },
+                    "tooltip": {
+                      "hideZeros": false,
+                      "mode": "multi",
+                      "sort": "desc"
+                    }
+                  }
+                },
+                "version": "13.2.4"
+              }
+            }
+          },
+          "panel-38": {
+            "kind": "Panel",
+            "spec": {
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "datasource": {
+                            "name": "${datasource}"
+                          },
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "editorMode": "code",
+                            "expr": "topk(10, sum by (namespace, pod) (sum by (namespace, pod, container, device) (max by (namespace, pod, container, device) (rate(container_fs_writes_bytes_total{container!=\"\", container!=\"POD\"}[$__rate_interval])))))",
+                            "instant": false,
+                            "legendFormat": "{{namespace}}/{{pod}}",
+                            "range": true
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "A"
+                      }
+                    }
+                  ],
+                  "queryOptions": {},
+                  "transformations": []
+                }
+              },
+              "description": "Top 10 pods by container filesystem write rate (cAdvisor). May not attribute hostPath writes; verify against a pod you know writes to one. Not filtered by $HOST.",
+              "id": 38,
+              "links": [],
+              "title": "Top Pods by Disk Writes",
+              "vizConfig": {
+                "group": "timeseries",
+                "kind": "VizConfig",
+                "spec": {
+                  "fieldConfig": {
+                    "defaults": {
+                      "color": {
+                        "mode": "palette-classic"
+                      },
+                      "custom": {
+                        "axisBorderShow": false,
+                        "axisCenteredZero": false,
+                        "axisColorMode": "text",
+                        "axisLabel": "",
+                        "axisPlacement": "auto",
+                        "barAlignment": 0,
+                        "barWidthFactor": 0.6,
+                        "drawStyle": "line",
+                        "fillOpacity": 10,
+                        "gradientMode": "none",
+                        "hideFrom": {
+                          "legend": false,
+                          "tooltip": false,
+                          "viz": false
+                        },
+                        "insertNulls": false,
+                        "lineInterpolation": "linear",
+                        "lineWidth": 2,
+                        "pointSize": 5,
+                        "scaleDistribution": {
+                          "type": "linear"
+                        },
+                        "showPoints": "never",
+                        "showValues": false,
+                        "spanNulls": false,
+                        "stacking": {
+                          "group": "A",
+                          "mode": "none"
+                        },
+                        "thresholdsStyle": {
+                          "mode": "off"
+                        }
+                      },
+                      "min": 0,
+                      "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                          {
+                            "color": "green",
+                            "value": 0
+                          }
+                        ]
+                      },
+                      "unit": "Bps"
+                    },
+                    "overrides": []
+                  },
+                  "options": {
+                    "legend": {
+                      "calcs": [
+                        "lastNotNull",
+                        "max"
+                      ],
+                      "displayMode": "table",
+                      "placement": "bottom",
+                      "showLegend": true
+                    },
+                    "tooltip": {
+                      "hideZeros": false,
+                      "mode": "multi",
+                      "sort": "desc"
+                    }
+                  }
+                },
+                "version": "13.2.4"
+              }
+            }
+          },
+          "panel-39": {
+            "kind": "Panel",
+            "spec": {
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "datasource": {
+                            "name": "${datasource}"
+                          },
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "editorMode": "code",
+                            "expr": "sum by (namespace, pod) (max by (namespace, pod, container) (increase(kube_pod_container_status_restarts_total[$__rate_interval]))) > 0",
+                            "format": "time_series",
+                            "instant": false,
+                            "legendFormat": "{{namespace}}/{{pod}}",
+                            "range": true
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "A"
+                      }
+                    }
+                  ],
+                  "queryOptions": {},
+                  "transformations": []
+                }
+              },
+              "description": "Only pods with one or more container restarts in the evaluated interval are shown. The series is the restart count per pod per interval.",
+              "id": 39,
+              "links": [],
+              "title": "Pod Restarts",
+              "vizConfig": {
+                "group": "timeseries",
+                "kind": "VizConfig",
+                "spec": {
+                  "fieldConfig": {
+                    "defaults": {
+                      "color": {
+                        "mode": "palette-classic"
+                      },
+                      "custom": {
+                        "axisBorderShow": false,
+                        "axisCenteredZero": false,
+                        "axisColorMode": "text",
+                        "axisLabel": "",
+                        "axisPlacement": "auto",
+                        "barAlignment": 0,
+                        "barWidthFactor": 0.6,
+                        "drawStyle": "bars",
+                        "fillOpacity": 80,
+                        "gradientMode": "none",
+                        "hideFrom": {
+                          "legend": false,
+                          "tooltip": false,
+                          "viz": false
+                        },
+                        "insertNulls": false,
+                        "lineInterpolation": "linear",
+                        "lineWidth": 1,
+                        "pointSize": 5,
+                        "scaleDistribution": {
+                          "type": "linear"
+                        },
+                        "showPoints": "never",
+                        "showValues": false,
+                        "spanNulls": false,
+                        "stacking": {
+                          "group": "A",
+                          "mode": "none"
+                        },
+                        "thresholdsStyle": {
+                          "mode": "off"
+                        }
+                      },
+                      "decimals": 0,
+                      "min": 0,
+                      "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                          {
+                            "color": "green",
+                            "value": 0
+                          }
+                        ]
+                      },
+                      "unit": "short"
+                    },
+                    "overrides": []
+                  },
+                  "options": {
+                    "legend": {
+                      "calcs": [
+                        "lastNotNull",
+                        "max"
+                      ],
+                      "displayMode": "table",
+                      "placement": "bottom",
+                      "showLegend": true
+                    },
+                    "tooltip": {
+                      "hideZeros": false,
+                      "mode": "multi",
+                      "sort": "desc"
+                    }
+                  }
+                },
+                "version": "13.2.4"
+              }
+            }
+          },
           "panel-4": {
             "kind": "Panel",
             "spec": {
@@ -2338,7 +3703,7 @@ data:
                   "transformations": []
                 }
               },
-              "description": "Pods in Pending, Failed or Unknown phase.",
+              "description": "Pods in Pending, Failed or Unknown phase, deduplicated by namespace, pod and phase.",
               "id": 4,
               "links": [],
               "title": "Pods Pending/Failed",
@@ -2391,6 +3756,477 @@ data:
               }
             }
           },
+          "panel-40": {
+            "kind": "Panel",
+            "spec": {
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "datasource": {
+                            "name": "${datasource}"
+                          },
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "editorMode": "code",
+                            "expr": "sum by (namespace, pod) (changes(kube_pod_container_status_last_terminated_timestamp[$__rate_interval]) * on (namespace, pod, container) group_left() kube_pod_container_status_last_terminated_reason{reason=\"OOMKilled\"}) > 0",
+                            "format": "time_series",
+                            "instant": false,
+                            "legendFormat": "{{namespace}}/{{pod}}",
+                            "range": true
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "A"
+                      }
+                    }
+                  ],
+                  "queryOptions": {},
+                  "transformations": []
+                }
+              },
+              "description": "Shows pods with a change in container last-termination timestamp during the interval, filtered to samples whose recorded last termination reason is OOMKilled. Spikes indicate observed OOMKilled terminations. kube-state-metrics exposes the last termination state, not a durable event stream, so rapid repeated terminations between scrapes may be missed.",
+              "id": 40,
+              "links": [],
+              "title": "OOMKilled Pods",
+              "vizConfig": {
+                "group": "timeseries",
+                "kind": "VizConfig",
+                "spec": {
+                  "fieldConfig": {
+                    "defaults": {
+                      "color": {
+                        "mode": "palette-classic"
+                      },
+                      "custom": {
+                        "axisBorderShow": false,
+                        "axisCenteredZero": false,
+                        "axisColorMode": "text",
+                        "axisLabel": "",
+                        "axisPlacement": "auto",
+                        "barAlignment": 0,
+                        "barWidthFactor": 0.6,
+                        "drawStyle": "bars",
+                        "fillOpacity": 80,
+                        "gradientMode": "none",
+                        "hideFrom": {
+                          "legend": false,
+                          "tooltip": false,
+                          "viz": false
+                        },
+                        "insertNulls": false,
+                        "lineInterpolation": "linear",
+                        "lineWidth": 1,
+                        "pointSize": 5,
+                        "scaleDistribution": {
+                          "type": "linear"
+                        },
+                        "showPoints": "never",
+                        "showValues": false,
+                        "spanNulls": false,
+                        "stacking": {
+                          "group": "A",
+                          "mode": "none"
+                        },
+                        "thresholdsStyle": {
+                          "mode": "off"
+                        }
+                      },
+                      "decimals": 0,
+                      "min": 0,
+                      "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                          {
+                            "color": "green",
+                            "value": 0
+                          }
+                        ]
+                      },
+                      "unit": "short"
+                    },
+                    "overrides": []
+                  },
+                  "options": {
+                    "legend": {
+                      "calcs": [
+                        "lastNotNull",
+                        "max"
+                      ],
+                      "displayMode": "table",
+                      "placement": "bottom",
+                      "showLegend": true
+                    },
+                    "tooltip": {
+                      "hideZeros": false,
+                      "mode": "multi",
+                      "sort": "desc"
+                    }
+                  }
+                },
+                "version": "13.2.4"
+              }
+            }
+          },
+          "panel-41": {
+            "kind": "Panel",
+            "spec": {
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "datasource": {
+                            "name": "${datasource}"
+                          },
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "editorMode": "code",
+                            "expr": "topk(10, 100 * max by (namespace, pod, container) (container_memory_working_set_bytes{container!=\"\", container!=\"POD\"}) / on (namespace, pod, container) max by (namespace, pod, container) (kube_pod_container_resource_limits{resource=\"memory\", container!=\"\", container!=\"POD\"} > 0))",
+                            "format": "time_series",
+                            "instant": false,
+                            "legendFormat": "{{namespace}}/{{pod}}/{{container}}",
+                            "range": true
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "A"
+                      }
+                    }
+                  ],
+                  "queryOptions": {},
+                  "transformations": []
+                }
+              },
+              "description": "Top 10 containers by working-set memory as a percentage of their configured non-zero memory limit. Useful for spotting workloads approaching OOM conditions.",
+              "id": 41,
+              "links": [],
+              "title": "Top Pods by Memory Limit (%)",
+              "vizConfig": {
+                "group": "timeseries",
+                "kind": "VizConfig",
+                "spec": {
+                  "fieldConfig": {
+                    "defaults": {
+                      "color": {
+                        "mode": "palette-classic"
+                      },
+                      "custom": {
+                        "axisBorderShow": false,
+                        "axisCenteredZero": false,
+                        "axisColorMode": "text",
+                        "axisLabel": "",
+                        "axisPlacement": "auto",
+                        "barAlignment": 0,
+                        "barWidthFactor": 0.6,
+                        "drawStyle": "bars",
+                        "fillOpacity": 80,
+                        "gradientMode": "none",
+                        "hideFrom": {
+                          "legend": false,
+                          "tooltip": false,
+                          "viz": false
+                        },
+                        "insertNulls": false,
+                        "lineInterpolation": "linear",
+                        "lineWidth": 1,
+                        "pointSize": 5,
+                        "scaleDistribution": {
+                          "type": "linear"
+                        },
+                        "showPoints": "never",
+                        "showValues": false,
+                        "spanNulls": false,
+                        "stacking": {
+                          "group": "A",
+                          "mode": "none"
+                        },
+                        "thresholdsStyle": {
+                          "mode": "off"
+                        }
+                      },
+                      "decimals": 1,
+                      "max": 100,
+                      "min": 0,
+                      "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                          {
+                            "color": "green",
+                            "value": 0
+                          }
+                        ]
+                      },
+                      "unit": "percent"
+                    },
+                    "overrides": []
+                  },
+                  "options": {
+                    "legend": {
+                      "calcs": [
+                        "lastNotNull",
+                        "max"
+                      ],
+                      "displayMode": "table",
+                      "placement": "bottom",
+                      "showLegend": true,
+                      "sortBy": "Max",
+                      "sortDesc": true
+                    },
+                    "tooltip": {
+                      "hideZeros": false,
+                      "mode": "multi",
+                      "sort": "desc"
+                    }
+                  }
+                },
+                "version": "13.2.4"
+              }
+            }
+          },
+          "panel-42": {
+            "kind": "Panel",
+            "spec": {
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "datasource": {
+                            "name": "${datasource}"
+                          },
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "editorMode": "code",
+                            "expr": "max(node_hwmon_temp_celsius{kubernetes_node=\"minipc-1\", kubernetes_node=~\"$HOST\"})",
+                            "format": "time_series",
+                            "instant": true,
+                            "legendFormat": "minipc-1",
+                            "range": false
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "A"
+                      }
+                    },
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "datasource": {
+                            "name": "${datasource}"
+                          },
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "editorMode": "code",
+                            "expr": "max(node_hwmon_temp_celsius{kubernetes_node=\"minipc-2\", kubernetes_node=~\"$HOST\"})",
+                            "format": "time_series",
+                            "instant": true,
+                            "legendFormat": "minipc-2",
+                            "range": false
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "B"
+                      }
+                    },
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "datasource": {
+                            "name": "${datasource}"
+                          },
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "editorMode": "code",
+                            "expr": "max(node_hwmon_temp_celsius{kubernetes_node=\"minipc-3\", kubernetes_node=~\"$HOST\"})",
+                            "format": "time_series",
+                            "instant": true,
+                            "legendFormat": "minipc-3",
+                            "range": false
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "C"
+                      }
+                    },
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "datasource": {
+                            "name": "${datasource}"
+                          },
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "editorMode": "code",
+                            "expr": "max(node_hwmon_temp_celsius{kubernetes_node=\"rpi4-1\", kubernetes_node=~\"$HOST\"})",
+                            "format": "time_series",
+                            "instant": true,
+                            "legendFormat": "rpi4-1",
+                            "range": false
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "G"
+                      }
+                    },
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "datasource": {
+                            "name": "${datasource}"
+                          },
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "editorMode": "code",
+                            "expr": "max(node_hwmon_temp_celsius{kubernetes_node=\"rpi5-1\", kubernetes_node=~\"$HOST\"})",
+                            "format": "time_series",
+                            "instant": true,
+                            "legendFormat": "rpi5-1",
+                            "range": false
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "D"
+                      }
+                    },
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "datasource": {
+                            "name": "${datasource}"
+                          },
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "editorMode": "code",
+                            "expr": "max(node_hwmon_temp_celsius{kubernetes_node=\"rpi5-2\", kubernetes_node=~\"$HOST\"})",
+                            "format": "time_series",
+                            "instant": true,
+                            "legendFormat": "rpi5-2",
+                            "range": false
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "E"
+                      }
+                    },
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "datasource": {
+                            "name": "${datasource}"
+                          },
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "editorMode": "code",
+                            "expr": "max(node_hwmon_temp_celsius{kubernetes_node=\"rpi5-3\", kubernetes_node=~\"$HOST\"})",
+                            "format": "time_series",
+                            "instant": true,
+                            "legendFormat": "rpi5-3",
+                            "range": false
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "F"
+                      }
+                    }
+                  ],
+                  "queryOptions": {},
+                  "transformations": []
+                }
+              },
+              "description": "Current hottest hwmon sensor per node, in the requested node order: minipc-1, minipc-2, minipc-3, rpi5-1, rpi5-2, rpi5-3, rpi4-1.",
+              "id": 42,
+              "links": [],
+              "title": "Node Temp",
+              "vizConfig": {
+                "group": "stat",
+                "kind": "VizConfig",
+                "spec": {
+                  "fieldConfig": {
+                    "defaults": {
+                      "decimals": 0,
+                      "fieldMinMax": false,
+                      "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                          {
+                            "color": "green",
+                            "value": 0
+                          },
+                          {
+                            "color": "yellow",
+                            "value": 70
+                          },
+                          {
+                            "color": "orange",
+                            "value": 75
+                          },
+                          {
+                            "color": "red",
+                            "value": 80
+                          }
+                        ]
+                      },
+                      "unit": "celsius"
+                    },
+                    "overrides": []
+                  },
+                  "options": {
+                    "colorMode": "background",
+                    "graphMode": "none",
+                    "justifyMode": "center",
+                    "orientation": "vertical",
+                    "percentChangeColorMode": "standard",
+                    "reduceOptions": {
+                      "calcs": [
+                        "lastNotNull"
+                      ],
+                      "fields": "",
+                      "values": false
+                    },
+                    "showPercentChange": false,
+                    "textMode": "value_and_name",
+                    "wideLayout": true
+                  }
+                },
+                "version": "13.2.4"
+              }
+            }
+          },
           "panel-5": {
             "kind": "Panel",
             "spec": {
@@ -2410,7 +4246,7 @@ data:
                           "kind": "DataQuery",
                           "spec": {
                             "editorMode": "code",
-                            "expr": "sum(increase(kube_pod_container_status_restarts_total[1h]))",
+                            "expr": "sum(max by (namespace, pod, container) (increase(kube_pod_container_status_restarts_total[1h])))",
                             "format": "time_series",
                             "instant": true,
                             "legendFormat": "",
@@ -2589,7 +4425,7 @@ data:
                           "kind": "DataQuery",
                           "spec": {
                             "editorMode": "code",
-                            "expr": "count(node_cpu_seconds_total{mode=\"idle\", kubernetes_node=~\"$HOST\"})",
+                            "expr": "count(count by (kubernetes_node, cpu) (node_cpu_seconds_total{mode=\"idle\", kubernetes_node=~\"$HOST\"}))",
                             "format": "time_series",
                             "instant": true,
                             "legendFormat": "",
@@ -2669,7 +4505,7 @@ data:
                           "kind": "DataQuery",
                           "spec": {
                             "editorMode": "code",
-                            "expr": "sum(node_memory_MemTotal_bytes{kubernetes_node=~\"$HOST\"})",
+                            "expr": "sum(max by (kubernetes_node) (node_memory_MemTotal_bytes{kubernetes_node=~\"$HOST\"}))",
                             "format": "time_series",
                             "instant": true,
                             "legendFormat": "",
@@ -2750,15 +4586,153 @@ data:
                           "kind": "DataQuery",
                           "spec": {
                             "editorMode": "code",
-                            "expr": "kube_node_status_condition{condition=\"Ready\",status=\"true\",node=~\"$HOST\"}",
+                            "expr": "max(kube_node_status_condition{condition=\"Ready\",status=\"true\",node=\"minipc-1\",node=~\"$HOST\"})",
                             "format": "time_series",
                             "instant": true,
-                            "legendFormat": "{{node}}",
+                            "legendFormat": "minipc-1",
                             "range": false
                           },
                           "version": "v0"
                         },
                         "refId": "A"
+                      }
+                    },
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "datasource": {
+                            "name": "${datasource}"
+                          },
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "editorMode": "code",
+                            "expr": "max(kube_node_status_condition{condition=\"Ready\",status=\"true\",node=\"minipc-2\",node=~\"$HOST\"})",
+                            "format": "time_series",
+                            "instant": true,
+                            "legendFormat": "minipc-2",
+                            "range": false
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "B"
+                      }
+                    },
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "datasource": {
+                            "name": "${datasource}"
+                          },
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "editorMode": "code",
+                            "expr": "max(kube_node_status_condition{condition=\"Ready\",status=\"true\",node=\"minipc-3\",node=~\"$HOST\"})",
+                            "format": "time_series",
+                            "instant": true,
+                            "legendFormat": "minipc-3",
+                            "range": false
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "C"
+                      }
+                    },
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "datasource": {
+                            "name": "${datasource}"
+                          },
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "editorMode": "code",
+                            "expr": "max(kube_node_status_condition{condition=\"Ready\",status=\"true\",node=\"rpi4-1\",node=~\"$HOST\"})",
+                            "format": "time_series",
+                            "instant": true,
+                            "legendFormat": "rpi4-1",
+                            "range": false
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "G"
+                      }
+                    },
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "datasource": {
+                            "name": "${datasource}"
+                          },
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "editorMode": "code",
+                            "expr": "max(kube_node_status_condition{condition=\"Ready\",status=\"true\",node=\"rpi5-1\",node=~\"$HOST\"})",
+                            "format": "time_series",
+                            "instant": true,
+                            "legendFormat": "rpi5-1",
+                            "range": false
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "D"
+                      }
+                    },
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "datasource": {
+                            "name": "${datasource}"
+                          },
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "editorMode": "code",
+                            "expr": "max(kube_node_status_condition{condition=\"Ready\",status=\"true\",node=\"rpi5-2\",node=~\"$HOST\"})",
+                            "format": "time_series",
+                            "instant": true,
+                            "legendFormat": "rpi5-2",
+                            "range": false
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "E"
+                      }
+                    },
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "datasource": {
+                            "name": "${datasource}"
+                          },
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "editorMode": "code",
+                            "expr": "max(kube_node_status_condition{condition=\"Ready\",status=\"true\",node=\"rpi5-3\",node=~\"$HOST\"})",
+                            "format": "time_series",
+                            "instant": true,
+                            "legendFormat": "rpi5-3",
+                            "range": false
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "F"
                       }
                     }
                   ],
@@ -2766,7 +4740,7 @@ data:
                   "transformations": []
                 }
               },
-              "description": "Per-node Ready condition from kube-state-metrics. Uses the 'node' label; $HOST values must match node names.",
+              "description": "Per-node Ready condition from kube-state-metrics, in the requested node order: minipc-1, minipc-2, minipc-3, rpi5-1, rpi5-2, rpi5-3, rpi4-1.",
               "id": 9,
               "links": [],
               "title": "Node Ready",
@@ -2814,7 +4788,7 @@ data:
                     "colorMode": "background",
                     "graphMode": "none",
                     "justifyMode": "center",
-                    "orientation": "auto",
+                    "orientation": "vertical",
                     "percentChangeColorMode": "standard",
                     "reduceOptions": {
                       "calcs": [
@@ -2853,7 +4827,7 @@ data:
                               "name": "panel-1"
                             },
                             "height": 4,
-                            "width": 3,
+                            "width": 4,
                             "x": 0,
                             "y": 0
                           }
@@ -2866,8 +4840,21 @@ data:
                               "name": "panel-2"
                             },
                             "height": 4,
-                            "width": 3,
-                            "x": 3,
+                            "width": 4,
+                            "x": 4,
+                            "y": 0
+                          }
+                        },
+                        {
+                          "kind": "GridLayoutItem",
+                          "spec": {
+                            "element": {
+                              "kind": "ElementReference",
+                              "name": "panel-27"
+                            },
+                            "height": 4,
+                            "width": 4,
+                            "x": 8,
                             "y": 0
                           }
                         },
@@ -2879,8 +4866,8 @@ data:
                               "name": "panel-3"
                             },
                             "height": 4,
-                            "width": 3,
-                            "x": 6,
+                            "width": 4,
+                            "x": 12,
                             "y": 0
                           }
                         },
@@ -2892,8 +4879,8 @@ data:
                               "name": "panel-4"
                             },
                             "height": 4,
-                            "width": 3,
-                            "x": 9,
+                            "width": 4,
+                            "x": 16,
                             "y": 0
                           }
                         },
@@ -2905,9 +4892,22 @@ data:
                               "name": "panel-5"
                             },
                             "height": 4,
-                            "width": 3,
-                            "x": 12,
+                            "width": 4,
+                            "x": 20,
                             "y": 0
+                          }
+                        },
+                        {
+                          "kind": "GridLayoutItem",
+                          "spec": {
+                            "element": {
+                              "kind": "ElementReference",
+                              "name": "panel-28"
+                            },
+                            "height": 4,
+                            "width": 4,
+                            "x": 0,
+                            "y": 4
                           }
                         },
                         {
@@ -2918,9 +4918,35 @@ data:
                               "name": "panel-6"
                             },
                             "height": 4,
-                            "width": 3,
-                            "x": 15,
-                            "y": 0
+                            "width": 4,
+                            "x": 4,
+                            "y": 4
+                          }
+                        },
+                        {
+                          "kind": "GridLayoutItem",
+                          "spec": {
+                            "element": {
+                              "kind": "ElementReference",
+                              "name": "panel-20"
+                            },
+                            "height": 4,
+                            "width": 4,
+                            "x": 8,
+                            "y": 4
+                          }
+                        },
+                        {
+                          "kind": "GridLayoutItem",
+                          "spec": {
+                            "element": {
+                              "kind": "ElementReference",
+                              "name": "panel-29"
+                            },
+                            "height": 4,
+                            "width": 4,
+                            "x": 12,
+                            "y": 4
                           }
                         },
                         {
@@ -2931,9 +4957,9 @@ data:
                               "name": "panel-7"
                             },
                             "height": 4,
-                            "width": 3,
-                            "x": 18,
-                            "y": 0
+                            "width": 4,
+                            "x": 16,
+                            "y": 4
                           }
                         },
                         {
@@ -2944,9 +4970,9 @@ data:
                               "name": "panel-8"
                             },
                             "height": 4,
-                            "width": 3,
-                            "x": 21,
-                            "y": 0
+                            "width": 4,
+                            "x": 20,
+                            "y": 4
                           }
                         }
                       ]
@@ -2970,49 +4996,10 @@ data:
                               "kind": "ElementReference",
                               "name": "panel-9"
                             },
-                            "height": 8,
-                            "width": 4,
+                            "height": 4,
+                            "width": 8,
                             "x": 0,
                             "y": 0
-                          }
-                        },
-                        {
-                          "kind": "GridLayoutItem",
-                          "spec": {
-                            "element": {
-                              "kind": "ElementReference",
-                              "name": "panel-10"
-                            },
-                            "height": 8,
-                            "width": 10,
-                            "x": 4,
-                            "y": 0
-                          }
-                        },
-                        {
-                          "kind": "GridLayoutItem",
-                          "spec": {
-                            "element": {
-                              "kind": "ElementReference",
-                              "name": "panel-11"
-                            },
-                            "height": 8,
-                            "width": 10,
-                            "x": 14,
-                            "y": 0
-                          }
-                        },
-                        {
-                          "kind": "GridLayoutItem",
-                          "spec": {
-                            "element": {
-                              "kind": "ElementReference",
-                              "name": "panel-12"
-                            },
-                            "height": 10,
-                            "width": 24,
-                            "x": 0,
-                            "y": 8
                           }
                         },
                         {
@@ -3023,9 +5010,9 @@ data:
                               "name": "panel-13"
                             },
                             "height": 8,
-                            "width": 12,
-                            "x": 0,
-                            "y": 18
+                            "width": 8,
+                            "x": 8,
+                            "y": 0
                           }
                         },
                         {
@@ -3036,9 +5023,61 @@ data:
                               "name": "panel-14"
                             },
                             "height": 8,
-                            "width": 12,
-                            "x": 12,
-                            "y": 18
+                            "width": 8,
+                            "x": 16,
+                            "y": 0
+                          }
+                        },
+                        {
+                          "kind": "GridLayoutItem",
+                          "spec": {
+                            "element": {
+                              "kind": "ElementReference",
+                              "name": "panel-42"
+                            },
+                            "height": 4,
+                            "width": 8,
+                            "x": 0,
+                            "y": 4
+                          }
+                        },
+                        {
+                          "kind": "GridLayoutItem",
+                          "spec": {
+                            "element": {
+                              "kind": "ElementReference",
+                              "name": "panel-12"
+                            },
+                            "height": 12,
+                            "width": 8,
+                            "x": 0,
+                            "y": 8
+                          }
+                        },
+                        {
+                          "kind": "GridLayoutItem",
+                          "spec": {
+                            "element": {
+                              "kind": "ElementReference",
+                              "name": "panel-10"
+                            },
+                            "height": 12,
+                            "width": 8,
+                            "x": 8,
+                            "y": 8
+                          }
+                        },
+                        {
+                          "kind": "GridLayoutItem",
+                          "spec": {
+                            "element": {
+                              "kind": "ElementReference",
+                              "name": "panel-11"
+                            },
+                            "height": 12,
+                            "width": 8,
+                            "x": 16,
+                            "y": 8
                           }
                         }
                       ]
@@ -3076,35 +5115,9 @@ data:
                               "name": "panel-16"
                             },
                             "height": 8,
-                            "width": 9,
+                            "width": 6,
                             "x": 6,
                             "y": 0
-                          }
-                        },
-                        {
-                          "kind": "GridLayoutItem",
-                          "spec": {
-                            "element": {
-                              "kind": "ElementReference",
-                              "name": "panel-17"
-                            },
-                            "height": 8,
-                            "width": 9,
-                            "x": 15,
-                            "y": 0
-                          }
-                        },
-                        {
-                          "kind": "GridLayoutItem",
-                          "spec": {
-                            "element": {
-                              "kind": "ElementReference",
-                              "name": "panel-18"
-                            },
-                            "height": 8,
-                            "width": 12,
-                            "x": 0,
-                            "y": 8
                           }
                         },
                         {
@@ -3117,6 +5130,32 @@ data:
                             "height": 8,
                             "width": 6,
                             "x": 12,
+                            "y": 0
+                          }
+                        },
+                        {
+                          "kind": "GridLayoutItem",
+                          "spec": {
+                            "element": {
+                              "kind": "ElementReference",
+                              "name": "panel-32"
+                            },
+                            "height": 8,
+                            "width": 6,
+                            "x": 18,
+                            "y": 0
+                          }
+                        },
+                        {
+                          "kind": "GridLayoutItem",
+                          "spec": {
+                            "element": {
+                              "kind": "ElementReference",
+                              "name": "panel-30"
+                            },
+                            "height": 8,
+                            "width": 12,
+                            "x": 0,
                             "y": 8
                           }
                         },
@@ -3125,12 +5164,38 @@ data:
                           "spec": {
                             "element": {
                               "kind": "ElementReference",
-                              "name": "panel-20"
+                              "name": "panel-18"
                             },
                             "height": 8,
-                            "width": 6,
-                            "x": 18,
+                            "width": 12,
+                            "x": 12,
                             "y": 8
+                          }
+                        },
+                        {
+                          "kind": "GridLayoutItem",
+                          "spec": {
+                            "element": {
+                              "kind": "ElementReference",
+                              "name": "panel-17"
+                            },
+                            "height": 8,
+                            "width": 12,
+                            "x": 0,
+                            "y": 16
+                          }
+                        },
+                        {
+                          "kind": "GridLayoutItem",
+                          "spec": {
+                            "element": {
+                              "kind": "ElementReference",
+                              "name": "panel-31"
+                            },
+                            "height": 8,
+                            "width": 12,
+                            "x": 12,
+                            "y": 16
                           }
                         }
                       ]
@@ -3185,6 +5250,45 @@ data:
                             "x": 16,
                             "y": 0
                           }
+                        },
+                        {
+                          "kind": "GridLayoutItem",
+                          "spec": {
+                            "element": {
+                              "kind": "ElementReference",
+                              "name": "panel-33"
+                            },
+                            "height": 8,
+                            "width": 8,
+                            "x": 0,
+                            "y": 8
+                          }
+                        },
+                        {
+                          "kind": "GridLayoutItem",
+                          "spec": {
+                            "element": {
+                              "kind": "ElementReference",
+                              "name": "panel-34"
+                            },
+                            "height": 8,
+                            "width": 8,
+                            "x": 8,
+                            "y": 8
+                          }
+                        },
+                        {
+                          "kind": "GridLayoutItem",
+                          "spec": {
+                            "element": {
+                              "kind": "ElementReference",
+                              "name": "panel-35"
+                            },
+                            "height": 8,
+                            "width": 8,
+                            "x": 16,
+                            "y": 8
+                          }
                         }
                       ]
                     }
@@ -3205,10 +5309,10 @@ data:
                           "spec": {
                             "element": {
                               "kind": "ElementReference",
-                              "name": "panel-24"
+                              "name": "panel-39"
                             },
-                            "height": 8,
-                            "width": 10,
+                            "height": 12,
+                            "width": 8,
                             "x": 0,
                             "y": 0
                           }
@@ -3218,11 +5322,51 @@ data:
                           "spec": {
                             "element": {
                               "kind": "ElementReference",
-                              "name": "panel-25"
+                              "name": "panel-40"
+                            },
+                            "height": 12,
+                            "width": 8,
+                            "x": 8,
+                            "y": 0
+                          }
+                        },
+                        {
+                          "kind": "GridLayoutItem",
+                          "spec": {
+                            "element": {
+                              "kind": "ElementReference",
+                              "name": "panel-41"
+                            },
+                            "height": 12,
+                            "width": 8,
+                            "x": 16,
+                            "y": 0
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  "title": "Restarts & OOM"
+                }
+              },
+              {
+                "kind": "RowsLayoutRow",
+                "spec": {
+                  "collapse": false,
+                  "layout": {
+                    "kind": "GridLayout",
+                    "spec": {
+                      "items": [
+                        {
+                          "kind": "GridLayoutItem",
+                          "spec": {
+                            "element": {
+                              "kind": "ElementReference",
+                              "name": "panel-24"
                             },
                             "height": 8,
-                            "width": 8,
-                            "x": 10,
+                            "width": 12,
+                            "x": 0,
                             "y": 0
                           }
                         },
@@ -3234,8 +5378,8 @@ data:
                               "name": "panel-26"
                             },
                             "height": 8,
-                            "width": 6,
-                            "x": 18,
+                            "width": 12,
+                            "x": 12,
                             "y": 0
                           }
                         }
@@ -3243,6 +5387,59 @@ data:
                     }
                   },
                   "title": "Network & Workloads"
+                }
+              },
+              {
+                "kind": "RowsLayoutRow",
+                "spec": {
+                  "collapse": false,
+                  "layout": {
+                    "kind": "GridLayout",
+                    "spec": {
+                      "items": [
+                        {
+                          "kind": "GridLayoutItem",
+                          "spec": {
+                            "element": {
+                              "kind": "ElementReference",
+                              "name": "panel-36"
+                            },
+                            "height": 12,
+                            "width": 8,
+                            "x": 0,
+                            "y": 0
+                          }
+                        },
+                        {
+                          "kind": "GridLayoutItem",
+                          "spec": {
+                            "element": {
+                              "kind": "ElementReference",
+                              "name": "panel-37"
+                            },
+                            "height": 12,
+                            "width": 8,
+                            "x": 8,
+                            "y": 0
+                          }
+                        },
+                        {
+                          "kind": "GridLayoutItem",
+                          "spec": {
+                            "element": {
+                              "kind": "ElementReference",
+                              "name": "panel-38"
+                            },
+                            "height": 12,
+                            "width": 8,
+                            "x": 16,
+                            "y": 0
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  "title": "Top Consumers"
                 }
               }
             ]
@@ -3269,7 +5466,7 @@ data:
             "1d"
           ],
           "fiscalYearStartMonth": 0,
-          "from": "now-15m",
+          "from": "now-30m",
           "hideTimepicker": false,
           "timezone": "browser",
           "to": "now"

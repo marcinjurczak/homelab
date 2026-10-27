@@ -43,593 +43,7 @@ data:
         "cursorSync": "Crosshair",
         "editable": true,
         "elements": {
-          "panel-1": {
-            "kind": "Panel",
-            "spec": {
-              "data": {
-                "kind": "QueryGroup",
-                "spec": {
-                  "queries": [
-                    {
-                      "kind": "PanelQuery",
-                      "spec": {
-                        "hidden": false,
-                        "query": {
-                          "datasource": {
-                            "name": "prometheus"
-                          },
-                          "group": "prometheus",
-                          "kind": "DataQuery",
-                          "spec": {
-                            "editorMode": "code",
-                            "expr": "count(count by (kubernetes_node) (node_uname_info))",
-                            "range": true
-                          },
-                          "version": "v0"
-                        },
-                        "refId": "A"
-                      }
-                    }
-                  ],
-                  "queryOptions": {},
-                  "transformations": []
-                }
-              },
-              "description": "",
-              "id": 1,
-              "links": [],
-              "title": "NODES",
-              "vizConfig": {
-                "group": "stat",
-                "kind": "VizConfig",
-                "spec": {
-                  "fieldConfig": {
-                    "defaults": {
-                      "color": {
-                        "fixedColor": "blue",
-                        "mode": "fixed"
-                      },
-                      "decimals": 0,
-                      "thresholds": {
-                        "mode": "absolute",
-                        "steps": [
-                          {
-                            "color": "green",
-                            "value": 0
-                          }
-                        ]
-                      },
-                      "unit": "none"
-                    },
-                    "overrides": []
-                  },
-                  "options": {
-                    "colorMode": "value",
-                    "graphMode": "area",
-                    "justifyMode": "center",
-                    "orientation": "auto",
-                    "percentChangeColorMode": "standard",
-                    "reduceOptions": {
-                      "calcs": [
-                        "lastNotNull"
-                      ],
-                      "fields": "",
-                      "values": false
-                    },
-                    "showPercentChange": false,
-                    "text": {
-                      "titleSize": 12,
-                      "valueSize": 30
-                    },
-                    "textMode": "value",
-                    "wideLayout": true
-                  }
-                },
-                "version": "13.2.3"
-              }
-            }
-          },
-          "panel-11": {
-            "kind": "Panel",
-            "spec": {
-              "data": {
-                "kind": "QueryGroup",
-                "spec": {
-                  "queries": [
-                    {
-                      "kind": "PanelQuery",
-                      "spec": {
-                        "hidden": false,
-                        "query": {
-                          "datasource": {
-                            "name": "prometheus"
-                          },
-                          "group": "prometheus",
-                          "kind": "DataQuery",
-                          "spec": {
-                            "editorMode": "code",
-                            "expr": "node_load5",
-                            "interval": "",
-                            "intervalFactor": 10,
-                            "legendFormat": "{{kubernetes_node}}",
-                            "range": true
-                          },
-                          "version": "v0"
-                        },
-                        "refId": "A"
-                      }
-                    }
-                  ],
-                  "queryOptions": {},
-                  "transformations": []
-                }
-              },
-              "description": "",
-              "id": 11,
-              "links": [],
-              "title": "NODE LOAD",
-              "vizConfig": {
-                "group": "timeseries",
-                "kind": "VizConfig",
-                "spec": {
-                  "fieldConfig": {
-                    "defaults": {
-                      "color": {
-                        "mode": "palette-classic"
-                      },
-                      "custom": {
-                        "axisBorderShow": false,
-                        "axisCenteredZero": false,
-                        "axisColorMode": "text",
-                        "axisLabel": "",
-                        "axisPlacement": "auto",
-                        "barAlignment": 0,
-                        "barWidthFactor": 0.6,
-                        "drawStyle": "bars",
-                        "fillOpacity": 100,
-                        "gradientMode": "none",
-                        "hideFrom": {
-                          "legend": false,
-                          "tooltip": false,
-                          "viz": false
-                        },
-                        "insertNulls": false,
-                        "lineInterpolation": "linear",
-                        "lineWidth": 1,
-                        "pointSize": 5,
-                        "scaleDistribution": {
-                          "type": "linear"
-                        },
-                        "showPoints": "never",
-                        "showValues": false,
-                        "spanNulls": false,
-                        "stacking": {
-                          "group": "A",
-                          "mode": "normal"
-                        },
-                        "thresholdsStyle": {
-                          "mode": "off"
-                        }
-                      },
-                      "thresholds": {
-                        "mode": "absolute",
-                        "steps": [
-                          {
-                            "color": "green",
-                            "value": 0
-                          },
-                          {
-                            "color": "red",
-                            "value": 80
-                          }
-                        ]
-                      },
-                      "unit": "none"
-                    },
-                    "overrides": [
-                      {
-                        "matcher": {
-                          "id": "byName",
-                          "options": "minipc-1"
-                        },
-                        "properties": [
-                          {
-                            "id": "color",
-                            "value": {
-                              "fixedColor": "green",
-                              "mode": "fixed"
-                            }
-                          }
-                        ]
-                      },
-                      {
-                        "matcher": {
-                          "id": "byName",
-                          "options": "minipc-2"
-                        },
-                        "properties": [
-                          {
-                            "id": "color",
-                            "value": {
-                              "fixedColor": "yellow",
-                              "mode": "fixed"
-                            }
-                          }
-                        ]
-                      },
-                      {
-                        "matcher": {
-                          "id": "byName",
-                          "options": "minipc-3"
-                        },
-                        "properties": [
-                          {
-                            "id": "color",
-                            "value": {
-                              "fixedColor": "blue",
-                              "mode": "fixed"
-                            }
-                          }
-                        ]
-                      },
-                      {
-                        "matcher": {
-                          "id": "byName",
-                          "options": "rpi4-1"
-                        },
-                        "properties": [
-                          {
-                            "id": "color",
-                            "value": {
-                              "fixedColor": "orange",
-                              "mode": "fixed"
-                            }
-                          }
-                        ]
-                      },
-                      {
-                        "matcher": {
-                          "id": "byName",
-                          "options": "rpi5-1"
-                        },
-                        "properties": [
-                          {
-                            "id": "color",
-                            "value": {
-                              "fixedColor": "red",
-                              "mode": "fixed"
-                            }
-                          }
-                        ]
-                      },
-                      {
-                        "matcher": {
-                          "id": "byName",
-                          "options": "rpi5-2"
-                        },
-                        "properties": [
-                          {
-                            "id": "color",
-                            "value": {
-                              "fixedColor": "purple",
-                              "mode": "fixed"
-                            }
-                          }
-                        ]
-                      },
-                      {
-                        "matcher": {
-                          "id": "byName",
-                          "options": "rpi5-3"
-                        },
-                        "properties": [
-                          {
-                            "id": "color",
-                            "value": {
-                              "fixedColor": "pink",
-                              "mode": "fixed"
-                            }
-                          }
-                        ]
-                      }
-                    ]
-                  },
-                  "options": {
-                    "legend": {
-                      "calcs": [],
-                      "displayMode": "list",
-                      "placement": "right",
-                      "showLegend": true,
-                      "width": 80
-                    },
-                    "tooltip": {
-                      "hideZeros": false,
-                      "mode": "multi",
-                      "sort": "none"
-                    }
-                  }
-                },
-                "version": "13.2.3"
-              }
-            }
-          },
-          "panel-2": {
-            "kind": "Panel",
-            "spec": {
-              "data": {
-                "kind": "QueryGroup",
-                "spec": {
-                  "queries": [
-                    {
-                      "kind": "PanelQuery",
-                      "spec": {
-                        "hidden": false,
-                        "query": {
-                          "datasource": {
-                            "name": "prometheus"
-                          },
-                          "group": "prometheus",
-                          "kind": "DataQuery",
-                          "spec": {
-                            "editorMode": "code",
-                            "expr": "100 * (1 - sum(rate(node_cpu_seconds_total{mode=\"idle\"}[$__rate_interval])) / sum(rate(node_cpu_seconds_total[$__rate_interval])))",
-                            "range": true
-                          },
-                          "version": "v0"
-                        },
-                        "refId": "A"
-                      }
-                    }
-                  ],
-                  "queryOptions": {},
-                  "transformations": []
-                }
-              },
-              "description": "",
-              "id": 2,
-              "links": [],
-              "title": "CPU",
-              "vizConfig": {
-                "group": "stat",
-                "kind": "VizConfig",
-                "spec": {
-                  "fieldConfig": {
-                    "defaults": {
-                      "color": {
-                        "mode": "thresholds"
-                      },
-                      "decimals": 0,
-                      "max": 100,
-                      "min": 0,
-                      "thresholds": {
-                        "mode": "absolute",
-                        "steps": [
-                          {
-                            "color": "green",
-                            "value": 0
-                          },
-                          {
-                            "color": "orange",
-                            "value": 70
-                          },
-                          {
-                            "color": "red",
-                            "value": 90
-                          }
-                        ]
-                      },
-                      "unit": "percent"
-                    },
-                    "overrides": []
-                  },
-                  "options": {
-                    "colorMode": "value",
-                    "graphMode": "area",
-                    "justifyMode": "center",
-                    "orientation": "auto",
-                    "percentChangeColorMode": "standard",
-                    "reduceOptions": {
-                      "calcs": [
-                        "lastNotNull"
-                      ],
-                      "fields": "",
-                      "values": false
-                    },
-                    "showPercentChange": false,
-                    "text": {
-                      "titleSize": 12,
-                      "valueSize": 30
-                    },
-                    "textMode": "value",
-                    "wideLayout": true
-                  }
-                },
-                "version": "13.2.3"
-              }
-            }
-          },
-          "panel-3": {
-            "kind": "Panel",
-            "spec": {
-              "data": {
-                "kind": "QueryGroup",
-                "spec": {
-                  "queries": [
-                    {
-                      "kind": "PanelQuery",
-                      "spec": {
-                        "hidden": false,
-                        "query": {
-                          "datasource": {
-                            "name": "prometheus"
-                          },
-                          "group": "prometheus",
-                          "kind": "DataQuery",
-                          "spec": {
-                            "editorMode": "code",
-                            "expr": "100 * (1 - sum(node_memory_MemAvailable_bytes) / sum(node_memory_MemTotal_bytes))",
-                            "range": true
-                          },
-                          "version": "v0"
-                        },
-                        "refId": "A"
-                      }
-                    }
-                  ],
-                  "queryOptions": {},
-                  "transformations": []
-                }
-              },
-              "description": "",
-              "id": 3,
-              "links": [],
-              "title": "RAM",
-              "vizConfig": {
-                "group": "stat",
-                "kind": "VizConfig",
-                "spec": {
-                  "fieldConfig": {
-                    "defaults": {
-                      "color": {
-                        "mode": "thresholds"
-                      },
-                      "decimals": 0,
-                      "max": 100,
-                      "min": 0,
-                      "thresholds": {
-                        "mode": "absolute",
-                        "steps": [
-                          {
-                            "color": "green",
-                            "value": 0
-                          },
-                          {
-                            "color": "orange",
-                            "value": 70
-                          },
-                          {
-                            "color": "red",
-                            "value": 90
-                          }
-                        ]
-                      },
-                      "unit": "percent"
-                    },
-                    "overrides": []
-                  },
-                  "options": {
-                    "colorMode": "value",
-                    "graphMode": "area",
-                    "justifyMode": "center",
-                    "orientation": "auto",
-                    "percentChangeColorMode": "standard",
-                    "reduceOptions": {
-                      "calcs": [
-                        "lastNotNull"
-                      ],
-                      "fields": "",
-                      "values": false
-                    },
-                    "showPercentChange": false,
-                    "text": {
-                      "titleSize": 12,
-                      "valueSize": 30
-                    },
-                    "textMode": "value",
-                    "wideLayout": true
-                  }
-                },
-                "version": "13.2.3"
-              }
-            }
-          },
-          "panel-6": {
-            "kind": "Panel",
-            "spec": {
-              "data": {
-                "kind": "QueryGroup",
-                "spec": {
-                  "queries": [
-                    {
-                      "kind": "PanelQuery",
-                      "spec": {
-                        "hidden": false,
-                        "query": {
-                          "datasource": {
-                            "name": "prometheus"
-                          },
-                          "group": "prometheus",
-                          "kind": "DataQuery",
-                          "spec": {
-                            "editorMode": "code",
-                            "expr": "sum(rate(node_network_receive_bytes_total{device!~\"lo|veth.*|cni.*|flannel.*|docker.*|br-.*\"}[$__rate_interval])) + sum(rate(node_network_transmit_bytes_total{device!~\"lo|veth.*|cni.*|flannel.*|docker.*|br-.*\"}[$__rate_interval]))",
-                            "range": true
-                          },
-                          "version": "v0"
-                        },
-                        "refId": "A"
-                      }
-                    }
-                  ],
-                  "queryOptions": {},
-                  "transformations": []
-                }
-              },
-              "description": "",
-              "id": 6,
-              "links": [],
-              "title": "NETWORK",
-              "vizConfig": {
-                "group": "stat",
-                "kind": "VizConfig",
-                "spec": {
-                  "fieldConfig": {
-                    "defaults": {
-                      "color": {
-                        "fixedColor": "purple",
-                        "mode": "fixed"
-                      },
-                      "decimals": 1,
-                      "thresholds": {
-                        "mode": "absolute",
-                        "steps": [
-                          {
-                            "color": "green",
-                            "value": 0
-                          }
-                        ]
-                      },
-                      "unit": "Bps"
-                    },
-                    "overrides": []
-                  },
-                  "options": {
-                    "colorMode": "value",
-                    "graphMode": "area",
-                    "justifyMode": "center",
-                    "orientation": "auto",
-                    "percentChangeColorMode": "standard",
-                    "reduceOptions": {
-                      "calcs": [
-                        "lastNotNull"
-                      ],
-                      "fields": "",
-                      "values": false
-                    },
-                    "showPercentChange": false,
-                    "text": {
-                      "titleSize": 12,
-                      "valueSize": 30
-                    },
-                    "textMode": "value",
-                    "wideLayout": true
-                  }
-                },
-                "version": "13.2.3"
-              }
-            }
-          },
-          "panel-7": {
+          "panel-10": {
             "kind": "Panel",
             "spec": {
               "data": {
@@ -663,7 +77,7 @@ data:
                 }
               },
               "description": "",
-              "id": 7,
+              "id": 10,
               "links": [],
               "title": "CPU",
               "vizConfig": {
@@ -854,240 +268,11 @@ data:
                     }
                   }
                 },
-                "version": "13.2.3"
+                "version": "13.2.4"
               }
             }
           },
-          "panel-8": {
-            "kind": "Panel",
-            "spec": {
-              "data": {
-                "kind": "QueryGroup",
-                "spec": {
-                  "queries": [
-                    {
-                      "kind": "PanelQuery",
-                      "spec": {
-                        "hidden": false,
-                        "query": {
-                          "datasource": {
-                            "name": "prometheus"
-                          },
-                          "group": "prometheus",
-                          "kind": "DataQuery",
-                          "spec": {
-                            "editorMode": "code",
-                            "expr": "100 * (1 - (sum by (kubernetes_node) (node_memory_MemAvailable_bytes) / sum by (kubernetes_node) (node_memory_MemTotal_bytes)))",
-                            "legendFormat": "{{kubernetes_node}}",
-                            "range": true
-                          },
-                          "version": "v0"
-                        },
-                        "refId": "A"
-                      }
-                    }
-                  ],
-                  "queryOptions": {},
-                  "transformations": []
-                }
-              },
-              "description": "",
-              "id": 8,
-              "links": [],
-              "title": "RAM",
-              "vizConfig": {
-                "group": "timeseries",
-                "kind": "VizConfig",
-                "spec": {
-                  "fieldConfig": {
-                    "defaults": {
-                      "color": {
-                        "mode": "palette-classic"
-                      },
-                      "custom": {
-                        "axisBorderShow": false,
-                        "axisCenteredZero": false,
-                        "axisColorMode": "text",
-                        "axisLabel": "",
-                        "axisPlacement": "auto",
-                        "barAlignment": 0,
-                        "barWidthFactor": 0.6,
-                        "drawStyle": "line",
-                        "fillOpacity": 12,
-                        "gradientMode": "none",
-                        "hideFrom": {
-                          "legend": false,
-                          "tooltip": false,
-                          "viz": false
-                        },
-                        "insertNulls": false,
-                        "lineInterpolation": "smooth",
-                        "lineWidth": 2,
-                        "pointSize": 3,
-                        "scaleDistribution": {
-                          "type": "linear"
-                        },
-                        "showPoints": "never",
-                        "showValues": false,
-                        "spanNulls": false,
-                        "stacking": {
-                          "group": "A",
-                          "mode": "none"
-                        },
-                        "thresholdsStyle": {
-                          "mode": "dashed"
-                        }
-                      },
-                      "decimals": 0,
-                      "max": 100,
-                      "min": 0,
-                      "thresholds": {
-                        "mode": "absolute",
-                        "steps": [
-                          {
-                            "color": "green",
-                            "value": 0
-                          },
-                          {
-                            "color": "orange",
-                            "value": 70
-                          },
-                          {
-                            "color": "red",
-                            "value": 90
-                          }
-                        ]
-                      },
-                      "unit": "percent"
-                    },
-                    "overrides": [
-                      {
-                        "matcher": {
-                          "id": "byName",
-                          "options": "minipc-1"
-                        },
-                        "properties": [
-                          {
-                            "id": "color",
-                            "value": {
-                              "fixedColor": "green",
-                              "mode": "fixed"
-                            }
-                          }
-                        ]
-                      },
-                      {
-                        "matcher": {
-                          "id": "byName",
-                          "options": "minipc-2"
-                        },
-                        "properties": [
-                          {
-                            "id": "color",
-                            "value": {
-                              "fixedColor": "yellow",
-                              "mode": "fixed"
-                            }
-                          }
-                        ]
-                      },
-                      {
-                        "matcher": {
-                          "id": "byName",
-                          "options": "minipc-3"
-                        },
-                        "properties": [
-                          {
-                            "id": "color",
-                            "value": {
-                              "fixedColor": "blue",
-                              "mode": "fixed"
-                            }
-                          }
-                        ]
-                      },
-                      {
-                        "matcher": {
-                          "id": "byName",
-                          "options": "rpi4-1"
-                        },
-                        "properties": [
-                          {
-                            "id": "color",
-                            "value": {
-                              "fixedColor": "orange",
-                              "mode": "fixed"
-                            }
-                          }
-                        ]
-                      },
-                      {
-                        "matcher": {
-                          "id": "byName",
-                          "options": "rpi5-1"
-                        },
-                        "properties": [
-                          {
-                            "id": "color",
-                            "value": {
-                              "fixedColor": "red",
-                              "mode": "fixed"
-                            }
-                          }
-                        ]
-                      },
-                      {
-                        "matcher": {
-                          "id": "byName",
-                          "options": "rpi5-2"
-                        },
-                        "properties": [
-                          {
-                            "id": "color",
-                            "value": {
-                              "fixedColor": "purple",
-                              "mode": "fixed"
-                            }
-                          }
-                        ]
-                      },
-                      {
-                        "matcher": {
-                          "id": "byName",
-                          "options": "rpi5-3"
-                        },
-                        "properties": [
-                          {
-                            "id": "color",
-                            "value": {
-                              "fixedColor": "pink",
-                              "mode": "fixed"
-                            }
-                          }
-                        ]
-                      }
-                    ]
-                  },
-                  "options": {
-                    "legend": {
-                      "calcs": [],
-                      "displayMode": "list",
-                      "placement": "right",
-                      "showLegend": true,
-                      "width": 80
-                    },
-                    "tooltip": {
-                      "hideZeros": true,
-                      "mode": "multi",
-                      "sort": "none"
-                    }
-                  }
-                },
-                "version": "13.2.3"
-              }
-            }
-          },
-          "panel-9": {
+          "panel-11": {
             "kind": "Panel",
             "spec": {
               "data": {
@@ -1121,7 +306,7 @@ data:
                 }
               },
               "description": "",
-              "id": 9,
+              "id": 11,
               "links": [],
               "title": "TEMP",
               "vizConfig": {
@@ -1140,7 +325,7 @@ data:
                         "axisLabel": "",
                         "axisPlacement": "auto",
                         "axisSoftMax": 90,
-                        "axisSoftMin": 20,
+                        "axisSoftMin": 40,
                         "barAlignment": 0,
                         "barWidthFactor": 0.6,
                         "drawStyle": "line",
@@ -1312,7 +497,875 @@ data:
                     }
                   }
                 },
-                "version": "13.2.3"
+                "version": "13.2.4"
+              }
+            }
+          },
+          "panel-12": {
+            "kind": "Panel",
+            "spec": {
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "datasource": {
+                            "name": "prometheus"
+                          },
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "editorMode": "code",
+                            "expr": "clamp_max(100 * max by (kubernetes_node) (rate(node_disk_io_time_seconds_total{device!~\"loop.*|ram.*|dm-.*\"}[$__rate_interval])), 100)",
+                            "legendFormat": "{{kubernetes_node}}",
+                            "range": true
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "A"
+                      }
+                    }
+                  ],
+                  "queryOptions": {},
+                  "transformations": []
+                }
+              },
+              "description": "Busiest disk per node (io_time). Shared-SSD contention shows up here.",
+              "id": 12,
+              "links": [],
+              "title": "DISK BUSY",
+              "vizConfig": {
+                "group": "timeseries",
+                "kind": "VizConfig",
+                "spec": {
+                  "fieldConfig": {
+                    "defaults": {
+                      "color": {
+                        "mode": "palette-classic"
+                      },
+                      "custom": {
+                        "axisBorderShow": false,
+                        "axisCenteredZero": false,
+                        "axisColorMode": "text",
+                        "axisLabel": "",
+                        "axisPlacement": "auto",
+                        "barAlignment": 0,
+                        "barWidthFactor": 0.6,
+                        "drawStyle": "line",
+                        "fillOpacity": 12,
+                        "gradientMode": "none",
+                        "hideFrom": {
+                          "legend": false,
+                          "tooltip": false,
+                          "viz": false
+                        },
+                        "insertNulls": false,
+                        "lineInterpolation": "smooth",
+                        "lineWidth": 2,
+                        "pointSize": 3,
+                        "scaleDistribution": {
+                          "type": "linear"
+                        },
+                        "showPoints": "never",
+                        "showValues": false,
+                        "spanNulls": false,
+                        "stacking": {
+                          "group": "A",
+                          "mode": "none"
+                        },
+                        "thresholdsStyle": {
+                          "mode": "dashed"
+                        }
+                      },
+                      "decimals": 0,
+                      "max": 100,
+                      "min": 0,
+                      "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                          {
+                            "color": "green",
+                            "value": 0
+                          },
+                          {
+                            "color": "orange",
+                            "value": 70
+                          },
+                          {
+                            "color": "red",
+                            "value": 90
+                          }
+                        ]
+                      },
+                      "unit": "percent"
+                    },
+                    "overrides": [
+                      {
+                        "matcher": {
+                          "id": "byName",
+                          "options": "minipc-1"
+                        },
+                        "properties": [
+                          {
+                            "id": "color",
+                            "value": {
+                              "fixedColor": "green",
+                              "mode": "fixed"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "matcher": {
+                          "id": "byName",
+                          "options": "minipc-2"
+                        },
+                        "properties": [
+                          {
+                            "id": "color",
+                            "value": {
+                              "fixedColor": "yellow",
+                              "mode": "fixed"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "matcher": {
+                          "id": "byName",
+                          "options": "minipc-3"
+                        },
+                        "properties": [
+                          {
+                            "id": "color",
+                            "value": {
+                              "fixedColor": "blue",
+                              "mode": "fixed"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "matcher": {
+                          "id": "byName",
+                          "options": "rpi4-1"
+                        },
+                        "properties": [
+                          {
+                            "id": "color",
+                            "value": {
+                              "fixedColor": "orange",
+                              "mode": "fixed"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "matcher": {
+                          "id": "byName",
+                          "options": "rpi5-1"
+                        },
+                        "properties": [
+                          {
+                            "id": "color",
+                            "value": {
+                              "fixedColor": "red",
+                              "mode": "fixed"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "matcher": {
+                          "id": "byName",
+                          "options": "rpi5-2"
+                        },
+                        "properties": [
+                          {
+                            "id": "color",
+                            "value": {
+                              "fixedColor": "purple",
+                              "mode": "fixed"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "matcher": {
+                          "id": "byName",
+                          "options": "rpi5-3"
+                        },
+                        "properties": [
+                          {
+                            "id": "color",
+                            "value": {
+                              "fixedColor": "pink",
+                              "mode": "fixed"
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  "options": {
+                    "legend": {
+                      "calcs": [],
+                      "displayMode": "list",
+                      "placement": "right",
+                      "showLegend": true,
+                      "width": 80
+                    },
+                    "tooltip": {
+                      "hideZeros": true,
+                      "mode": "multi",
+                      "sort": "none"
+                    }
+                  }
+                },
+                "version": "13.2.4"
+              }
+            }
+          },
+          "panel-13": {
+            "kind": "Panel",
+            "spec": {
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "datasource": {
+                            "name": "prometheus"
+                          },
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "editorMode": "code",
+                            "expr": "max(node_hwmon_temp_celsius{kubernetes_node=\"minipc-1\"})",
+                            "format": "time_series",
+                            "instant": true,
+                            "legendFormat": "minipc-1",
+                            "range": false
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "A"
+                      }
+                    },
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "datasource": {
+                            "name": "prometheus"
+                          },
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "editorMode": "code",
+                            "expr": "max(node_hwmon_temp_celsius{kubernetes_node=\"minipc-2\"})",
+                            "format": "time_series",
+                            "instant": true,
+                            "legendFormat": "minipc-2",
+                            "range": false
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "B"
+                      }
+                    },
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "datasource": {
+                            "name": "prometheus"
+                          },
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "editorMode": "code",
+                            "expr": "max(node_hwmon_temp_celsius{kubernetes_node=\"minipc-3\"})",
+                            "format": "time_series",
+                            "instant": true,
+                            "legendFormat": "minipc-3",
+                            "range": false
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "C"
+                      }
+                    },
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "datasource": {
+                            "name": "prometheus"
+                          },
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "editorMode": "code",
+                            "expr": "max(node_hwmon_temp_celsius{kubernetes_node=\"rpi5-1\"})",
+                            "format": "time_series",
+                            "instant": true,
+                            "legendFormat": "rpi5-1",
+                            "range": false
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "D"
+                      }
+                    },
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "datasource": {
+                            "name": "prometheus"
+                          },
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "editorMode": "code",
+                            "expr": "max(node_hwmon_temp_celsius{kubernetes_node=\"rpi5-2\"})",
+                            "format": "time_series",
+                            "instant": true,
+                            "legendFormat": "rpi5-2",
+                            "range": false
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "E"
+                      }
+                    },
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "datasource": {
+                            "name": "prometheus"
+                          },
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "editorMode": "code",
+                            "expr": "max(node_hwmon_temp_celsius{kubernetes_node=\"rpi5-3\"})",
+                            "format": "time_series",
+                            "instant": true,
+                            "legendFormat": "rpi5-3",
+                            "range": false
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "F"
+                      }
+                    },
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "datasource": {
+                            "name": "prometheus"
+                          },
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "editorMode": "code",
+                            "expr": "max(node_hwmon_temp_celsius{kubernetes_node=\"rpi4-1\"})",
+                            "format": "time_series",
+                            "instant": true,
+                            "legendFormat": "rpi4-1",
+                            "range": false
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "G"
+                      }
+                    }
+                  ],
+                  "queryOptions": {},
+                  "transformations": []
+                }
+              },
+              "description": "",
+              "id": 13,
+              "links": [],
+              "title": "",
+              "vizConfig": {
+                "group": "stat",
+                "kind": "VizConfig",
+                "spec": {
+                  "fieldConfig": {
+                    "defaults": {
+                      "color": {
+                        "mode": "thresholds"
+                      },
+                      "decimals": 0,
+                      "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                          {
+                            "color": "green",
+                            "value": 0
+                          },
+                          {
+                            "color": "yellow",
+                            "value": 70
+                          },
+                          {
+                            "color": "orange",
+                            "value": 75
+                          },
+                          {
+                            "color": "red",
+                            "value": 80
+                          }
+                        ]
+                      },
+                      "unit": "celsius"
+                    },
+                    "overrides": []
+                  },
+                  "options": {
+                    "colorMode": "background",
+                    "graphMode": "none",
+                    "justifyMode": "auto",
+                    "orientation": "auto",
+                    "percentChangeColorMode": "standard",
+                    "reduceOptions": {
+                      "calcs": [
+                        "lastNotNull"
+                      ],
+                      "fields": "",
+                      "values": false
+                    },
+                    "showPercentChange": false,
+                    "textMode": "auto",
+                    "wideLayout": true
+                  }
+                },
+                "version": "13.2.4"
+              }
+            }
+          },
+          "panel-15": {
+            "kind": "Panel",
+            "spec": {
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "datasource": {
+                            "name": "prometheus"
+                          },
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "editorMode": "code",
+                            "expr": "count(ALERTS{alertstate=\"firing\", alertname!~\"Watchdog|InfoInhibitor\"}) or vector(0)",
+                            "format": "time_series",
+                            "instant": true,
+                            "legendFormat": "",
+                            "range": false
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "A"
+                      }
+                    }
+                  ],
+                  "queryOptions": {},
+                  "transformations": []
+                }
+              },
+              "description": "Firing Prometheus alerts, excluding Watchdog and InfoInhibitor.",
+              "id": 15,
+              "links": [],
+              "title": "Firing Alerts",
+              "vizConfig": {
+                "group": "stat",
+                "kind": "VizConfig",
+                "spec": {
+                  "fieldConfig": {
+                    "defaults": {
+                      "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                          {
+                            "color": "green",
+                            "value": 0
+                          },
+                          {
+                            "color": "orange",
+                            "value": 1
+                          },
+                          {
+                            "color": "red",
+                            "value": 3
+                          }
+                        ]
+                      },
+                      "unit": "none"
+                    },
+                    "overrides": []
+                  },
+                  "options": {
+                    "colorMode": "value",
+                    "graphMode": "none",
+                    "justifyMode": "auto",
+                    "orientation": "auto",
+                    "percentChangeColorMode": "standard",
+                    "reduceOptions": {
+                      "calcs": [
+                        "lastNotNull"
+                      ],
+                      "fields": "",
+                      "values": false
+                    },
+                    "showPercentChange": false,
+                    "textMode": "auto",
+                    "wideLayout": true
+                  }
+                },
+                "version": "13.2.4"
+              }
+            }
+          },
+          "panel-17": {
+            "kind": "Panel",
+            "spec": {
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "datasource": {
+                            "name": "prometheus"
+                          },
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "editorMode": "code",
+                            "expr": "sum(kube_pod_status_phase{phase=~\"Pending|Failed|Unknown\"})",
+                            "format": "time_series",
+                            "instant": true,
+                            "legendFormat": "",
+                            "range": false
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "A"
+                      }
+                    }
+                  ],
+                  "queryOptions": {},
+                  "transformations": []
+                }
+              },
+              "description": "Pods in Pending, Failed or Unknown phase.",
+              "id": 17,
+              "links": [],
+              "title": "Pods Pending/Failed",
+              "vizConfig": {
+                "group": "stat",
+                "kind": "VizConfig",
+                "spec": {
+                  "fieldConfig": {
+                    "defaults": {
+                      "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                          {
+                            "color": "green",
+                            "value": 0
+                          },
+                          {
+                            "color": "orange",
+                            "value": 1
+                          },
+                          {
+                            "color": "red",
+                            "value": 5
+                          }
+                        ]
+                      },
+                      "unit": "none"
+                    },
+                    "overrides": []
+                  },
+                  "options": {
+                    "colorMode": "value",
+                    "graphMode": "none",
+                    "justifyMode": "auto",
+                    "orientation": "auto",
+                    "percentChangeColorMode": "standard",
+                    "reduceOptions": {
+                      "calcs": [
+                        "lastNotNull"
+                      ],
+                      "fields": "",
+                      "values": false
+                    },
+                    "showPercentChange": false,
+                    "textMode": "auto",
+                    "wideLayout": true
+                  }
+                },
+                "version": "13.2.4"
+              }
+            }
+          },
+          "panel-9": {
+            "kind": "Panel",
+            "spec": {
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "datasource": {
+                            "name": "prometheus"
+                          },
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "editorMode": "code",
+                            "expr": "100 * (1 - (sum by (kubernetes_node) (node_memory_MemAvailable_bytes) / sum by (kubernetes_node) (node_memory_MemTotal_bytes)))",
+                            "legendFormat": "{{kubernetes_node}}",
+                            "range": true
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "A"
+                      }
+                    }
+                  ],
+                  "queryOptions": {},
+                  "transformations": []
+                }
+              },
+              "description": "",
+              "id": 9,
+              "links": [],
+              "title": "RAM",
+              "vizConfig": {
+                "group": "timeseries",
+                "kind": "VizConfig",
+                "spec": {
+                  "fieldConfig": {
+                    "defaults": {
+                      "color": {
+                        "mode": "palette-classic"
+                      },
+                      "custom": {
+                        "axisBorderShow": false,
+                        "axisCenteredZero": false,
+                        "axisColorMode": "text",
+                        "axisLabel": "",
+                        "axisPlacement": "auto",
+                        "barAlignment": 0,
+                        "barWidthFactor": 0.6,
+                        "drawStyle": "line",
+                        "fillOpacity": 12,
+                        "gradientMode": "none",
+                        "hideFrom": {
+                          "legend": false,
+                          "tooltip": false,
+                          "viz": false
+                        },
+                        "insertNulls": false,
+                        "lineInterpolation": "smooth",
+                        "lineWidth": 2,
+                        "pointSize": 3,
+                        "scaleDistribution": {
+                          "type": "linear"
+                        },
+                        "showPoints": "never",
+                        "showValues": false,
+                        "spanNulls": false,
+                        "stacking": {
+                          "group": "A",
+                          "mode": "none"
+                        },
+                        "thresholdsStyle": {
+                          "mode": "dashed"
+                        }
+                      },
+                      "decimals": 0,
+                      "max": 100,
+                      "min": 0,
+                      "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                          {
+                            "color": "green",
+                            "value": 0
+                          },
+                          {
+                            "color": "orange",
+                            "value": 70
+                          },
+                          {
+                            "color": "red",
+                            "value": 90
+                          }
+                        ]
+                      },
+                      "unit": "percent"
+                    },
+                    "overrides": [
+                      {
+                        "matcher": {
+                          "id": "byName",
+                          "options": "minipc-1"
+                        },
+                        "properties": [
+                          {
+                            "id": "color",
+                            "value": {
+                              "fixedColor": "green",
+                              "mode": "fixed"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "matcher": {
+                          "id": "byName",
+                          "options": "minipc-2"
+                        },
+                        "properties": [
+                          {
+                            "id": "color",
+                            "value": {
+                              "fixedColor": "yellow",
+                              "mode": "fixed"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "matcher": {
+                          "id": "byName",
+                          "options": "minipc-3"
+                        },
+                        "properties": [
+                          {
+                            "id": "color",
+                            "value": {
+                              "fixedColor": "blue",
+                              "mode": "fixed"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "matcher": {
+                          "id": "byName",
+                          "options": "rpi4-1"
+                        },
+                        "properties": [
+                          {
+                            "id": "color",
+                            "value": {
+                              "fixedColor": "orange",
+                              "mode": "fixed"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "matcher": {
+                          "id": "byName",
+                          "options": "rpi5-1"
+                        },
+                        "properties": [
+                          {
+                            "id": "color",
+                            "value": {
+                              "fixedColor": "red",
+                              "mode": "fixed"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "matcher": {
+                          "id": "byName",
+                          "options": "rpi5-2"
+                        },
+                        "properties": [
+                          {
+                            "id": "color",
+                            "value": {
+                              "fixedColor": "purple",
+                              "mode": "fixed"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "matcher": {
+                          "id": "byName",
+                          "options": "rpi5-3"
+                        },
+                        "properties": [
+                          {
+                            "id": "color",
+                            "value": {
+                              "fixedColor": "pink",
+                              "mode": "fixed"
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  "options": {
+                    "legend": {
+                      "calcs": [],
+                      "displayMode": "list",
+                      "placement": "right",
+                      "showLegend": true,
+                      "width": 80
+                    },
+                    "tooltip": {
+                      "hideZeros": true,
+                      "mode": "multi",
+                      "sort": "none"
+                    }
+                  }
+                },
+                "version": "13.2.4"
               }
             }
           }
@@ -1326,10 +1379,10 @@ data:
                 "spec": {
                   "element": {
                     "kind": "ElementReference",
-                    "name": "panel-1"
+                    "name": "panel-13"
                   },
                   "height": 3,
-                  "width": 6,
+                  "width": 12,
                   "x": 0,
                   "y": 0
                 }
@@ -1339,20 +1392,7 @@ data:
                 "spec": {
                   "element": {
                     "kind": "ElementReference",
-                    "name": "panel-2"
-                  },
-                  "height": 3,
-                  "width": 6,
-                  "x": 6,
-                  "y": 0
-                }
-              },
-              {
-                "kind": "GridLayoutItem",
-                "spec": {
-                  "element": {
-                    "kind": "ElementReference",
-                    "name": "panel-3"
+                    "name": "panel-17"
                   },
                   "height": 3,
                   "width": 6,
@@ -1365,7 +1405,7 @@ data:
                 "spec": {
                   "element": {
                     "kind": "ElementReference",
-                    "name": "panel-6"
+                    "name": "panel-15"
                   },
                   "height": 3,
                   "width": 6,
@@ -1378,7 +1418,7 @@ data:
                 "spec": {
                   "element": {
                     "kind": "ElementReference",
-                    "name": "panel-8"
+                    "name": "panel-9"
                   },
                   "height": 6,
                   "width": 12,
@@ -1391,7 +1431,7 @@ data:
                 "spec": {
                   "element": {
                     "kind": "ElementReference",
-                    "name": "panel-7"
+                    "name": "panel-10"
                   },
                   "height": 6,
                   "width": 12,
@@ -1404,7 +1444,7 @@ data:
                 "spec": {
                   "element": {
                     "kind": "ElementReference",
-                    "name": "panel-9"
+                    "name": "panel-11"
                   },
                   "height": 6,
                   "width": 12,
@@ -1417,7 +1457,7 @@ data:
                 "spec": {
                   "element": {
                     "kind": "ElementReference",
-                    "name": "panel-11"
+                    "name": "panel-12"
                   },
                   "height": 6,
                   "width": 12,

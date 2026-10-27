@@ -12,6 +12,6 @@ resources:
   - arc-runners
   # - minecraft
   # - nextcloud
-  - stirling-pdf
+  # - stirling-pdf
   - k6
   - grafana-mcp

@@ -23,7 +23,7 @@ spec:
         memory: 256Mi
       limits:
         cpu: 500m
-        memory: 256Mi
+        memory: 512Mi
     probes:
       livenessProbe:
         initialDelaySeconds: 20

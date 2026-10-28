@@ -280,7 +280,7 @@ spec:
             spec:
               resources:
                 requests:
-                  storage: 20Gi
+                  storage: 30Gi
         enableRemoteWriteReceiver: true
         replicaExternalLabelName: replica
         ruleSelectorNilUsesHelmValues: false
@@ -289,7 +289,7 @@ spec:
         serviceMonitorNamespaceSelector: {}
         podMonitorSelectorNilUsesHelmValues: false
         probeSelectorNilUsesHelmValues: false
-        retention: 168h
+        retention: 120h
         enableAdminAPI: true
         scrapeInterval: 30s
         evaluationInterval: 30s

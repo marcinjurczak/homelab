@@ -60,7 +60,7 @@ spec:
       limits_config:
         allow_structured_metadata: true
         volume_enabled: true
-        retention_period: 96h
+        retention_period: 72h
       compactor:
         retention_enabled: true
         delete_request_store: s3

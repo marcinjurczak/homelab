@@ -29,7 +29,7 @@ data:
       filterUnmappedTypes: true
       mapping:
         ${CLUSTER_DOMAIN}: 192.168.0.211
-        blocky.${CLUSTER_DOMAIN}: 192.168.0.211
+        nas.local: 192.168.0.200
 
     conditional:
       mapping:

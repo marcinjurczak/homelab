@@ -93,9 +93,6 @@ spec:
         http-300ms: &http-300ms
           - "[STATUS] == 200"
           - "[RESPONSE_TIME] < 300ms"
-        tcp-50ms: &tcp-50ms
-          - "[CONNECTED] == true"
-          - "[RESPONSE_TIME] < 50ms"
         tcp-100ms: &tcp-100ms
           - "[CONNECTED] == true"
           - "[RESPONSE_TIME] < 100ms"
@@ -210,7 +207,7 @@ spec:
 
         - name: alertmanager
           group: monitoring
-          url: http://alertmanager.monitoring.svc.cluster.local:9093/-/healthy
+          url: http://prometheus-alertmanager.monitoring.svc.cluster.local:9093/-/healthy
           <<: *default-endpoint
           conditions: *http-100ms
 
@@ -272,55 +269,55 @@ spec:
           group: nodes
           url: tcp://minipc-1:22
           <<: *default-endpoint
-          conditions: *tcp-50ms
+          conditions: *tcp-100ms
 
         - name: minipc-2
           group: nodes
           url: tcp://minipc-2:22
           <<: *default-endpoint
-          conditions: *tcp-50ms
+          conditions: *tcp-100ms
 
         - name: minipc-3
           group: nodes
           url: tcp://minipc-3:22
           <<: *default-endpoint
-          conditions: *tcp-50ms
+          conditions: *tcp-100ms
 
         - name: rpi5-1
           group: nodes
           url: tcp://rpi5-1:22
           <<: *default-endpoint
-          conditions: *tcp-50ms
+          conditions: *tcp-100ms
 
         - name: rpi5-2
           group: nodes
           url: tcp://rpi5-2:22
           <<: *default-endpoint
-          conditions: *tcp-50ms
+          conditions: *tcp-100ms
 
         - name: rpi5-3
           group: nodes
           url: tcp://rpi5-3:22
           <<: *default-endpoint
-          conditions: *tcp-50ms
+          conditions: *tcp-100ms
 
         - name: rpi4-1
           group: nodes
           url: tcp://rpi4-1:22
           <<: *default-endpoint
-          conditions: *tcp-50ms
+          conditions: *tcp-100ms
 
         - name: nas
           group: nodes
           url: tcp://192.168.0.200:22
           <<: *default-endpoint
-          conditions: *tcp-50ms
+          conditions: *tcp-100ms
 
         - name: dns-tcp
           group: dns
           url: tcp://8.8.8.8:443
           <<: *default-endpoint
-          conditions: *tcp-50ms
+          conditions: *tcp-100ms
 
         - name: dns-A-record
           group: dns
@@ -365,31 +362,31 @@ spec:
           group: postgres
           url: tcp://authentik-postgres-rw.authentik.svc.cluster.local:5432
           <<: *default-endpoint
-          conditions: *tcp-50ms
+          conditions: *tcp-100ms
 
         - name: immich-postgres
           group: postgres
           url: tcp://immich-postgres-rw.immich.svc.cluster.local:5432
           <<: *default-endpoint
-          conditions: *tcp-50ms
+          conditions: *tcp-100ms
 
         - name: mealie-postgres
           group: postgres
           url: tcp://mealie-postgres-rw.mealie.svc.cluster.local:5432
           <<: *default-endpoint
-          conditions: *tcp-50ms
+          conditions: *tcp-100ms
 
         - name: gatus-postgres
           group: postgres
           url: tcp://gatus-postgres-rw.gatus.svc.cluster.local:5432
           <<: *default-endpoint
-          conditions: *tcp-50ms
+          conditions: *tcp-100ms
 
         - name: nextcloud-postgres
           group: postgres
           url: tcp://nextcloud-postgres-rw.nextcloud.svc.cluster.local:5432
           <<: *default-endpoint
-          conditions: *tcp-50ms
+          conditions: *tcp-100ms
 
         - name: gotify
           group: services
@@ -401,7 +398,7 @@ spec:
           group: services
           url: tcp://minecraft.minecraft.svc.cluster.local:25565
           <<: *default-endpoint
-          conditions: *tcp-50ms
+          conditions: *tcp-100ms
 
         - name: home-assistant
           group: services

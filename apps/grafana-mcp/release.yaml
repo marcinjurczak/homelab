@@ -39,7 +39,7 @@ spec:
     extraArgs:
       - --transport=sse
       - --address=0.0.0.0:8000
-      - --allowed-hosts=grafana-mcp.${CLUSTER_DOMAIN}
+      - --allowed-hosts=grafana-mcp.${CLUSTER_DOMAIN},grafana-mcp.monitoring.svc.cluster.local:8000
 
     readinessProbe:
       tcpSocket:

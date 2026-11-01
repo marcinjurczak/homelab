@@ -87,9 +87,6 @@ spec:
         http-200ms: &http-200ms
           - "[STATUS] == 200"
           - "[RESPONSE_TIME] < 200ms"
-        http-250ms: &http-250ms
-          - "[STATUS] == 200"
-          - "[RESPONSE_TIME] < 250ms"
         http-300ms: &http-300ms
           - "[STATUS] == 200"
           - "[RESPONSE_TIME] < 300ms"
@@ -100,26 +97,26 @@ spec:
           - "[CONNECTED] == true"
           - "[DNS_RCODE] == NOERROR"
           - "[RESPONSE_TIME] < 100ms"
-        dns-noerror-250ms: &dns-noerror-250ms
+        dns-noerror-200ms: &dns-noerror-200ms
           - "[DNS_RCODE] == NOERROR"
-          - "[RESPONSE_TIME] < 250ms"
+          - "[RESPONSE_TIME] < 200ms"
         certificate-expiration-48h: &certificate-expiration-48h
           - "[CERTIFICATE_EXPIRATION] > 48h"
         dns-block: &dns-block
           - "[BODY] == 0.0.0.0"
-          - "[RESPONSE_TIME] < 250ms"
+          - "[RESPONSE_TIME] < 200ms"
       endpoints:
         - name: jellyfin
           group: media
           url: http://jellyfin.media.svc.cluster.local/health
           <<: *default-endpoint
-          conditions: *http-100ms
+          conditions: *http-200ms
 
         - name: seerr
           group: media
           url: http://seerr-seerr-chart.media.svc.cluster.local/api/v1/status
           <<: *default-endpoint
-          conditions: *http-300ms
+          conditions: *http-200ms
 
         - name: immich
           group: media
@@ -143,13 +140,13 @@ spec:
           group: blocky
           url: http://blocky-http.blocky.svc.cluster.local:4000/api/blocking/status
           <<: *default-endpoint
-          conditions: *http-250ms
+          conditions: *http-200ms
 
         - name: blocky-primary-dns-udp-resolve
           group: blocky
           url: 192.168.0.212:53
           <<: *default-endpoint
-          conditions: *dns-noerror-250ms
+          conditions: *dns-noerror-200ms
           dns:
             query-name: cloudflare.com
             query-type: A
@@ -173,7 +170,7 @@ spec:
           group: blocky
           url: 192.168.0.213:53
           <<: *default-endpoint
-          conditions: *dns-noerror-250ms
+          conditions: *dns-noerror-200ms
           dns:
             query-name: cloudflare.com
             query-type: A
@@ -197,73 +194,73 @@ spec:
           group: monitoring
           url: http://prometheus-prometheus.monitoring.svc.cluster.local:9090/-/healthy
           <<: *default-endpoint
-          conditions: *http-100ms
+          conditions: *http-200ms
 
         - name: grafana
           group: monitoring
           url: http://grafana.monitoring.svc.cluster.local/api/health
           <<: *default-endpoint
-          conditions: *http-100ms
+          conditions: *http-200ms
 
         - name: alertmanager
           group: monitoring
           url: http://prometheus-alertmanager.monitoring.svc.cluster.local:9093/-/healthy
           <<: *default-endpoint
-          conditions: *http-100ms
+          conditions: *http-200ms
 
         - name: kromgo
           group: monitoring
           url: http://kromgo.monitoring.svc.cluster.local:8080/readyz
           <<: *default-endpoint
-          conditions: *http-100ms
+          conditions: *http-200ms
 
         - name: grafana-mcp
           group: monitoring
-          url: tcp://grafana-mcp.monitoring.svc.cluster.local:8000
+          url: http://grafana-mcp.monitoring.svc.cluster.local:8000/healthz
           <<: *default-endpoint
-          conditions: *tcp-100ms
+          conditions: *http-200ms
 
         - name: loki
           group: monitoring
           url: http://loki.logging.svc.cluster.local:3100/ready
           <<: *default-endpoint
-          conditions: *http-100ms
+          conditions: *http-200ms
 
         - name: alloy
           group: monitoring
           url: http://alloy.logging.svc.cluster.local:12345/-/healthy
           <<: *default-endpoint
-          conditions: *http-100ms
+          conditions: *http-200ms
 
         - name: sonarr
           group: servarr
           url: http://sonarr.media.svc.cluster.local/ping
           <<: *default-endpoint
-          conditions: *http-100ms
+          conditions: *http-200ms
 
         - name: radarr
           group: servarr
           url: http://radarr.media.svc.cluster.local/ping
           <<: *default-endpoint
-          conditions: *http-100ms
+          conditions: *http-200ms
 
         - name: bazarr
           group: servarr
           url: http://bazarr.media.svc.cluster.local
           <<: *default-endpoint
-          conditions: *http-100ms
+          conditions: *http-200ms
 
         - name: prowlarr
           group: servarr
           url: http://prowlarr.media.svc.cluster.local/ping
           <<: *default-endpoint
-          conditions: *http-100ms
+          conditions: *http-200ms
 
         - name: qbittorrent
           group: servarr
           url: http://qbittorrent.media.svc.cluster.local
           <<: *default-endpoint
-          conditions: *http-100ms
+          conditions: *http-200ms
 
         - name: minipc-1
           group: nodes
@@ -323,7 +320,7 @@ spec:
           group: dns
           url: 8.8.8.8
           <<: *default-endpoint
-          conditions: *dns-noerror-100ms
+          conditions: *dns-noerror-200ms
           dns:
             query-name: google.com
             query-type: A
@@ -332,7 +329,7 @@ spec:
           group: services
           url: http://mealie.mealie.svc.cluster.local/api/app/about
           <<: *default-endpoint
-          conditions: *http-300ms
+          conditions: *http-200ms
 
         - name: stirling-pdf
           group: services
@@ -341,13 +338,13 @@ spec:
           conditions:
             - "[STATUS] == 200"
             - "[BODY].status == UP"
-            - "[RESPONSE_TIME] < 300ms"
+            - "[RESPONSE_TIME] < 200ms"
 
         - name: authentik-server
           group: services
           url: http://authentik-server.authentik.svc.cluster.local
           <<: *default-endpoint
-          conditions: *http-300ms
+          conditions: *http-200ms
 
         - name: pgadmin
           group: services
@@ -356,7 +353,7 @@ spec:
           conditions:
             - "[STATUS] == 200"
             - "[BODY] == PING"
-            - "[RESPONSE_TIME] < 300ms"
+            - "[RESPONSE_TIME] < 200ms"
 
         - name: authentik-postgres
           group: postgres
@@ -392,7 +389,7 @@ spec:
           group: services
           url: http://gotify-headless.gotify.svc.cluster.local
           <<: *default-endpoint
-          conditions: *http-100ms
+          conditions: *http-200ms
 
         - name: minecraft
           group: services
@@ -422,7 +419,7 @@ spec:
           group: infrastructure
           url: http://rustfs-svc.logging.svc.cluster.local:9000/health
           <<: *default-endpoint
-          conditions: *http-100ms
+          conditions: *http-200ms
 
         - name: cert-manager
           group: infrastructure

@@ -134,13 +134,13 @@ spec:
           group: traefik
           url: tcp://traefik.traefik.svc.cluster.local:443
           <<: *default-endpoint
-          conditions: *tcp-50ms
+          conditions: *tcp-100ms
 
         - name: traefik-udp
           group: traefik
           url: udp://traefik.traefik.svc.cluster.local:443
           <<: *default-endpoint
-          conditions: *tcp-50ms
+          conditions: *tcp-100ms
 
         - name: blocky-http
           group: blocky
@@ -207,6 +207,24 @@ spec:
           url: http://grafana.monitoring.svc.cluster.local/api/health
           <<: *default-endpoint
           conditions: *http-100ms
+
+        - name: alertmanager
+          group: monitoring
+          url: http://alertmanager.monitoring.svc.cluster.local:9093/-/healthy
+          <<: *default-endpoint
+          conditions: *http-100ms
+
+        - name: kromgo
+          group: monitoring
+          url: http://kromgo.monitoring.svc.cluster.local:8080/readyz
+          <<: *default-endpoint
+          conditions: *http-100ms
+
+        - name: grafana-mcp
+          group: monitoring
+          url: tcp://grafana-mcp.monitoring.svc.cluster.local:8000
+          <<: *default-endpoint
+          conditions: *tcp-100ms
 
         - name: loki
           group: monitoring
@@ -333,6 +351,15 @@ spec:
           url: http://authentik-server.authentik.svc.cluster.local
           <<: *default-endpoint
           conditions: *http-300ms
+
+        - name: pgadmin
+          group: services
+          url: http://pgadmin-pgadmin4.pgadmin.svc.cluster.local/misc/ping
+          <<: *default-endpoint
+          conditions:
+            - "[STATUS] == 200"
+            - "[BODY] == PING"
+            - "[RESPONSE_TIME] < 300ms"
 
         - name: authentik-postgres
           group: postgres

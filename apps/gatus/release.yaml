@@ -116,7 +116,7 @@ spec:
           group: media
           url: http://seerr-seerr-chart.media.svc.cluster.local/api/v1/status
           <<: *default-endpoint
-          conditions: *http-200ms
+          conditions: *http-300ms
 
         - name: immich
           group: media

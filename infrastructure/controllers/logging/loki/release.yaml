@@ -116,6 +116,39 @@ spec:
               name: rustfs-s3-credentials
               key: RUSTFS_SECRET_KEY
 
+      # The embedded compactor (retention with delete_request_store: s3)
+      # connects to S3 and exits if the bucket is missing. Wait for rustfs
+      # and create the chunks bucket before Loki starts.
+      initContainers:
+        - name: create-loki-bucket
+          image: rustfs/rc:v0.1.37
+          command:
+            - /bin/sh
+            - -c
+            - |
+              set -e
+              endpoint=http://rustfs-svc.logging.svc.cluster.local:9000
+              until rc alias set rustfs "$endpoint" "$RUSTFS_ACCESS_KEY" "$RUSTFS_SECRET_KEY" \
+                      --region us-east-1 --bucket-lookup path >/dev/null 2>&1 \
+                    && rc bucket create rustfs/loki-chunks --ignore-existing >/dev/null 2>&1; do
+                echo "waiting for rustfs and ensuring bucket loki-chunks exists..."
+                sleep 5
+              done
+              echo "bucket loki-chunks is ready"
+          env:
+            - name: HOME
+              value: /tmp
+            - name: RUSTFS_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: rustfs-s3-credentials
+                  key: RUSTFS_ACCESS_KEY
+            - name: RUSTFS_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: rustfs-s3-credentials
+                  key: RUSTFS_SECRET_KEY
+
     # Zero out replica counts of other deployment modes
     backend:
       replicas: 0

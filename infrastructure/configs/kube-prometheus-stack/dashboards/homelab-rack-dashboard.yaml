@@ -957,8 +957,8 @@ data:
                     },
                     "showPercentChange": false,
                     "text": {
-                      "titleSize": 12,
-                      "valueSize": 24
+                      "titleSize": 10,
+                      "valueSize": 14
                     },
                     "textMode": "auto",
                     "wideLayout": true
@@ -1006,7 +1006,7 @@ data:
               "description": "Firing Prometheus alerts, excluding Watchdog and InfoInhibitor.",
               "id": 15,
               "links": [],
-              "title": "Firing Alerts",
+              "title": "ALERTS",
               "vizConfig": {
                 "group": "stat",
                 "kind": "VizConfig",
@@ -1091,7 +1091,7 @@ data:
                   "transformations": []
                 }
               },
-              "description": "Pods in Pending, Failed or Unknown phase.",
+              "description": "PODS FAILED",
               "id": 17,
               "links": [],
               "title": "Pods Pending/Failed",

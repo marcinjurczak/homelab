@@ -956,6 +956,10 @@ data:
                       "values": false
                     },
                     "showPercentChange": false,
+                    "text": {
+                      "titleSize": 12,
+                      "valueSize": 24
+                    },
                     "textMode": "auto",
                     "wideLayout": true
                   }

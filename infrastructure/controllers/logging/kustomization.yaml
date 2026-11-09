@@ -6,3 +6,4 @@ resources:
   - loki/release.yaml
   - rustfs/rustfs-secret.yaml
   - rustfs/release.yaml
+  - rustfs/cleanup-residue-job.yaml

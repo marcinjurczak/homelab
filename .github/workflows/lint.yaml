@@ -67,7 +67,7 @@ jobs:
       - name: Setup Python
         uses: actions/setup-python@v7
         with:
-          python-version: "3.12" # Pinned to avoid Python 3.15 compatibility issues
+          python-version: "3.15" # Pinned to avoid Python 3.15 compatibility issues
       - name: Install ansible-lint
         run: |
           pip install ansible-lint
@@ -141,7 +141,7 @@ jobs:
       - name: Setup Python
         uses: actions/setup-python@v7
         with:
-          python-version: "3.12"
+          python-version: "3.15"
       - name: Install yamllint
         run: pip install yamllint
       - name: Lint YAML
@@ -155,7 +155,7 @@ jobs:
       - name: Setup Python
         uses: actions/setup-python@v7
         with:
-          python-version: "3.12"
+          python-version: "3.15"
       - name: Install codespell
         run: pip install codespell
       - name: Spellcheck

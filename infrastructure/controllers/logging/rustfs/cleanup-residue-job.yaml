@@ -14,11 +14,13 @@
 #
 # This Job is intentionally kept in the cluster after completion (no
 # ttlSecondsAfterFinished) so Flux does not recreate and re-run it on every
-# reconcile. Delete it manually to run the cleanup again.
+# reconcile. Because a Job's spec.template is immutable, bump the -vN suffix in
+# the name whenever this manifest changes; Flux then creates the new Job and
+# prunes the old one. Delete the Job manually to run the cleanup again.
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: rustfs-cleanup-residue
+  name: rustfs-cleanup-residue-v1
   namespace: logging
   labels:
     app.kubernetes.io/part-of: rustfs

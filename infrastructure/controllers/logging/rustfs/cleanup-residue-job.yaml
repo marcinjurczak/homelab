@@ -55,10 +55,11 @@ spec:
             - sh
             - -c
             - |
+              # NOTE: shell expansions below are $$-escaped for Flux post-build envsubst.
               set -eu
               bucket=/data/loki-chunks
               if [ ! -d "$bucket" ]; then
-                echo "bucket directory ${bucket} not present, nothing to clean"
+                echo "bucket directory $${bucket} not present, nothing to clean"
                 exit 0
               fi
               removed=0
@@ -67,11 +68,11 @@ spec:
                 if find "$obj" -name xl.meta 2>/dev/null | grep -q .; then
                   continue
                 fi
-                echo "removing orphan residue object: ${obj%/}"
+                echo "removing orphan residue object: $${obj%/}"
                 rm -rf "$obj"
                 removed=$((removed + 1))
               done
-              echo "cleanup finished, removed ${removed} orphan residue object(s)"
+              echo "cleanup finished, removed $${removed} orphan residue object(s)"
           securityContext:
             allowPrivilegeEscalation: false
             runAsNonRoot: true

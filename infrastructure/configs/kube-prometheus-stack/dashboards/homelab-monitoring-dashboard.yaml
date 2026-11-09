@@ -2227,7 +2227,7 @@ data:
                           "kind": "DataQuery",
                           "spec": {
                             "editorMode": "code",
-                            "expr": "sum(sum_over_time((changes(kube_pod_container_status_last_terminated_timestamp[1m]) * on (namespace, pod, container) group_left() kube_pod_container_status_last_terminated_reason{reason=\"OOMKilled\"})[24h:1m])) or vector(0)",
+                            "expr": "sum(sum_over_time((max by (namespace, pod, container) (changes(kube_pod_container_status_last_terminated_timestamp[1m])) * on (namespace, pod, container) group_left() max by (namespace, pod, container) (kube_pod_container_status_last_terminated_reason{reason=\"OOMKilled\"}))[24h:1m])) or vector(0)",
                             "format": "time_series",
                             "instant": true,
                             "legendFormat": "",
@@ -3775,7 +3775,7 @@ data:
                           "kind": "DataQuery",
                           "spec": {
                             "editorMode": "code",
-                            "expr": "sum by (namespace, pod) (changes(kube_pod_container_status_last_terminated_timestamp[$__rate_interval]) * on (namespace, pod, container) group_left() kube_pod_container_status_last_terminated_reason{reason=\"OOMKilled\"}) > 0",
+                            "expr": "sum by (namespace, pod) (max by (namespace, pod, container) (changes(kube_pod_container_status_last_terminated_timestamp[$__rate_interval])) * on (namespace, pod, container) group_left() max by (namespace, pod, container) (kube_pod_container_status_last_terminated_reason{reason=\"OOMKilled\"})) > 0",
                             "format": "time_series",
                             "instant": false,
                             "legendFormat": "{{namespace}}/{{pod}}",

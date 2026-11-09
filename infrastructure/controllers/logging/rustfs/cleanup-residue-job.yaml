@@ -25,6 +25,10 @@ metadata:
   labels:
     app.kubernetes.io/part-of: rustfs
     app.kubernetes.io/component: cleanup
+  annotations:
+    ignore-check.kube-linter.io/job-ttl-seconds-after-finished: >-
+      intentionally no TTL: the Job is kept after completion so Flux does not
+      recreate and re-run the cleanup on every reconcile (see header comment)
 spec:
   backoffLimit: 2
   template:
@@ -78,6 +82,7 @@ spec:
           securityContext:
             allowPrivilegeEscalation: false
             runAsNonRoot: true
+            readOnlyRootFilesystem: true
             capabilities:
               drop:
                 - ALL

@@ -74,4 +74,4 @@ spec:
   interval: 1h
   url: oci://ghcr.io/pajikos/charts/home-assistant
   ref:
-    tag: 0.3.90
+    tag: 0.3.91

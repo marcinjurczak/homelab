@@ -256,6 +256,7 @@ graph TD
 - **Ingress**: Traefik with TLS via cert-manager
 - **DNS**: Blocky with Cloudflare DNS-01 for certificates
 - **VPN**: Tailscale operator for secure mesh networking
+- **API Access**: Kubernetes API server reachable over the tailnet via the Tailscale API server proxy (`ProxyGroup: homelab`, `https://homelab.<tailnet>.ts.net`)
 
 ## Monitoring & Observability
 

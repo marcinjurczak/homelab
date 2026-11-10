@@ -6,3 +6,4 @@ resources:
   - tailscale-secret.yaml
   - release.yaml
   - connector.yaml
+  - proxygroup.yaml

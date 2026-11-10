@@ -29,4 +29,4 @@ spec:
       secretNamespace: tailscale
     apiServerProxyConfig:
       allowImpersonation: "true"
-      mode: "true"
+      mode: "false"

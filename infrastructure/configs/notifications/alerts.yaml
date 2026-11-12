@@ -27,7 +27,6 @@ metadata:
 spec:
   providerRef:
     name: discord
-  summary: "homelab errors"
   eventSources:
     - kind: GitRepository
       name: "*"

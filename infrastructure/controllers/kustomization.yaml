@@ -19,3 +19,4 @@ resources:
   - arc-systems
   - kured
   - k6-operator
+  - flux-system

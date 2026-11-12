@@ -19,7 +19,7 @@
 #       name: '*'
 #   eventSeverity: info
 ---
-apiVersion: notification.toolkit.fluxcd.io/v1beta3
+apiVersion: notification.toolkit.fluxcd.io/v1
 kind: Alert
 metadata:
   name: on-call-errors
@@ -27,7 +27,6 @@ metadata:
 spec:
   providerRef:
     name: discord
-  summary: "homelab errors"
   eventSources:
     - kind: GitRepository
       name: "*"

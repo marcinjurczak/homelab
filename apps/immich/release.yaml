@@ -70,9 +70,8 @@ spec:
       persistence:
         data:
           enabled: true
-          size: 1Gi
           type: persistentVolumeClaim
-          accessMode: ReadWriteOnce
+          existingClaim: immich-valkey
     server:
       enabled: true
       service:
@@ -95,6 +94,5 @@ spec:
       persistence:
         cache:
           enabled: true
-          size: 10Gi
           type: persistentVolumeClaim
-          accessMode: ReadWriteMany
+          existingClaim: immich-machine-learning

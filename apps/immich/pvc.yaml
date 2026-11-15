@@ -4,6 +4,9 @@ kind: PersistentVolumeClaim
 metadata:
   name: immich-media
   namespace: immich
+  annotations:
+    helm.sh/resource-policy: keep
+    kustomize.toolkit.fluxcd.io/prune: disabled
 spec:
   accessModes:
     - ReadWriteMany
@@ -18,6 +21,9 @@ kind: PersistentVolumeClaim
 metadata:
   name: immich-machine-learning
   namespace: immich
+  annotations:
+    helm.sh/resource-policy: keep
+    kustomize.toolkit.fluxcd.io/prune: disabled
 spec:
   accessModes:
     - ReadWriteMany
@@ -30,6 +36,9 @@ kind: PersistentVolumeClaim
 metadata:
   name: immich-valkey
   namespace: immich
+  annotations:
+    helm.sh/resource-policy: keep
+    kustomize.toolkit.fluxcd.io/prune: disabled
 spec:
   accessModes:
     - ReadWriteOnce

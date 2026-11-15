@@ -127,9 +127,10 @@ User-facing services deployed via Helm releases:
 | Databases    | `cnpg`                                                                                              | CloudNativePG operator and webhook          |
 | Storage      | `longhorn`, `snapshot-controller`, `nfs-subdir-external-provisioner`                                | Block storage, snapshots, and NFS PVCs      |
 | DNS          | `blocky`                                                                                            | DNS and ad blocking                         |
-| Networking   | `tailscale-operator`                                                                                | Tailscale operator and connectors           |
-| Monitoring   | `kube-prometheus-stack`                                                                             | Prometheus, Alertmanager, Grafana           |
+| Networking   | `tailscale-operator`, `metallb`, `cloudflared`                                                        | Tailscale mesh, LoadBalancer IPs, tunnels   |
+| Monitoring   | `kube-prometheus-stack`, `kromgo`                                                                   | Prometheus, Alertmanager, Grafana, metrics  |
 | Logging      | `loki`, `alloy`, `rustfs`                                                                           | Logs and S3-compatible object storage       |
+| GitOps       | `flux-operator`                                                                                     | Flux CD operator and web UI                 |
 | Automation   | `arc-controller`, `arc-runner-set-x64`, `arc-runner-set-arm64`, `kured`, `reflector`, `k6-operator` | CI, reboot, secret sync, test orchestration |
 
 ### Active Application Releases
@@ -144,6 +145,7 @@ User-facing services deployed via Helm releases:
 | `jellyfin`       | `apps/media/jellyfin/` | Media server                |
 | `seerr`          | `apps/media/seerr/`    | Media request management    |
 | `home-assistant` | `apps/home-assistant/` | Home automation and control |
+| `grafana-mcp`    | `apps/grafana-mcp/`    | Grafana MCP server          |
 
 The media stack also includes manifest-based deployments for Sonarr, Radarr, Bazarr, Prowlarr, and qBittorrent.
 
@@ -190,7 +192,7 @@ graph TD
     C --> F[Creates PR]
     D --> F
     E --> F
-    F -->|Auto-merge| G[Minor/Patch/Digest]
+    F -->|Manual review| G[Minor/Patch/Digest]
     F -->|Manual review| H[Major Updates]
 
     style A fill:#e1f5ff
@@ -200,8 +202,8 @@ graph TD
 
 - **Scheduler**: Daily at 4:00 AM
 - **Runner**: Self-hosted arc-runners
-- **Auto-merge**: Minor, patch, pin, and digest updates
-- **Manual Review**: Major version updates
+- **Auto-merge**: Disabled (`automerge: false`); all PRs require manual review
+- **Manual Review**: All updates (minor, patch, pin, digest, and major)
 - **Config**: `renovate.json`
 
 ## Node Management

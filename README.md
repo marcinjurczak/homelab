@@ -265,10 +265,9 @@ Access dashboards through Grafana, and health status via Gatus.
 
 ## 🔔 Notifications
 
-Flux sends reconciliation events to Discord:
+Flux sends reconciliation error events to Discord (`on-call-errors`; the `on-call-webapp` info alert is currently disabled):
 
-- **Info Channel**: All reconciliation events (success + warnings)
-- **Error Channel**: Only errors (excludes transient GitHub lookup failures)
+- **Error Channel**: Errors only (excludes transient GitHub lookup failures)
 
 ### Configuration
 
@@ -292,7 +291,7 @@ Set these environment variables before encrypting `discord-webhook-secret.yaml`:
 Located in `renovate.json`:
 
 - Groups all non-major updates together
-- Auto-merges minor, patch, pin, and digest updates
+- Auto-merge is disabled (`automerge: false`); all PRs require manual review
 - Runs daily at 4:00 AM on self-hosted arc-runners
 
 ---

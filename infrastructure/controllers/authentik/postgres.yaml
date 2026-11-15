@@ -4,6 +4,8 @@ kind: Cluster
 metadata:
   name: authentik-postgres
   namespace: authentik
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
 spec:
   instances: 1
   storage:

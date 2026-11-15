@@ -26,6 +26,20 @@
       loop: "{{ packages_to_install }}"
       when: packages_to_install | length > 0
 
+    - name: Check if K3s server manifests directory exists
+      ansible.builtin.stat:
+        path: /var/lib/rancher/k3s/server/manifests
+      register: k3s_manifests_dir
+
+    - name: Disable built-in K3s rke2-snapshots addon (managed by Flux in longhorn-system)
+      ansible.builtin.file:
+        path: /var/lib/rancher/k3s/server/manifests/rke2-snapshots.yaml.skip
+        state: touch
+        mode: "0600"
+        modification_time: preserve
+        access_time: preserve
+      when: k3s_manifests_dir.stat.exists and k3s_manifests_dir.stat.isdir
+
     - name: Check if reboot is required
       ansible.builtin.stat:
         path: /var/run/reboot-required

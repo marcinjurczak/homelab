@@ -97,6 +97,7 @@ Configuration manifests for the controllers:
 - **github-webhook**: GitHub webhook receiver for instant reconciliation
 - **kube-prometheus-stack**: Prometheus rules, Grafana dashboards
 - **logging**: Loki and Alloy configuration
+- **tailscale**: Tailscale Connectors and API server ProxyGroup
 - **authentik**: SSO application secrets and ingress wiring
 
 ### Applications
@@ -318,6 +319,7 @@ homelab/
 │       ├── notifications/
 │       ├── kube-prometheus-stack/
 │       ├── logging/
+│       ├── tailscale/
 │       └── authentik/
 ├── apps/                      # User applications
 │   ├── gatus/

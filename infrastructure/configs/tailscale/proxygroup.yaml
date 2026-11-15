@@ -3,6 +3,8 @@ apiVersion: tailscale.com/v1alpha1
 kind: ProxyGroup
 metadata:
   name: homelab
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
 spec:
   type: kube-apiserver
   replicas: 2

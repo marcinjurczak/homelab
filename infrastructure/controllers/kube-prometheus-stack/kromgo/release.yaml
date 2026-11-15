@@ -11,6 +11,8 @@ spec:
     name: kromgo
     namespace: flux-system
   releaseName: kromgo
+  dependsOn:
+    - name: kube-prometheus-stack
   values:
     config:
       prometheus: http://prometheus-operated.monitoring.svc.cluster.local:9090

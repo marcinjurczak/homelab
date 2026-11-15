@@ -35,11 +35,6 @@ spec:
     authentik:
       existingSecret:
         secretName: authentik-secret
-      # postgresql:
-      #   host: authentik-postgres-rw.authentik.svc.cluster.local
-      #   port: 5432
-      #   name: authentik
-      #   user: authentik
     server:
       replicas: 1
       resources:

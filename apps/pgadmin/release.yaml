@@ -22,8 +22,26 @@ spec:
     strategy:
       type: Recreate
     existingSecret: pgadmin-secret
+    envVarsFromSecrets:
+      - pgadmin-authentik-secret
     env:
       enhanced_cookie_protection: "False"
+      variables:
+        - name: PGADMIN_CONFIG_AUTHENTICATION_SOURCES
+          value: "['oauth2', 'internal']"
+        - name: PGADMIN_CONFIG_OAUTH2_AUTO_CREATE_USER
+          value: "True"
+        - name: PGADMIN_CONFIG_OAUTH2_CONFIG
+          value: >-
+            [{'OAUTH2_NAME': 'authentik', 'OAUTH2_DISPLAY_NAME': 'Authentik',
+            'OAUTH2_CLIENT_ID': __import__('os').environ.get('CLIENT_ID', ''),
+            'OAUTH2_CLIENT_SECRET': __import__('os').environ.get('CLIENT_SECRET', ''),
+            'OAUTH2_TOKEN_URL': 'https://authentik.${CLUSTER_DOMAIN}/application/o/token/',
+            'OAUTH2_AUTHORIZATION_URL': 'https://authentik.${CLUSTER_DOMAIN}/application/o/authorize/',
+            'OAUTH2_API_BASE_URL': 'https://authentik.${CLUSTER_DOMAIN}/',
+            'OAUTH2_USERINFO_ENDPOINT': 'application/o/userinfo/',
+            'OAUTH2_SERVER_METADATA_URL': 'https://authentik.${CLUSTER_DOMAIN}/application/o/pgadmin/.well-known/openid-configuration',
+            'OAUTH2_SCOPE': 'openid email profile'}]
     persistentVolume:
       enabled: true
       size: 1Gi

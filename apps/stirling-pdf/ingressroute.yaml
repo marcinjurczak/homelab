@@ -14,5 +14,8 @@ spec:
       services:
         - name: stirling-pdf
           port: 8080
+      middlewares:
+        - name: authentik-forward-auth
+          namespace: traefik
   tls:
     secretName: homelab-tls

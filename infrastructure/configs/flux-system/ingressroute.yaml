@@ -12,7 +12,8 @@ spec:
     - match: Host("flux.${CLUSTER_DOMAIN}")
       kind: Rule
       middlewares:
-        - name: flux-web-basicauth
+        - name: authentik-forward-auth
+          namespace: traefik
       services:
         - name: flux-operator
           port: 9080

@@ -5,3 +5,7 @@ resources:
   - ingressroute.yaml
   - gatus-app.yaml
   - grafana-app.yaml
+  - immich-authentik-secret.yaml
+  - mealie-authentik-secret.yaml
+  - nextcloud-authentik-secret.yaml
+  - pgadmin-authentik-secret.yaml

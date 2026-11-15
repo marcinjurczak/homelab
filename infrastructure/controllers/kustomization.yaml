@@ -11,7 +11,7 @@ resources:
   - nfs-subdir-external-provisioner
   - cloudflared
   - longhorn
-  # - authentik
+  - authentik
   - kube-prometheus-stack
   - logging
   - tailscale

@@ -32,12 +32,12 @@ spec:
         name: grafana-mcp-secret
         key: MCP_GRAFANA_SERVER_TOKEN
 
-    # Setting args replaces the image CMD, so the SSE defaults have to be
-    # restated. --allowed-hosts is required because the image default only
-    # allows loopback Host headers, which rejects everything arriving via
+    # Setting args replaces the image CMD, so the transport/address defaults
+    # have to be restated. --allowed-hosts is required because the image default
+    # only allows loopback Host headers, which rejects everything arriving via
     # Traefik with a 404.
     extraArgs:
-      - --transport=sse
+      - --transport=streamable-http
       - --address=0.0.0.0:8000
       - --allowed-hosts=grafana-mcp.${CLUSTER_DOMAIN},grafana-mcp.monitoring.svc.cluster.local:8000
 

@@ -16,7 +16,5 @@ spec:
           port: 80
       middlewares:
         - name: default-headers-media
-        - name: authentik-forward-auth
-          namespace: traefik
   tls:
     secretName: homelab-tls

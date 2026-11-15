@@ -14,8 +14,5 @@ spec:
       services:
         - name: home-assistant
           port: 8123
-      middlewares:
-        - name: authentik-forward-auth
-          namespace: traefik
   tls:
     secretName: homelab-tls

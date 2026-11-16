@@ -42,8 +42,18 @@ spec:
       - --address=0.0.0.0:8000
       - --allowed-hosts=grafana-mcp.${CLUSTER_DOMAIN},grafana-mcp.monitoring.svc.cluster.local:8000
 
+    livenessProbe:
+      tcpSocket:
+        port: mcp-http
+      initialDelaySeconds: 15
+      periodSeconds: 20
+      timeoutSeconds: 3
+      failureThreshold: 3
+
     readinessProbe:
       tcpSocket:
         port: mcp-http
       initialDelaySeconds: 3
       periodSeconds: 10
+      timeoutSeconds: 3
+      failureThreshold: 3

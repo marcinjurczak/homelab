@@ -29,7 +29,21 @@ spec:
     service:
       servicename: stirling-pdf
     probes:
+      startup:
+        enabled: true
+        initialDelaySeconds: 10
+        periodSeconds: 10
+        timeoutSeconds: 5
+        failureThreshold: 30
       liveness:
-        enabled: false
+        enabled: true
+        initialDelaySeconds: 15
+        periodSeconds: 15
+        timeoutSeconds: 5
+        failureThreshold: 3
       readiness:
-        enabled: false
+        enabled: true
+        initialDelaySeconds: 5
+        periodSeconds: 10
+        timeoutSeconds: 5
+        failureThreshold: 3

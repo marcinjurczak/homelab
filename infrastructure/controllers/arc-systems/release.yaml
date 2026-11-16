@@ -15,6 +15,8 @@ spec:
     image:
       repository: ghcr.io/actions/gha-runner-scale-set-controller
       tag: "0.15.1"
+    flags:
+      healthProbeBindAddress: ":8081"
     resources:
       requests:
         cpu: "300m"

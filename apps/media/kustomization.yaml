@@ -48,6 +48,7 @@ resources:
   - slskd/pvc.yaml
   - slskd/service.yaml
   - slskd/slskd-secret.yaml
+  - slskd/wireguard-secret.yaml
   - sonarr/deployment.yaml
   - sonarr/ingressroute.yaml
   - sonarr/pvc.yaml

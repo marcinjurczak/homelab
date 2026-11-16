@@ -276,6 +276,18 @@ spec:
           <<: *default-endpoint
           conditions: *http-200ms
 
+        - name: slskd
+          group: servarr
+          url: http://slskd.media.svc.cluster.local
+          <<: *default-endpoint
+          conditions: *http-200ms
+
+        - name: soularr
+          group: servarr
+          url: http://soularr.media.svc.cluster.local
+          <<: *default-endpoint
+          conditions: *http-200ms
+
         - name: minipc-1
           group: nodes
           url: tcp://minipc-1:22

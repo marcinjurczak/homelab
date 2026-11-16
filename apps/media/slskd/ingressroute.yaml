@@ -1,0 +1,22 @@
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: slskd
+  namespace: media
+spec:
+  ingressClassName: traefik-external
+  entryPoints:
+    - websecure
+  routes:
+    - match: Host("slskd.${CLUSTER_DOMAIN}")
+      kind: Rule
+      services:
+        - name: slskd
+          port: 80
+      middlewares:
+        - name: default-headers-media
+        # - name: authentik-forward-auth
+        #   namespace: traefik
+  tls:
+    secretName: homelab-tls

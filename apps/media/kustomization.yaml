@@ -43,8 +43,16 @@ resources:
   - radarr/ingressroute.yaml
   - radarr/pvc.yaml
   - radarr/service.yaml
+  - slskd/deployment.yaml
+  - slskd/ingressroute.yaml
+  - slskd/pvc.yaml
+  - slskd/service.yaml
   - sonarr/deployment.yaml
   - sonarr/ingressroute.yaml
   - sonarr/pvc.yaml
   - sonarr/service.yaml
+  - soularr/deployment.yaml
+  - soularr/ingressroute.yaml
+  - soularr/pvc.yaml
+  - soularr/service.yaml
   - storage/media.yaml

@@ -47,6 +47,7 @@ resources:
   - slskd/ingressroute.yaml
   - slskd/pvc.yaml
   - slskd/service.yaml
+  - slskd/slskd-secret.yaml
   - sonarr/deployment.yaml
   - sonarr/ingressroute.yaml
   - sonarr/pvc.yaml

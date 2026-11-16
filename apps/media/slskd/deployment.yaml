@@ -42,6 +42,9 @@ spec:
               value: "/media/downloads/slskd"
             - name: SLSKD_INCOMPLETE_DIR
               value: "/media/downloads/slskd/incomplete"
+          envFrom:
+            - secretRef:
+                name: slskd-secret
           ports:
             - name: http
               containerPort: 5030

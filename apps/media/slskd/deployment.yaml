@@ -6,6 +6,18 @@ metadata:
   namespace: media
   labels:
     app: slskd
+  annotations:
+    ignore-check.kube-linter.io/run-as-non-root: >-
+      gluetun requires root for iptables/netfilter firewall management (NET_ADMIN
+      alone is insufficient - see qdm12/gluetun issue history)
+    ignore-check.kube-linter.io/no-read-only-root-fs: >-
+      gluetun's entrypoint writes /etc/passwd at startup to create a matching
+      user for PUID/PGID handling, before any privilege drop occurs - this write
+      is incompatible with a read-only rootfs regardless of capabilities granted
+    ignore-check.kube-linter.io/drop-net-raw-capability: >-
+      gluetun requires standard root capability behavior for iptables/netfilter
+      and state file writes under /tmp/gluetun; dropping NET_RAW specifically
+      broke gluetun's internal operation
 spec:
   replicas: 1
   strategy:
@@ -34,8 +46,6 @@ spec:
           env:
             - name: TZ
               value: "Europe/Warsaw"
-            - name: DOTNET_BUNDLE_EXTRACT_BASE_DIR
-              value: "/tmp/.net"
             - name: SLSKD_REMOTE_CONFIGURATION
               value: "true"
             - name: SLSKD_DOWNLOADS_DIR
@@ -79,6 +89,81 @@ spec:
               mountPath: /media
             - name: tmp
               mountPath: /tmp
+
+        - name: gluetun
+          image: qmcgaw/gluetun:v3.41.3
+          imagePullPolicy: Always
+          lifecycle:
+            postStart:
+              exec:
+                command: ["/bin/sh", "-c", "(ip rule del table 51820; ip -6 rule del table 51820) || true"]
+          securityContext:
+            capabilities:
+              add:
+                - NET_ADMIN
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 1000m
+              memory: 512Mi
+          env:
+            - name: TZ
+              value: "Europe/Warsaw"
+            - name: VPN_SERVICE_PROVIDER
+              value: "protonvpn"
+            - name: VPN_TYPE
+              value: "wireguard"
+            - name: WIREGUARD_PRIVATE_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: wireguard-secret
+                  key: WIREGUARD_PRIVATE_KEY
+            - name: DNS_ADDRESS
+              value: "1.1.1.1"
+            - name: HEALTH_TARGET_ADDRESS
+              value: "1.1.1.1"
+            - name: FIREWALL_INPUT_PORTS
+              value: "5030"
+            - name: FIREWALL_VPN_INPUT_PORTS
+              value: "50300"
+          startupProbe:
+            exec:
+              command:
+                - /gluetun-entrypoint
+                - healthcheck
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 30
+          readinessProbe:
+            exec:
+              command:
+                - /gluetun-entrypoint
+                - healthcheck
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            exec:
+              command:
+                - /gluetun-entrypoint
+                - healthcheck
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 5
+          volumeMounts:
+            - name: gluetun-config
+              mountPath: /gluetun
+            - name: tunnel
+              mountPath: /dev/net/tun
+          ports:
+            - containerPort: 5030
+              protocol: TCP
+            - containerPort: 50300
+              protocol: TCP
+
       volumes:
         - name: app
           persistentVolumeClaim:
@@ -86,5 +171,10 @@ spec:
         - name: media
           persistentVolumeClaim:
             claimName: media
+        - name: gluetun-config
+          emptyDir: {}
+        - name: tunnel
+          hostPath:
+            path: /dev/net/tun
         - name: tmp
           emptyDir: {}

@@ -23,7 +23,7 @@ spec:
       terminationGracePeriodSeconds: 15
       containers:
         - name: soularr
-          image: ghcr.io/mrusse/soularr:v1.2.3
+          image: ghcr.io/mrusse/soularr:1.2.3
           resources:
             requests:
               cpu: 50m

@@ -46,6 +46,8 @@ spec:
           env:
             - name: TZ
               value: "Europe/Warsaw"
+            - name: DOTNET_BUNDLE_EXTRACT_BASE_DIR
+              value: "/tmp/.net"
             - name: SLSKD_REMOTE_CONFIGURATION
               value: "true"
             - name: SLSKD_DOWNLOADS_DIR
@@ -96,7 +98,12 @@ spec:
           lifecycle:
             postStart:
               exec:
-                command: ["/bin/sh", "-c", "(ip rule del table 51820; ip -6 rule del table 51820) || true"]
+                command:
+                  [
+                    "/bin/sh",
+                    "-c",
+                    "(ip rule del table 51820; ip -6 rule del table 51820) || true",
+                  ]
           securityContext:
             capabilities:
               add:

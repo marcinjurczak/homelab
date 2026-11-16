@@ -81,9 +81,9 @@ spec:
                   secretKeyRef:
                     name: mealie-authentik-secret
                     key: CLIENT_SECRET
-              OIDC_GROUPS_CLAIM: entitlements
+              OIDC_GROUPS_CLAIM: groups
               OIDC_USER_GROUP: mealie-users
-              OIDC_ADMIN_GROUP: mealie-admins
+              OIDC_ADMIN_GROUP: authentik Admins
               DB_ENGINE: postgres
               POSTGRES_DB:
                 valueFrom:

@@ -6,4 +6,5 @@ resources:
   - release.yaml
   - ingressroute.yaml
   - admin-secret.yaml
+  - nextcloud-authentik-secret.yaml
   - postgres.yaml

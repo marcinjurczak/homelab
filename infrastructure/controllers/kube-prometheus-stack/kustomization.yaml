@@ -4,6 +4,7 @@ kind: Kustomization
 resources:
   - namespace.yaml
   - grafana-secret.yaml
+  - grafana-authentik-secret.yaml
   - alertmanager-secret.yaml
   - release.yaml
   - kromgo/release.yaml

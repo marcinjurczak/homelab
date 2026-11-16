@@ -4,5 +4,6 @@ kind: Kustomization
 resources:
   - namespace.yaml
   - pgadmin-secret.yaml
+  - pgadmin-authentik-secret.yaml
   - release.yaml
   - ingressroute.yaml

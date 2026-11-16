@@ -4,6 +4,7 @@ kind: Kustomization
 resources:
   - namespace.yaml
   - authentik-secret.yaml
+  - oidc-clients-secret.yaml
   - blueprints.yaml
   - release.yaml
   - postgres.yaml

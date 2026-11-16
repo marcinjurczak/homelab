@@ -338,9 +338,9 @@ spec:
 
         - name: authentik-server
           group: services
-          url: http://authentik-server.authentik.svc.cluster.local
+          url: http://authentik-server.authentik.svc.cluster.local/-/health/ready/
           <<: *default-endpoint
-          conditions: *http-200ms
+          conditions: *http-300ms
 
         - name: pgadmin
           group: services

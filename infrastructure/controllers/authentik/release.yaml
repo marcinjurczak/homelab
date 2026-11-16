@@ -35,6 +35,9 @@ spec:
     authentik:
       existingSecret:
         secretName: authentik-secret
+    blueprints:
+      configMaps:
+        - authentik-blueprints
     server:
       replicas: 1
       resources:
@@ -46,6 +49,10 @@ spec:
           memory: "1Gi"
     worker:
       replicas: 1
+      envFrom:
+        - secretRef:
+            name: authentik-oidc-clients-secret
+            optional: true
       resources:
         requests:
           cpu: "100m"

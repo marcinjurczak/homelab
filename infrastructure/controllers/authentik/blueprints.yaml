@@ -270,6 +270,9 @@ data:
         attrs:
           name: grafana-oidc
           client_type: confidential
+          grant_types:
+            - authorization_code
+            - refresh_token
           client_id: !Env [GRAFANA_CLIENT_ID, ""]
           client_secret: !Env [GRAFANA_CLIENT_SECRET, ""]
           authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
@@ -321,6 +324,9 @@ data:
         attrs:
           name: gatus-oidc
           client_type: confidential
+          grant_types:
+            - authorization_code
+            - refresh_token
           client_id: !Env [GATUS_CLIENT_ID, ""]
           client_secret: !Env [GATUS_CLIENT_SECRET, ""]
           authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
@@ -355,6 +361,9 @@ data:
         attrs:
           name: gotify-oidc
           client_type: confidential
+          grant_types:
+            - authorization_code
+            - refresh_token
           client_id: !Env [GOTIFY_CLIENT_ID, ""]
           client_secret: !Env [GOTIFY_CLIENT_SECRET, ""]
           authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
@@ -389,6 +398,9 @@ data:
         attrs:
           name: mealie-oidc
           client_type: confidential
+          grant_types:
+            - authorization_code
+            - refresh_token
           client_id: !Env [MEALIE_CLIENT_ID, ""]
           client_secret: !Env [MEALIE_CLIENT_SECRET, ""]
           authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
@@ -440,6 +452,9 @@ data:
         attrs:
           name: pgadmin-oidc
           client_type: confidential
+          grant_types:
+            - authorization_code
+            - refresh_token
           client_id: !Env [PGADMIN_CLIENT_ID, ""]
           client_secret: !Env [PGADMIN_CLIENT_SECRET, ""]
           authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
@@ -474,6 +489,9 @@ data:
         attrs:
           name: immich-oidc
           client_type: confidential
+          grant_types:
+            - authorization_code
+            - refresh_token
           client_id: !Env [IMMICH_CLIENT_ID, ""]
           client_secret: !Env [IMMICH_CLIENT_SECRET, ""]
           authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
@@ -512,6 +530,9 @@ data:
         attrs:
           name: stirling-pdf-oidc
           client_type: confidential
+          grant_types:
+            - authorization_code
+            - refresh_token
           client_id: !Env [STIRLING_PDF_CLIENT_ID, ""]
           client_secret: !Env [STIRLING_PDF_CLIENT_SECRET, ""]
           authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
@@ -546,6 +567,9 @@ data:
         attrs:
           name: nextcloud-oidc
           client_type: confidential
+          grant_types:
+            - authorization_code
+            - refresh_token
           client_id: !Env [NEXTCLOUD_CLIENT_ID, ""]
           client_secret: !Env [NEXTCLOUD_CLIENT_SECRET, ""]
           authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]

@@ -61,6 +61,19 @@ spec:
         secretName: nextcloud-admin-secret
         usernameKey: username
         passwordKey: password
+      extraEnv:
+        - name: OIDC_ISSUER
+          value: "https://authentik.${CLUSTER_DOMAIN}/application/o/nextcloud/"
+        - name: OIDC_CLIENT_ID
+          valueFrom:
+            secretKeyRef:
+              name: nextcloud-authentik-secret
+              key: CLIENT_ID
+        - name: OIDC_CLIENT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: nextcloud-authentik-secret
+              key: CLIENT_SECRET
     internalDatabase:
       enabled: false
     externalDatabase:

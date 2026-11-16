@@ -132,6 +132,7 @@ User-facing services deployed via Helm releases:
 | Monitoring   | `kube-prometheus-stack`, `kromgo`                                                                   | Prometheus, Alertmanager, Grafana, metrics  |
 | Logging      | `loki`, `alloy`, `rustfs`                                                                           | Logs and S3-compatible object storage       |
 | GitOps       | `flux-operator`                                                                                     | Flux CD operator and web UI                 |
+| Identity     | `authentik`                                                                                         | Identity provider and SSO platform          |
 | Automation   | `arc-controller`, `arc-runner-set-x64`, `arc-runner-set-arm64`, `kured`, `reflector`, `k6-operator` | CI, reboot, secret sync, test orchestration |
 
 ### Active Application Releases
@@ -154,13 +155,12 @@ The media stack also includes manifest-based deployments for Sonarr, Radarr, Baz
 
 These releases have manifests in the repository but are currently commented out from the root Kustomizations:
 
-| Release        | Location                                |
-| -------------- | --------------------------------------- |
-| `authentik`    | `infrastructure/controllers/authentik/` |
-| `k6` tests     | `apps/k6/`                              |
-| `minecraft`    | `apps/minecraft/`                       |
-| `nextcloud`    | `apps/nextcloud/`                       |
-| `stirling-pdf` | `apps/stirling-pdf/`                    |
+| Release        | Location                |
+| -------------- | ----------------------- |
+| `k6` tests     | `apps/k6/`              |
+| `minecraft`    | `apps/minecraft/`       |
+| `nextcloud`    | `apps/nextcloud/`       |
+| `stirling-pdf` | `apps/stirling-pdf/`    |
 
 ## Secrets Management
 

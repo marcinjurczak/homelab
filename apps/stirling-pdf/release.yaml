@@ -28,6 +28,33 @@ spec:
         memory: "1Gi"
     service:
       servicename: stirling-pdf
+    envs:
+      - name: SYSTEM_BACKENDURL
+        value: "https://stirlingpdf.${CLUSTER_DOMAIN}"
+      - name: SECURITY_ENABLELOGIN
+        value: "true"
+      - name: SECURITY_LOGINMETHOD
+        value: "all"
+      - name: SECURITY_OAUTH2_ENABLED
+        value: "true"
+      - name: SECURITY_OAUTH2_PROVIDER
+        value: "authentik"
+      - name: SECURITY_OAUTH2_ISSUER
+        value: "https://authentik.${CLUSTER_DOMAIN}/application/o/stirling-pdf/"
+      - name: SECURITY_OAUTH2_AUTOCREATEUSER
+        value: "true"
+      - name: SECURITY_OAUTH2_USEASUSERNAME
+        value: "preferred_username"
+      - name: SECURITY_OAUTH2_CLIENTID
+        valueFrom:
+          secretKeyRef:
+            name: stirling-pdf-authentik-secret
+            key: CLIENT_ID
+      - name: SECURITY_OAUTH2_CLIENTSECRET
+        valueFrom:
+          secretKeyRef:
+            name: stirling-pdf-authentik-secret
+            key: CLIENT_SECRET
     probes:
       startup:
         enabled: true

@@ -45,3 +45,41 @@ spec:
                 name: gotify-headless
                 annotations:
                   tailscale.com/expose: "true"
+          - target:
+              group: apps
+              version: v1
+              kind: Deployment
+              name: gotify
+            patch: |
+              apiVersion: apps/v1
+              kind: Deployment
+              metadata:
+                name: gotify
+              spec:
+                template:
+                  spec:
+                    containers:
+                      - name: gotify
+                        env:
+                          - name: GOTIFY_OIDC_ENABLED
+                            value: "true"
+                          - name: GOTIFY_OIDC_IDP_NAME
+                            value: "authentik"
+                          - name: GOTIFY_OIDC_ISSUER
+                            value: "https://authentik.${CLUSTER_DOMAIN}/application/o/gotify/"
+                          - name: GOTIFY_OIDC_REDIRECTURL
+                            value: "https://gotify.${CLUSTER_DOMAIN}/auth/oidc/callback"
+                          - name: GOTIFY_OIDC_AUTOREGISTER
+                            value: "true"
+                          - name: GOTIFY_OIDC_USERNAMECLAIM
+                            value: "preferred_username"
+                          - name: GOTIFY_OIDC_CLIENTID
+                            valueFrom:
+                              secretKeyRef:
+                                name: gotify-authentik-secret
+                                key: CLIENT_ID
+                          - name: GOTIFY_OIDC_CLIENTSECRET
+                            valueFrom:
+                              secretKeyRef:
+                                name: gotify-authentik-secret
+                                key: CLIENT_SECRET

@@ -68,6 +68,22 @@ spec:
                   failureThreshold: 30
             env:
               BASE_URL: https://mealie.${CLUSTER_DOMAIN}
+              OIDC_AUTH_ENABLED: "true"
+              OIDC_SIGNUP_ENABLED: "true"
+              OIDC_CONFIGURATION_URL: "https://authentik.${CLUSTER_DOMAIN}/application/o/mealie/.well-known/openid-configuration"
+              OIDC_CLIENT_ID:
+                valueFrom:
+                  secretKeyRef:
+                    name: mealie-authentik-secret
+                    key: CLIENT_ID
+              OIDC_CLIENT_SECRET:
+                valueFrom:
+                  secretKeyRef:
+                    name: mealie-authentik-secret
+                    key: CLIENT_SECRET
+              OIDC_GROUPS_CLAIM: entitlements
+              OIDC_USER_GROUP: mealie-users
+              OIDC_ADMIN_GROUP: mealie-admins
               DB_ENGINE: postgres
               POSTGRES_DB:
                 valueFrom:

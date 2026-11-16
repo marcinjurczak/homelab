@@ -14,6 +14,8 @@ spec:
       middlewares:
         - name: svc-longhorn-headers
           namespace: longhorn-system
+        - name: authentik-forward-auth
+          namespace: traefik
       services:
         - name: longhorn-frontend
           port: 80

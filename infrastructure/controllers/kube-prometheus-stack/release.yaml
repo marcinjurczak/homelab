@@ -64,21 +64,21 @@ spec:
     grafana:
       fullnameOverride: grafana
       defaultDashboardsTimezone: Europe/Warsaw
-      # envFrom:
-      #   - secretRef:
-      #       name: grafana-authentik-secret
-      #       optional: true
-      # env:
-      #   GRAFANA_AUTHENTIK_CLIENT_ID:
-      #     valueFrom:
-      #       secretKeyRef:
-      #         name: grafana-authentik-secret
-      #         key: GRAFANA_AUTHENTIK_CLIENT_ID
-      #   GRAFANA_AUTHENTIK_CLIENT_SECRET:
-      #     valueFrom:
-      #       secretKeyRef:
-      #         name: grafana-authentik-secret
-      #         key: GRAFANA_AUTHENTIK_CLIENT_SECRET
+      envFrom:
+        - secretRef:
+            name: grafana-authentik-secret
+            optional: true
+      env:
+        GRAFANA_AUTHENTIK_CLIENT_ID:
+          valueFrom:
+            secretKeyRef:
+              name: grafana-authentik-secret
+              key: GRAFANA_AUTHENTIK_CLIENT_ID
+        GRAFANA_AUTHENTIK_CLIENT_SECRET:
+          valueFrom:
+            secretKeyRef:
+              name: grafana-authentik-secret
+              key: GRAFANA_AUTHENTIK_CLIENT_SECRET
       additionalDataSources:
         - name: Loki
           uid: loki
@@ -90,21 +90,24 @@ spec:
           secureJsonData:
             httpHeaderValue1: "1"
       grafana.ini:
+        server:
+          root_url: "https://grafana.${CLUSTER_DOMAIN}"
         auth.anonymous:
           enabled: true
           org_role: Viewer
-        # auth:
-        #     signout_redirect_url: "https://authentik.${CLUSTER_DOMAIN}/application/o/grafana/end-session/"
-        #     oauth_auto_login: true
-        # auth.generic_oauth:
-        #     name: authentik
-        #     enabled: true
-        #     client_id: $__env{GRAFANA_AUTHENTIK_CLIENT_ID}
-        #     client_secret: $__env{GRAFANA_AUTHENTIK_CLIENT_SECRET}
-        #     scopes: "openid profile email entitlements"
-        #     auth_url: "https://authentik.${CLUSTER_DOMAIN}/application/o/authorize/"
-        #     token_url: "https://authentik.${CLUSTER_DOMAIN}/application/o/token/"
-        #     api_url: "https://authentik.${CLUSTER_DOMAIN}/application/o/userinfo/"
+        auth:
+          signout_redirect_url: "https://authentik.${CLUSTER_DOMAIN}/application/o/grafana/end-session/"
+          oauth_auto_login: true
+        auth.generic_oauth:
+          name: authentik
+          enabled: true
+          client_id: $__env{GRAFANA_AUTHENTIK_CLIENT_ID}
+          client_secret: $__env{GRAFANA_AUTHENTIK_CLIENT_SECRET}
+          scopes: "openid profile email entitlements"
+          auth_url: "https://authentik.${CLUSTER_DOMAIN}/application/o/authorize/"
+          token_url: "https://authentik.${CLUSTER_DOMAIN}/application/o/token/"
+          api_url: "https://authentik.${CLUSTER_DOMAIN}/application/o/userinfo/"
+          role_attribute_path: "contains(entitlements[*], 'Grafana Admins') && 'Admin' || contains(entitlements[*], 'Grafana Editors') && 'Editor' || 'Viewer'"
       admin:
         existingSecret: grafana-secret
       service:

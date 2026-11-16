@@ -33,12 +33,12 @@ data:
       { name: 'alloy', url: 'http://alloy.logging.svc.cluster.local:12345/-/healthy', timeout: '5s' },
       { name: 'longhorn', url: 'http://longhorn-frontend.longhorn-system.svc.cluster.local:80', timeout: '10s' },
       { name: 'rustfs', url: 'http://rustfs-svc.logging.svc.cluster.local:9000/health', timeout: '5s' },
-      // { name: 'authentik-server', url: 'http://authentik-server.authentik.svc.cluster.local', timeout: '10s' },
+      { name: 'authentik-server', url: 'http://authentik-server.authentik.svc.cluster.local', timeout: '10s' },
     ];
 
     const tcpServices = [
       { name: 'blocky-dns-tcp', addr: 'blocky-dns-primary.blocky.svc.cluster.local', port: 53, timeout: '5s' },
-      // { name: 'postgres-authentik', addr: 'authentik-postgres-rw.authentik.svc.cluster.local', port: 5432, timeout: '5s' },
+      { name: 'postgres-authentik', addr: 'authentik-postgres-rw.authentik.svc.cluster.local', port: 5432, timeout: '5s' },
       { name: 'postgres-immich', addr: 'immich-postgres-rw.immich.svc.cluster.local', port: 5432, timeout: '5s' },
       { name: 'postgres-mealie', addr: 'mealie-postgres-rw.mealie.svc.cluster.local', port: 5432, timeout: '5s' },
       { name: 'postgres-gatus', addr: 'gatus-postgres-rw.gatus.svc.cluster.local', port: 5432, timeout: '5s' },

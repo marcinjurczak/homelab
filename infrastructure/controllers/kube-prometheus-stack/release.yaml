@@ -64,10 +64,7 @@ spec:
     grafana:
       fullnameOverride: grafana
       defaultDashboardsTimezone: Europe/Warsaw
-      envFrom:
-        - secretRef:
-            name: grafana-authentik-secret
-            optional: true
+      envFromSecret: grafana-authentik-secret
       additionalDataSources:
         - name: Loki
           uid: loki

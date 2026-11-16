@@ -49,7 +49,7 @@ spec:
       terminationGracePeriodSeconds: 15
       containers:
         - name: radarr
-          image: linuxserver/radarr:6.4.4
+          image: linuxserver/radarr:7.0.3
           resources:
             requests:
               cpu: 100m

@@ -11,6 +11,14 @@ resources:
   - jellyfin/middleware.yaml
   - jellyfin/pvc.yaml
   - jellyfin/release.yaml
+  - lidarr/deployment.yaml
+  - lidarr/ingressroute.yaml
+  - lidarr/pvc.yaml
+  - lidarr/service.yaml
+  - navidrome/deployment.yaml
+  - navidrome/ingressroute.yaml
+  - navidrome/pvc.yaml
+  - navidrome/service.yaml
   - seerr/release.yaml
   # - seerr/deployment.yaml
   - seerr/ingressroute.yaml

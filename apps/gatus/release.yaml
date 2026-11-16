@@ -120,6 +120,12 @@ spec:
           <<: *default-endpoint
           conditions: *http-200ms
 
+        - name: navidrome
+          group: media
+          url: http://navidrome.media.svc.cluster.local/ping
+          <<: *default-endpoint
+          conditions: *http-200ms
+
         - name: traefik-tcp
           group: traefik
           url: tcp://traefik.traefik.svc.cluster.local:443
@@ -261,6 +267,12 @@ spec:
         - name: qui
           group: servarr
           url: http://qui.media.svc.cluster.local/health
+          <<: *default-endpoint
+          conditions: *http-200ms
+
+        - name: lidarr
+          group: servarr
+          url: http://lidarr.media.svc.cluster.local/ping
           <<: *default-endpoint
           conditions: *http-200ms
 

@@ -85,7 +85,7 @@ jobs:
           find infrastructure -type f -name "*.yaml" -exec sed -i '/loadBalancerIP:/d' {} +
 
           for comp in ${COMPONENTS_TO_REMOVE}; do
-            find . -name "kustomization.yaml" -exec sed -i "/${comp}/d" {} +
+            find . -name "kustomization.yaml" -exec sed -i "/^[[:space:]]*- ${comp}[[:space:]]*$/d" {} +
           done
 
       - name: Commit patched worktree

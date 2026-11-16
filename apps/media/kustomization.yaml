@@ -25,6 +25,12 @@ resources:
   - qbittorrent/ingressroute.yaml
   - qbittorrent/pvc.yaml
   - qbittorrent/service.yaml
+  - qui/qui-authentik-secret.yaml
+  - qui/postgres.yaml
+  - qui/deployment.yaml
+  - qui/ingressroute.yaml
+  - qui/pvc.yaml
+  - qui/service.yaml
   - radarr/deployment.yaml
   - radarr/ingressroute.yaml
   - radarr/pvc.yaml

@@ -258,6 +258,12 @@ spec:
           <<: *default-endpoint
           conditions: *http-200ms
 
+        - name: qui
+          group: servarr
+          url: http://qui.media.svc.cluster.local/health
+          <<: *default-endpoint
+          conditions: *http-200ms
+
         - name: minipc-1
           group: nodes
           url: tcp://minipc-1:22
@@ -378,6 +384,12 @@ spec:
         - name: nextcloud-postgres
           group: postgres
           url: tcp://nextcloud-postgres-rw.nextcloud.svc.cluster.local:5432
+          <<: *default-endpoint
+          conditions: *tcp-100ms
+
+        - name: qui-postgres
+          group: postgres
+          url: tcp://qui-postgres-rw.media.svc.cluster.local:5432
           <<: *default-endpoint
           conditions: *tcp-100ms
 

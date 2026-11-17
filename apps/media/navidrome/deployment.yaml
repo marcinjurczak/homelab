@@ -42,6 +42,8 @@ spec:
               value: "4533"
             - name: ND_LOGLEVEL
               value: "info"
+            - name: ND_SCANSCHEDULE
+              value: "@every 15m"
           ports:
             - name: http
               containerPort: 4533

@@ -95,6 +95,8 @@ spec:
 
     singleBinary:
       enabled: true
+      persistence:
+        size: 5Gi
       nodeSelector:
         is-rpi: "true"
       replicas: 1

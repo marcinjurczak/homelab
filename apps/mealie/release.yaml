@@ -118,5 +118,8 @@ spec:
           http:
             port: 80
             targetPort: 9000
+    persistence:
+      data:
+        size: 2Gi
     postgresql:
       enabled: false

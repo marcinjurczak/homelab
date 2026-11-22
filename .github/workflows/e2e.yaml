@@ -29,6 +29,7 @@ jobs:
       - name: Setup yq
         uses: frenck/action-setup-yq@v1
         with:
+          # renovate: datasource=github-releases depName=mikefarah/yq
           version: v4.54.3
 
       - name: Setup Flux
@@ -106,9 +107,10 @@ jobs:
 
           yq -i 'del(.spec.sync)' clusters/homelab/flux-system/flux-instance.yaml
 
-          for comp in ${COMPONENTS_TO_REMOVE}; do
+          while IFS= read -r comp; do
+            [ -n "${comp}" ] || continue
             find . -name "kustomization.yaml" -exec sed -i "/^[[:space:]]*- ${comp}[[:space:]]*$/d" {} +
-          done
+          done <<< "${COMPONENTS_TO_REMOVE}"
 
       - name: Push manifests to local OCI registry
         run: |
@@ -194,6 +196,7 @@ jobs:
 
       - name: Run in-cluster smoke tests
         run: |
+          # shellcheck disable=SC2016
           kubectl run e2e-smoke \
             --rm -i \
             --restart=Never \

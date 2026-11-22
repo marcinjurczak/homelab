@@ -1,6 +1,13 @@
 ---
 name: lint
 
+concurrency:
+  group: lint-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
 on: # yamllint disable-line rule:truthy
   workflow_dispatch:
   pull_request:
@@ -10,11 +17,16 @@ on: # yamllint disable-line rule:truthy
 
 jobs:
   changed-files:
-    runs-on: [ubuntu-latest]
+    runs-on: >-
+      ${{ (github.event_name != 'pull_request' ||
+      github.event.pull_request.head.repo.full_name == github.repository) &&
+      'self-hosted' || 'ubuntu-latest' }}
+    timeout-minutes: 5
     permissions:
       contents: read
       pull-requests: read
     outputs:
+      actions: ${{ steps.filter.outputs.actions }}
       ansible: ${{ steps.filter.outputs.ansible }}
       markdown: ${{ steps.filter.outputs.markdown }}
       shell: ${{ steps.filter.outputs.shell }}
@@ -29,6 +41,8 @@ jobs:
         uses: dorny/paths-filter@v4
         with:
           filters: |
+            actions:
+              - '.github/workflows/**'
             ansible:
               - 'ansible/**'
               - '.ansible-lint'
@@ -54,6 +68,23 @@ jobs:
             workflow:
               - '.github/workflows/lint.yaml'
 
+  actions:
+    needs: [changed-files]
+    if: >-
+      ${{ github.event_name == 'workflow_dispatch' ||
+      needs.changed-files.outputs.actions == 'true' ||
+      needs.changed-files.outputs.workflow == 'true' }}
+    runs-on: >-
+      ${{ (github.event_name != 'pull_request' ||
+      github.event.pull_request.head.repo.full_name == github.repository) &&
+      'self-hosted' || 'ubuntu-latest' }}
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Lint GitHub Actions workflows
+        uses: raven-actions/actionlint@v2.2.0
+
   ansible:
     needs: [changed-files]
     if: >-
@@ -61,16 +92,18 @@ jobs:
       needs.changed-files.outputs.ansible == 'true' ||
       needs.changed-files.outputs.workflow == 'true' }}
     runs-on: [ubuntu-latest]
+    timeout-minutes: 15
     steps:
       - name: Checkout
         uses: actions/checkout@v7
       - name: Setup Python
         uses: actions/setup-python@v7
         with:
-          python-version: "3.15" # Pinned to avoid Python 3.15 compatibility issues
+          python-version: "3.15"
       - name: Install ansible-lint
         run: |
-          pip install ansible-lint
+          # renovate: datasource=pypi depName=ansible-lint
+          pip install ansible-lint==26.11.0
           ansible-galaxy collection install -r ansible/requirements/common.yaml
       - name: Lint Ansible
         run: ansible-lint ansible/
@@ -81,14 +114,19 @@ jobs:
       ${{ github.event_name == 'workflow_dispatch' ||
       needs.changed-files.outputs.kubernetes == 'true' ||
       needs.changed-files.outputs.workflow == 'true' }}
-    runs-on: [ubuntu-latest]
+    runs-on: >-
+      ${{ fromJSON((github.event_name != 'pull_request' ||
+      github.event.pull_request.head.repo.full_name == github.repository) &&
+      '["self-hosted", "linux", "x64"]' || '["ubuntu-latest"]') }}
+    timeout-minutes: 10
     steps:
       - name: Checkout
         uses: actions/checkout@v7
       - name: Setup kube-linter
         uses: stackrox/kube-linter-action@v1
         with:
-          version: latest
+          # renovate: datasource=github-releases depName=stackrox/kube-linter extractVersion=^v(?<version>.*)$
+          version: "0.8.3"
           directory: .
           config: .kube-linter.yaml
 
@@ -99,6 +137,7 @@ jobs:
       needs.changed-files.outputs.markdown == 'true' ||
       needs.changed-files.outputs.workflow == 'true' }}
     runs-on: [ubuntu-latest]
+    timeout-minutes: 10
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -107,7 +146,8 @@ jobs:
         with:
           node-version: 26
       - name: Install markdownlint-cli
-        run: npm install -g markdownlint-cli
+        # renovate: datasource=npm depName=markdownlint-cli
+        run: npm install -g markdownlint-cli@0.50.0
       - name: Lint Markdown
         run: markdownlint "**/*.md"
 
@@ -118,15 +158,12 @@ jobs:
       needs.changed-files.outputs.shell == 'true' ||
       needs.changed-files.outputs.workflow == 'true' }}
     runs-on: [ubuntu-latest]
+    timeout-minutes: 10
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-      - name: Install shellcheck
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y shellcheck
       - name: Lint Shell
-        run: shellcheck ./scripts/*.sh
+        run: find . -name "*.sh" -not -path "./.git/*" -exec shellcheck {} +
 
   yaml:
     needs: [changed-files]
@@ -135,6 +172,7 @@ jobs:
       needs.changed-files.outputs.yaml == 'true' ||
       needs.changed-files.outputs.workflow == 'true' }}
     runs-on: [ubuntu-latest]
+    timeout-minutes: 10
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -143,12 +181,14 @@ jobs:
         with:
           python-version: "3.15"
       - name: Install yamllint
-        run: pip install yamllint
+        # renovate: datasource=pypi depName=yamllint
+        run: pip install yamllint==1.38.0
       - name: Lint YAML
         run: yamllint .
 
   spellcheck:
     runs-on: [ubuntu-latest]
+    timeout-minutes: 10
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -157,12 +197,17 @@ jobs:
         with:
           python-version: "3.15"
       - name: Install codespell
-        run: pip install codespell
+        # renovate: datasource=pypi depName=codespell
+        run: pip install codespell==2.4.3
       - name: Spellcheck
         run: codespell .
 
   secrets:
-    runs-on: [self-hosted]
+    runs-on: >-
+      ${{ (github.event_name != 'pull_request' ||
+      github.event.pull_request.head.repo.full_name == github.repository) &&
+      'self-hosted' || 'ubuntu-latest' }}
+    timeout-minutes: 10
     permissions:
       contents: read
       pull-requests: read
@@ -176,3 +221,31 @@ jobs:
         uses: gitleaks/gitleaks-action@v3
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  lint:
+    needs:
+      - changed-files
+      - actions
+      - ansible
+      - kubernetes
+      - markdown
+      - shell
+      - yaml
+      - spellcheck
+      - secrets
+    if: always()
+    runs-on: >-
+      ${{ (github.event_name != 'pull_request' ||
+      github.event.pull_request.head.repo.full_name == github.repository) &&
+      'self-hosted' || 'ubuntu-latest' }}
+    timeout-minutes: 5
+    steps:
+      - name: Check lint results
+        env:
+          RESULTS: ${{ toJSON(needs.*.result) }}
+        run: |
+          echo "Lint job results: ${RESULTS}"
+          if echo "${RESULTS}" | grep -qE '"(failure|cancelled)"'; then
+            echo "One or more lint jobs failed or were cancelled."
+            exit 1
+          fi

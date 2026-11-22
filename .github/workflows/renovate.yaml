@@ -1,6 +1,13 @@
 ---
 name: Renovate
 
+concurrency:
+  group: renovate
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
 on: # yamllint disable-line rule:truthy
   schedule:
     - cron: "0 4 * * *"
@@ -9,6 +16,7 @@ on: # yamllint disable-line rule:truthy
 jobs:
   renovate:
     runs-on: [self-hosted]
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@v7

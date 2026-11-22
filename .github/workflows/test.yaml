@@ -1,6 +1,13 @@
 ---
 name: test
 
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
 on: # yamllint disable-line rule:truthy
   workflow_dispatch:
   pull_request:
@@ -22,15 +29,48 @@ on: # yamllint disable-line rule:truthy
 
 jobs:
   manifests:
-    runs-on: [self-hosted]
+    runs-on: >-
+      ${{ (github.event_name != 'pull_request' ||
+      github.event.pull_request.head.repo.full_name == github.repository) &&
+      'self-hosted' || 'ubuntu-latest' }}
+    timeout-minutes: 10
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-      - name: Setup yq
-        uses: fluxcd/pkg/actions/yq@main
-      - name: Setup kubeconform
-        uses: fluxcd/pkg/actions/kubeconform@main
-      - name: Setup kustomize
-        uses: fluxcd/pkg/actions/kustomize@main
+
+      - name: Setup yq, kubeconform, and kustomize
+        env:
+          # renovate: datasource=github-releases depName=mikefarah/yq
+          YQ_VERSION: v4.54.3
+          # renovate: datasource=github-releases depName=yannh/kubeconform
+          KUBECONFORM_VERSION: v0.8.0
+          # renovate: datasource=github-releases depName=kubernetes-sigs/kustomize extractVersion=^kustomize/(?<version>v.*)$
+          KUSTOMIZE_VERSION: v5.8.3
+        run: |
+          case "${RUNNER_ARCH}" in
+            X64) ARCH="amd64" ;;
+            ARM64) ARCH="arm64" ;;
+            *) echo "Unsupported architecture: ${RUNNER_ARCH}" >&2; exit 1 ;;
+          esac
+
+          BIN_DIR="${RUNNER_TEMP}/bin"
+          mkdir -p "${BIN_DIR}"
+
+          curl -fsSL \
+            "https://github.com/mikefarah/yq/releases/download/${YQ_VERSION}/yq_linux_${ARCH}" \
+            -o "${BIN_DIR}/yq"
+
+          curl -fsSL \
+            "https://github.com/yannh/kubeconform/releases/download/${KUBECONFORM_VERSION}/kubeconform-linux-${ARCH}.tar.gz" \
+            | tar -xz -C "${BIN_DIR}" kubeconform
+
+          KUSTOMIZE_TAR="kustomize_${KUSTOMIZE_VERSION}_linux_${ARCH}.tar.gz"
+          curl -fsSL \
+            "https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize/${KUSTOMIZE_VERSION}/${KUSTOMIZE_TAR}" \
+            | tar -xz -C "${BIN_DIR}" kustomize
+
+          chmod +x "${BIN_DIR}/yq" "${BIN_DIR}/kubeconform" "${BIN_DIR}/kustomize"
+          echo "${BIN_DIR}" >> "${GITHUB_PATH}"
+
       - name: Validate manifests
         run: ./scripts/validate.sh

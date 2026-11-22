@@ -6,7 +6,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: write
+  contents: read
 
 on: # yamllint disable-line rule:truthy
   workflow_dispatch:
@@ -22,19 +22,17 @@ jobs:
   kubernetes:
     runs-on: [ubuntu-latest]
     timeout-minutes: 45
-    env:
-      BRANCH: e2e-gh
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
 
       - name: Setup yq
         uses: frenck/action-setup-yq@v1
 
       - name: Setup Flux
-        uses: fluxcd/flux2/action@main
+        uses: fluxcd/flux2/action@v2.10.1
+        with:
+          version: "v2.10.1"
 
       - name: Setup Kubernetes
         uses: helm/kind-action@v1.15.2
@@ -44,8 +42,35 @@ jobs:
           version: v0.33.0
           node_image: kindest/node:v1.37.0
 
-      - name: Install Flux in Kubernetes Kind
-        run: flux install --components-extra source-watcher
+      - name: Start local OCI registry
+        run: |
+          docker run -d \
+            --name kind-registry \
+            --network kind \
+            -p 127.0.0.1:5000:5000 \
+            registry:2.8.3
+
+          for _ in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:5000/v2/ >/dev/null; then
+              break
+            fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:5000/v2/ >/dev/null
+
+          REGISTRY_IP=$(docker inspect -f '{{.NetworkSettings.Networks.kind.IPAddress}}' kind-registry)
+          test -n "${REGISTRY_IP}"
+          echo "REGISTRY_IP=${REGISTRY_IP}" >> "${GITHUB_ENV}"
+
+      - name: Install Flux Operator in Kubernetes Kind
+        run: |
+          FLUX_OPERATOR_VERSION=$(yq 'select(.metadata.name == "flux-operator") | .spec.ref.tag' infrastructure/controllers/sources/oci-repositories.yaml)
+          test -n "${FLUX_OPERATOR_VERSION}"
+          helm install flux-operator oci://ghcr.io/controlplaneio-fluxcd/charts/flux-operator \
+            --version "${FLUX_OPERATOR_VERSION}" \
+            --namespace flux-system \
+            --create-namespace \
+            --wait
 
       - name: Create SOPS age secret
         env:
@@ -58,25 +83,24 @@ jobs:
           kubectl -n flux-system create secret generic sops-age \
             --from-file=age.agekey="${RUNNER_TEMP}/sops/age.agekey"
 
-      - name: Initialize temporary Git branch
-        run: |
-          git checkout -B ${BRANCH}
-          git config user.email "github-actions@github.com"
-          git config user.name "github-actions"
-
       - name: Apply all e2e patches
         env:
           COMPONENTS_TO_REMOVE: |
             arc-systems
             authentik
             cert-manager
+            cloudflared
+            github-webhook
             longhorn
             nfs-subdir-external-provisioner
             notifications
             tailscale
         run: |
           rm -f clusters/homelab/apps.yaml || true
-          find clusters -name "artifacts.yaml" -exec yq -i 'del(.spec.artifacts[] | select(.name == "apps"))' {} +
+          yq -i '
+            del(.spec.artifacts[] | select(.name == "apps")) |
+            (.spec.sources[] | select(.name == "flux-system") | .kind) = "OCIRepository"
+          ' clusters/homelab/artifacts.yaml
 
           find infrastructure -type f -name "*.yaml" -exec sed -i 's/storageClassName: .*/storageClassName: standard/g' {} +
           sed -i 's/longhorn/standard/g' infrastructure/controllers/logging/rustfs/release.yaml
@@ -84,34 +108,62 @@ jobs:
           find infrastructure -type f -name "*.yaml" -exec sed -i 's/type: LoadBalancer/type: ClusterIP/g' {} +
           find infrastructure -type f -name "*.yaml" -exec sed -i '/loadBalancerIP:/d' {} +
 
+          yq -i '
+            del(.spec.values.alertmanager.config.route.routes[] | select(.receiver == "discord-receiver")) |
+            del(.spec.values.alertmanager.config.receivers[] | select(.name == "discord-receiver")) |
+            del(.spec.values.alertmanager.alertmanagerSpec.secrets[] | select(. == "alertmanager-discord-webhook-secret"))
+          ' infrastructure/controllers/kube-prometheus-stack/release.yaml
+          yq -i 'del(.resources[] | select(. == "alertmanager-secret.yaml"))' infrastructure/controllers/kube-prometheus-stack/kustomization.yaml
+          rm -f infrastructure/controllers/kube-prometheus-stack/alertmanager-secret.yaml
+
+          yq -i 'del(.spec.sync)' clusters/homelab/flux-system/flux-instance.yaml
+
           for comp in ${COMPONENTS_TO_REMOVE}; do
             find . -name "kustomization.yaml" -exec sed -i "/^[[:space:]]*- ${comp}[[:space:]]*$/d" {} +
           done
 
-      - name: Commit patched worktree
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Push manifests to local OCI registry
         run: |
-          git add -A
-          git commit -m "e2e workflow sync" --allow-empty
-          git remote set-url origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${{ github.repository }}.git"
-          git push --force-with-lease origin "${BRANCH}:${BRANCH}"
+          flux push artifact oci://127.0.0.1:5000/homelab/manifests:e2e \
+            --path=. \
+            --source="https://github.com/${{ github.repository }}" \
+            --revision="${GITHUB_REF_NAME}@sha1:${GITHUB_SHA}" \
+            --insecure-registry
 
-      - name: Create Flux source and kustomization
+      - name: Apply FluxInstance and OCI source
         run: |
-          flux create source git flux-system \
-            --url=${{ github.event.repository.html_url }} \
-            --branch=${BRANCH} \
-            --username=${GITHUB_ACTOR} \
-            --password=${{ secrets.GITHUB_TOKEN }} \
-            --ignore-paths="clusters/**/flux-system/"
+          kubectl apply -f clusters/homelab/flux-system/flux-instance.yaml
+
+          kubectl -n flux-system wait fluxinstance/flux \
+            --for=condition=ready \
+            --timeout=5m
+
+          flux create source oci flux-system \
+            --url="oci://${REGISTRY_IP}:5000/homelab/manifests" \
+            --tag=e2e \
+            --insecure \
+            --interval=1m
 
           flux create kustomization flux-system \
-            --source=flux-system \
-            --path=./clusters/homelab
+            --source=OCIRepository/flux-system \
+            --path=./clusters/homelab \
+            --prune=true \
+            --interval=1m
 
       - name: Verify cluster reconciliation
         run: |
+          kubectl -n flux-system wait kustomization/flux-system \
+            --for=condition=ready \
+            --timeout=3m
+
+          kubectl -n flux-system wait artifactgenerator/flux-system \
+            --for=condition=ready \
+            --timeout=3m
+
+          kubectl -n flux-system wait kustomization/bootstrap \
+            --for=condition=ready \
+            --timeout=3m
+
           kubectl -n flux-system wait kustomization/infra-controllers \
             --for=condition=ready \
             --timeout=10m
@@ -124,19 +176,99 @@ jobs:
           #   --for=condition=ready \
           #   --timeout=10m
 
+      - name: Run in-cluster smoke tests
+        run: |
+          kubectl run e2e-smoke \
+            --rm -i \
+            --restart=Never \
+            --pod-running-timeout=2m \
+            --image=busybox:1.37.0 \
+            -- sh -eu -c '
+              retry() {
+                attempts=0
+                until "$@"; do
+                  attempts=$((attempts + 1))
+                  if [ "${attempts}" -ge 5 ]; then
+                    return 1
+                  fi
+                  sleep 3
+                done
+              }
+
+              check_loki() {
+                wget -qO- -T 10 http://loki.logging.svc.cluster.local:3100/ready | grep -q ready
+              }
+
+              check_blocky_dns() {
+                nslookup nas.local blocky-dns-primary.blocky.svc.cluster.local | grep -q 192.168.0.200
+              }
+
+              check_traefik() {
+                printf "GET / HTTP/1.1\r\nHost: traefik\r\nConnection: close\r\n\r\n" \
+                  | nc -w 5 traefik.traefik.svc.cluster.local 80 \
+                  | grep -qE "^HTTP/1\.[01] 30[18]"
+              }
+
+              echo "Checking Prometheus readiness..."
+              retry wget -qO- -T 10 http://prometheus-operated.monitoring.svc.cluster.local:9090/-/ready
+
+              echo "Checking Grafana health..."
+              retry wget -qO- -T 10 http://grafana.monitoring.svc.cluster.local/api/health
+
+              echo "Checking Loki readiness..."
+              retry check_loki
+
+              echo "Checking Blocky HTTP API..."
+              retry wget -qO- -T 10 http://blocky-http.blocky.svc.cluster.local:4000/api/blocking/status
+
+              echo "Checking Blocky custom DNS resolution..."
+              retry check_blocky_dns
+
+              echo "Checking Traefik HTTP->HTTPS redirect..."
+              retry check_traefik
+            '
+
       - name: List deployed resources
         run: flux tree ks flux-system
 
       - name: Debug failure
         if: failure()
         run: |
-          kubectl -n flux-system get all
-          kubectl -n flux-system logs deploy/source-controller
-          kubectl -n flux-system logs deploy/kustomize-controller
-          kubectl -n flux-system logs deploy/helm-controller
-          flux get all --all-namespaces
+          echo "=== Flux resources ==="
+          flux get all --all-namespaces || true
+          kubectl -n flux-system get fluxinstance,fluxreport || true
 
-      - name: Delete temporary branch
-        if: always()
-        run: |
-          git push origin --delete "${BRANCH}" || true
+          echo "=== Non-ready Kustomizations & HelmReleases ==="
+          kubectl get kustomizations,helmreleases -A \
+            -o jsonpath='{range .items[*]}{.kind}/{.metadata.namespace}/{.metadata.name}={.status.conditions[?(@.type=="Ready")].status}{"\n"}{end}' \
+            | grep -v '=True$' \
+            | cut -d= -f1 \
+            | while IFS=/ read -r kind ns name; do
+                [ -n "${name}" ] || continue
+                echo "--- ${kind}/${ns}/${name} ---"
+                kubectl -n "${ns}" describe "${kind}" "${name}" || true
+              done || true
+
+          echo "=== Pods ==="
+          kubectl get pods -A -o wide || true
+          kubectl get pods -A --field-selector=status.phase!=Running,status.phase!=Succeeded -o wide || true
+
+          echo "=== Unready pod details ==="
+          kubectl get pods -A \
+            -o jsonpath='{range .items[*]}{range .status.containerStatuses[*]}{.ready}{" "}{end}{"\t"}{.metadata.namespace}{" "}{.metadata.name}{"\n"}{end}' \
+            | grep 'false' \
+            | awk '{print $(NF-1), $NF}' \
+            | while read -r ns pod; do
+                echo "--- pod/${ns}/${pod} ---"
+                kubectl -n "${ns}" describe pod "${pod}" | tail -n 40 || true
+                kubectl -n "${ns}" logs "${pod}" --all-containers --tail=50 || true
+              done || true
+
+          echo "=== Recent Warning events ==="
+          kubectl get events -A --field-selector type=Warning --sort-by=.lastTimestamp | tail -n 50 || true
+
+          echo "=== Flux controller logs ==="
+          for deploy in flux-operator source-controller source-watcher kustomize-controller helm-controller; do
+            echo "--- deploy/${deploy} ---"
+            kubectl -n flux-system logs "deploy/${deploy}" --tail=100 || true
+          done

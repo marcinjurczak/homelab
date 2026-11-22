@@ -19,4 +19,5 @@ resources:
   - arc-systems
   - kured
   - k6-operator
+  - zot
   - flux-system

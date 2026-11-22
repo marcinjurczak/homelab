@@ -299,6 +299,9 @@ run_smoke_tests() {
 
       echo "Checking Traefik HTTP->HTTPS redirect..."
       retry check_traefik
+
+      echo "Checking Zot OCI registry..."
+      retry wget -qO- -T 10 http://zot.zot.svc.cluster.local:5000/v2/
     '
 }
 

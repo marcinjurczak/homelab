@@ -42,6 +42,6 @@ spec:
       existingSecret: rustfs-s3-credentials
 
     storageclass:
-      dataStorageSize: 10Gi
+      dataStorageSize: 5Gi
       logStorageSize: 2Gi
       name: longhorn

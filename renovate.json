@@ -43,6 +43,12 @@
       "matchDatasources": ["docker"],
       "matchPackageNames": ["linuxserver/lidarr"],
       "allowedVersions": "<8.0.0"
+    },
+    {
+      "description": "Ignore legacy linuxserver/qbittorrent tags (e.g. 14.3.9 and 20.04.1)",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["linuxserver/qbittorrent"],
+      "allowedVersions": "<10.0.0"
     }
   ]
 }

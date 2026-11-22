@@ -187,7 +187,7 @@ stored in the `flux-system` namespace.
 To avoid hardcoding PII and environment-specific data, this cluster uses **Flux Variable Substitution**.
 
 - **Source**: A global encrypted secret `cluster-vars` in the `flux-system` namespace.
-- **Mechanism**: Flux's `postBuild` substitution replaces placeholders (e.g., `${CLUSTER_DOMAIN}`) in manifests with values from this secret just before application.
+- **Mechanism**: Flux's `postBuild` substitution replaces placeholders (e.g., `${CLUSTER_DOMAIN}`) in manifests with values from this secret before application.
 - **Escaping**: Variables intended for other tools (e.g., Grafana) are escaped as `$${VARIABLE}` to prevent Flux from attempting substitution.
 
 ### Editing Secrets
@@ -284,7 +284,7 @@ Set these environment variables before encrypting `discord-webhook-secret.yaml`:
 
 - Helm chart versions (via Flux HelmReleases)
 - Container image tags (custom regex on `repository:` + `tag:` patterns)
-- GitHub Actions versions
+- GitHub Actions and pinned CI tool versions
 
 ### Configuration
 
@@ -302,9 +302,10 @@ Before committing changes, you can run several local checks to ensure the manife
 
 - **Linting**: Run `./scripts/lint.sh` to check for formatting, shell, YAML, and markdown errors.
 - **Validation**: Run `./scripts/validate.sh` to validate Flux CRDs and Kustomize overlays.
-- **End-to-End (E2E)**: Use `./scripts/e2e.sh` to reproduce the deployment flow on a local `kind` cluster.
-  - `./scripts/e2e.sh full` - Create cluster and sync repo.
-  - `./scripts/e2e.sh resync` - Push local changes and force-reconcile.
+- **End-to-End (E2E)**: Use `./scripts/e2e.sh` to reproduce the CI flow locally with Kind and a local OCI registry:
+  - `./scripts/e2e.sh full` - Create the Kind cluster, push patched manifests to the local OCI registry, reconcile Flux, and run smoke tests.
+  - `./scripts/e2e.sh resync` - Re-patch local changes, push a new OCI artifact, and force-reconcile.
+  - `./scripts/e2e.sh smoke|debug|clean` - Re-run smoke tests, dump diagnostics, or tear down the cluster and registry.
 
 These local scripts mirror the checks performed in the GitHub Actions CI pipelines.
 
@@ -312,25 +313,16 @@ These local scripts mirror the checks performed in the GitHub Actions CI pipelin
 
 ## ⚙️ GitHub Actions Workflows
 
-This repository uses GitHub Actions for CI and automation.
+Workflows live in `.github/workflows/` and use path filtering, concurrency groups, pinned tool versions, and least-privilege `contents: read` permissions.
 
-- **`.github/workflows/lint.yaml`**
-  - Runs lint checks for Ansible, Markdown, shell scripts, YAML, and Kubernetes manifests.
-  - Uses path filtering so only relevant jobs run for the files changed.
-  - Always runs in full for `workflow_dispatch` and when the lint workflow itself is changed.
+| Workflow | Triggers | Runners | Purpose |
+| -------- | -------- | ------- | ------- |
+| [`lint.yaml`](.github/workflows/lint.yaml) | `push` (`main`), `pull_request`, `workflow_dispatch` | ARC `self-hosted` + `ubuntu-latest`¹ | Path-filtered linting (`actionlint`, `ansible-lint`, `kube-linter`, `markdownlint`, `shellcheck`, `yamllint`), `codespell`, and `gitleaks`, aggregated into a `lint` gate job |
+| [`test.yaml`](.github/workflows/test.yaml) | `push` (`main`), `pull_request`, `workflow_dispatch` (`apps/`, `clusters/`, `infrastructure/`, `scripts/validate.sh`) | ARC `self-hosted` (`x64`/`arm64`)¹ | Validates Kubernetes manifests and Kustomize overlays with `scripts/validate.sh` (`yq`, `kubeconform`, `kustomize`) |
+| [`e2e.yaml`](.github/workflows/e2e.yaml) | `push` (`main`), `workflow_dispatch` (`clusters/`, `infrastructure/`, `.github/kind/`) | `ubuntu-latest` | Installs Flux Operator + `FluxInstance` in a 3-node Kind cluster via a local OCI registry, waits for core workloads + `cert-manager`/`reflector`, and runs in-cluster smoke tests |
+| [`renovate.yaml`](.github/workflows/renovate.yaml) | Daily `04:00 UTC` schedule, `workflow_dispatch` | ARC `self-hosted` | Runs self-hosted Renovate to open update PRs for Helm charts, container images, GitHub Actions, and pinned CI tools |
 
-- **`.github/workflows/test.yaml`**
-  - Validates Kubernetes manifests using `scripts/validate.sh`.
-  - Triggers on `apps/`, `clusters/`, `infrastructure/` changes and its own workflow file.
-
-- **`.github/workflows/e2e.yaml`**
-  - Runs a full end-to-end Flux/CD install in Kind.
-  - Triggers only for cluster/app infrastructure changes and its own workflow file.
-
-- **`.github/workflows/renovate.yaml`**
-  - Runs Renovate on a schedule and on manual dispatch.
-
-This keeps CI targeted and avoids unnecessary heavy runs when unrelated files change.
+> ¹ ARC `self-hosted` jobs triggered by `pull_request` automatically fall back to `ubuntu-latest` on fork PRs so untrusted code never runs in the cluster.
 
 ---
 

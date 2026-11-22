@@ -1,16 +1,18 @@
 #!/usr/bin/env bash
-# local-e2e.sh
+# scripts/e2e.sh
 #
-# Reproduces .github/workflows/e2e.yaml locally so you can debug FluxCD
-# reconciliation without waiting on CI. Run subcommands individually while
-# iterating; `full` runs the whole thing once.
+# Reproduces .github/workflows/e2e.yaml locally using Kind + a local OCI
+# registry so you can debug FluxCD reconciliation without pushing branches or
+# waiting on CI. Run subcommands individually while iterating; `full` runs the
+# whole thing once.
 #
 # Usage:
-#   ./local-e2e.sh full            # do everything from scratch
-#   ./local-e2e.sh resync          # re-copy+patch repo, recommit, reconcile
-#   ./local-e2e.sh watch           # tail flux status
-#   ./local-e2e.sh debug           # dump logs like the CI "Debug failure" step
-#   ./local-e2e.sh clean           # tear down kind cluster + scratch dir
+#   ./scripts/e2e.sh full            # do everything from scratch
+#   ./scripts/e2e.sh resync          # re-copy+patch repo, push OCI, reconcile
+#   ./scripts/e2e.sh smoke           # run in-cluster smoke tests
+#   ./scripts/e2e.sh watch           # tail flux status
+#   ./scripts/e2e.sh debug           # dump logs like the CI "Debug failure" step
+#   ./scripts/e2e.sh clean           # tear down kind cluster, registry + scratch dir
 
 set -euo pipefail
 
@@ -23,40 +25,46 @@ fi
 
 ### ---- Config: adjust these for your setup -------------------------------
 CLUSTER_NAME="flux"
-REPO_SRC="$(pwd)"                       # path to your actual gitops repo checkout
-WORKDIR="/tmp/flux-e2e"                 # scratch copy that gets sed-patched
+REGISTRY_NAME="kind-registry"
+REGISTRY_IMAGE="registry:2.8.3"
+REGISTRY_PORT="5000"
+REPO_SRC="$(pwd)"
+WORKDIR="/tmp/flux-e2e"
 KIND_CONFIG="${REPO_SRC}/.github/kind/e2e.yaml"
-NODE_IMAGE="kindest/node:v1.33.4"
-BRANCH="local-e2e"
+NODE_IMAGE="kindest/node:v1.37.0"
 SOPS_AGE_KEY_FILE="${SOPS_AGE_KEY_FILE:-$HOME/.config/sops/age/keys.txt}"
 FLUX_KUSTOMIZATION_PATH="./clusters/homelab"
-# Needs repo scope (classic) or Contents:read/write (fine-grained). Not stored anywhere.
-GITHUB_TOKEN="${GITHUB_TOKEN:-}"
 ### -------------------------------------------------------------------------
 
 need() { command -v "$1" >/dev/null 2>&1 || { echo "Missing dependency: $1"; exit 1; }; }
+
+sed_inplace() {
+  if sed --version >/dev/null 2>&1; then
+    sed -i "$@"
+  else
+    sed -i '' "$@"
+  fi
+}
 
 check_deps() {
   need kind
   need flux
   need kubectl
+  need helm
+  need docker
   need git
   need rsync
   need yq
-  if [ -z "${GITHUB_TOKEN}" ]; then
-    echo "GITHUB_TOKEN is not set. Export a token with repo/contents write access before running."
-    exit 1
-  fi
+  need curl
 }
 
 origin_html_url() {
-  # Derive https://github.com/owner/repo from whatever remote URL format is set
   git -C "${REPO_SRC}" remote get-url origin \
     | sed -E 's#git@github.com:#https://github.com/#; s#\.git$##'
 }
 
-github_actor() {
-  git -C "${REPO_SRC}" config user.name 2>/dev/null || echo "local-e2e"
+registry_ip() {
+  docker inspect -f '{{.NetworkSettings.Networks.kind.IPAddress}}' "${REGISTRY_NAME}"
 }
 
 sync_and_patch_repo() {
@@ -64,44 +72,58 @@ sync_and_patch_repo() {
   mkdir -p "${WORKDIR}"
   rsync -a --delete --exclude='.git' "${REPO_SRC}/" "${WORKDIR}/"
 
-  cd "${WORKDIR}"
-  if [ ! -d .git ]; then
-    git init -q
-    git config user.email "local-e2e@local"
-    git config user.name "local-e2e"
-  fi
-  git checkout -q -B "${BRANCH}"
+  cd "${WORKDIR}" || return 1
 
   echo "==> Applying same patches as CI"
-
-  # Remove apps from artifacts.yaml so Flux doesn't try to reconcile them
   rm -f clusters/homelab/apps.yaml || true
-  find . -name "artifacts.yaml" -exec yq -i 'del(.spec.artifacts[] | select(.name == "apps"))' {} +
+  yq -i '
+    del(.spec.artifacts[] | select(.name == "apps")) |
+    (.spec.sources[] | select(.name == "flux-system") | .kind) = "OCIRepository"
+  ' clusters/homelab/artifacts.yaml
 
-  # Global Storage Fix
-  find . -type f -name "*.yaml" -exec yq eval '(.**.storageClassName) = "standard"' -i {} +
-  sed -i 's/longhorn/standard/g' infrastructure/controllers/logging/rustfs/release.yaml
+  local f
+  while IFS= read -r -d '' f; do
+    sed_inplace 's/storageClassName: .*/storageClassName: standard/g' "${f}"
+    sed_inplace 's/type: LoadBalancer/type: ClusterIP/g' "${f}"
+    sed_inplace '/loadBalancerIP:/d' "${f}"
+  done < <(find infrastructure -type f -name "*.yaml" -print0)
 
-  # Homelab IP & LoadBalancer bypass
-  find . -type f -name "*.yaml" -exec sed -i 's/type: LoadBalancer/type: ClusterIP/g' {} +
-  find . -type f -name "*.yaml" -exec sed -i '/loadBalancerIP:/d' {} +
+  yq -i '.spec.values.storageclass.name = "standard"' \
+    infrastructure/controllers/logging/rustfs/release.yaml
 
-  # Remove components not tested in e2e
-  COMPONENTS_TO_REMOVE="arc-systems authentik cert-manager longhorn nfs-subdir-external-provisioner notifications tailscale"
-  for comp in ${COMPONENTS_TO_REMOVE}; do
-    find . -name "kustomization.yaml" -exec sed -i "/${comp}/d" {} +
+  yq -i '
+    del(.spec.values.alertmanager.config.route.routes[] | select(.receiver == "discord-receiver")) |
+    del(.spec.values.alertmanager.config.receivers[] | select(.name == "discord-receiver")) |
+    del(.spec.values.alertmanager.alertmanagerSpec.secrets[] | select(. == "alertmanager-discord-webhook-secret"))
+  ' infrastructure/controllers/kube-prometheus-stack/release.yaml
+  yq -i 'del(.resources[] | select(. == "alertmanager-secret.yaml"))' \
+    infrastructure/controllers/kube-prometheus-stack/kustomization.yaml
+  rm -f infrastructure/controllers/kube-prometheus-stack/alertmanager-secret.yaml
+
+  yq -i '.resources = ["issuers/letsencrypt-staging.yaml", "certificates/staging/homelab-tls.yaml"]' \
+    infrastructure/configs/cert-manager/kustomization.yaml
+  rm -f infrastructure/configs/cert-manager/issuers/cf-token-secret.yaml
+  yq -i '.spec = {"selfSigned": {}}' \
+    infrastructure/configs/cert-manager/issuers/letsencrypt-staging.yaml
+
+  yq -i 'del(.spec.sync)' clusters/homelab/flux-system/flux-instance.yaml
+
+  local components=(
+    arc-systems
+    authentik
+    cloudflared
+    github-webhook
+    longhorn
+    nfs-subdir-external-provisioner
+    notifications
+    tailscale
+  )
+  local comp
+  for comp in "${components[@]}"; do
+    while IFS= read -r -d '' f; do
+      sed_inplace -E "/^[[:space:]]*- ${comp}[[:space:]]*$/d" "${f}"
+    done < <(find . -name "kustomization.yaml" -print0)
   done
-
-  git add -A
-  git commit -q -m "local-e2e sync $(date -u +%FT%TZ)" --allow-empty
-  echo "==> Patched working tree committed on branch ${BRANCH}"
-
-  echo "==> Pushing ${BRANCH} to origin (scratch branch, force-pushed each sync)"
-  git remote remove origin 2>/dev/null || true
-  git remote add origin "$(origin_html_url).git"
-  local push_url
-  push_url="$(origin_html_url | sed -E "s#https://#https://oauth2:${GITHUB_TOKEN}@#").git"
-  git -c credential.helper= push --force "${push_url}" "${BRANCH}:${BRANCH}"
 }
 
 create_cluster() {
@@ -118,9 +140,58 @@ create_cluster() {
   fi
 }
 
-install_flux() {
-  echo "==> Installing Flux (with source-watcher)"
-  flux install --components-extra source-watcher
+ensure_registry() {
+  echo "==> Ensuring local OCI registry '${REGISTRY_NAME}'"
+  if [ "$(docker inspect -f '{{.State.Running}}' "${REGISTRY_NAME}" 2>/dev/null || true)" != "true" ]; then
+    docker rm -f "${REGISTRY_NAME}" >/dev/null 2>&1 || true
+    docker run -d \
+      --name "${REGISTRY_NAME}" \
+      --network kind \
+      -p "127.0.0.1:${REGISTRY_PORT}:5000" \
+      "${REGISTRY_IMAGE}" >/dev/null
+  else
+    docker network connect kind "${REGISTRY_NAME}" >/dev/null 2>&1 || true
+  fi
+
+  local i
+  for ((i = 0; i < 30; i++)); do
+    if curl -fsS "http://127.0.0.1:${REGISTRY_PORT}/v2/" >/dev/null; then
+      return
+    fi
+    sleep 1
+  done
+  curl -fsS "http://127.0.0.1:${REGISTRY_PORT}/v2/" >/dev/null
+}
+
+push_artifact() {
+  local source_url rev_branch rev_sha
+  source_url="$(origin_html_url)"
+  rev_branch="$(git -C "${REPO_SRC}" rev-parse --abbrev-ref HEAD)"
+  rev_sha="$(git -C "${REPO_SRC}" rev-parse HEAD)"
+
+  echo "==> Pushing patched manifests to local OCI registry"
+  (
+    cd "${WORKDIR}" || return 1
+    flux push artifact "oci://127.0.0.1:${REGISTRY_PORT}/homelab/manifests:e2e" \
+      --path=. \
+      --source="${source_url}" \
+      --revision="${rev_branch}@sha1:${rev_sha}" \
+      --insecure-registry
+  )
+}
+
+install_flux_operator() {
+  local version
+  version="$(yq 'select(.metadata.name == "flux-operator") | .spec.ref.tag' \
+    "${REPO_SRC}/infrastructure/controllers/sources/oci-repositories.yaml")"
+  test -n "${version}"
+
+  echo "==> Installing flux-operator ${version}"
+  helm upgrade --install flux-operator oci://ghcr.io/controlplaneio-fluxcd/charts/flux-operator \
+    --version "${version}" \
+    --namespace flux-system \
+    --create-namespace \
+    --wait
 }
 
 create_sops_secret() {
@@ -134,37 +205,110 @@ create_sops_secret() {
     --dry-run=client -o yaml | kubectl apply -f -
 }
 
-create_flux_sources() {
-  local html_url
-  html_url="$(origin_html_url)"
+apply_flux_instance_and_sync() {
+  local reg_ip
+  reg_ip="$(registry_ip)"
+  test -n "${reg_ip}"
 
-  echo "==> Creating flux-system GitRepository -> ${html_url} (branch ${BRANCH})"
-  flux create source git flux-system \
-    --url="${html_url}" \
-    --branch="${BRANCH}" \
-    --username="$(github_actor)" \
-    --password="${GITHUB_TOKEN}" \
-    --ignore-paths="clusters/**/flux-system/"
+  echo "==> Applying FluxInstance"
+  kubectl apply -f "${WORKDIR}/clusters/homelab/flux-system/flux-instance.yaml"
+  kubectl -n flux-system wait fluxinstance/flux --for=condition=ready --timeout=5m
+
+  echo "==> Creating flux-system OCIRepository -> oci://${reg_ip}:5000/homelab/manifests (tag e2e)"
+  flux create source oci flux-system \
+    --url="oci://${reg_ip}:5000/homelab/manifests" \
+    --tag=e2e \
+    --insecure \
+    --interval=1m
 
   echo "==> Creating flux-system Kustomization -> ${FLUX_KUSTOMIZATION_PATH}"
   flux create kustomization flux-system \
-    --source=flux-system \
-    --path="${FLUX_KUSTOMIZATION_PATH}"
+    --source=OCIRepository/flux-system \
+    --path="${FLUX_KUSTOMIZATION_PATH}" \
+    --prune=true \
+    --interval=1m
 }
 
 wait_for_ready() {
-  for ks in infra-controllers infra-configs; do
-    echo "==> Waiting on kustomization/${ks}"
-    kubectl -n flux-system wait "kustomization/${ks}" \
-      --for=condition=ready --timeout=10m || true
-  done
+  kubectl -n flux-system wait kustomization/flux-system --for=condition=ready --timeout=3m
+  kubectl -n flux-system wait artifactgenerator/flux-system --for=condition=ready --timeout=3m
+  kubectl -n flux-system wait kustomization/bootstrap --for=condition=ready --timeout=3m
+  kubectl -n flux-system wait kustomization/infra-controllers --for=condition=ready --timeout=10m
+  kubectl -n flux-system wait kustomization/infra-configs --for=condition=ready --timeout=10m
+
+  kubectl -n monitoring wait pod/prometheus-prometheus-prometheus-0 --for=create --timeout=2m
+  kubectl -n monitoring wait pod/prometheus-prometheus-prometheus-0 --for=condition=ready --timeout=5m
+  kubectl -n monitoring wait pod/alertmanager-prometheus-alertmanager-0 --for=create --timeout=2m
+  kubectl -n monitoring wait pod/alertmanager-prometheus-alertmanager-0 --for=condition=ready --timeout=5m
+
+  kubectl -n default wait certificate/homelab-certificate --for=create --timeout=2m
+  kubectl -n default wait certificate/homelab-certificate --for=condition=ready --timeout=2m
+  kubectl -n traefik wait secret/homelab-tls --for=create --timeout=2m
+
   flux tree ks flux-system || true
 }
 
+run_smoke_tests() {
+  echo "==> Running in-cluster smoke tests"
+  # shellcheck disable=SC2016
+  kubectl run e2e-smoke \
+    --rm -i \
+    --restart=Never \
+    --pod-running-timeout=2m \
+    --image=busybox:1.37.0 \
+    -- sh -eu -c '
+      retry() {
+        attempts=0
+        until "$@"; do
+          attempts=$((attempts + 1))
+          if [ "${attempts}" -ge 5 ]; then
+            return 1
+          fi
+          sleep 3
+        done
+      }
+
+      check_loki() {
+        wget -qO- -T 10 http://loki.logging.svc.cluster.local:3100/ready | grep -q ready
+      }
+
+      check_blocky_dns() {
+        nslookup nas.local blocky-dns-primary.blocky.svc.cluster.local | grep -q 192.168.0.200
+      }
+
+      check_traefik() {
+        printf "GET / HTTP/1.1\r\nHost: traefik\r\nConnection: close\r\n\r\n" \
+          | nc -w 5 traefik.traefik.svc.cluster.local 80 \
+          | grep -qE "^HTTP/1\.[01] 30[18]"
+      }
+
+      echo "Checking Prometheus readiness..."
+      retry wget -qO- -T 10 http://prometheus-operated.monitoring.svc.cluster.local:9090/-/ready
+
+      echo "Checking Grafana health..."
+      retry wget -qO- -T 10 http://grafana.monitoring.svc.cluster.local/api/health
+
+      echo "Checking Loki readiness..."
+      retry check_loki
+
+      echo "Checking Blocky HTTP API..."
+      retry wget -qO- -T 10 http://blocky-http.blocky.svc.cluster.local:4000/api/blocking/status
+
+      echo "Checking Blocky custom DNS resolution..."
+      retry check_blocky_dns
+
+      echo "Checking Traefik HTTP->HTTPS redirect..."
+      retry check_traefik
+    '
+}
+
 resync() {
+  check_deps
+  ensure_registry
   sync_and_patch_repo
-  echo "==> Telling Flux to reconcile from the new commit"
-  flux reconcile source git flux-system
+  push_artifact
+  echo "==> Telling Flux to reconcile from the new OCI artifact"
+  flux reconcile source oci flux-system
   flux get all -A
 }
 
@@ -173,34 +317,83 @@ watch_status() {
 }
 
 debug_dump() {
-  kubectl -n flux-system get all
-  kubectl -n flux-system logs deploy/source-controller --tail=200 || true
-  kubectl -n flux-system logs deploy/kustomize-controller --tail=200 || true
-  kubectl -n flux-system logs deploy/helm-controller --tail=200 || true
-  flux get all --all-namespaces
+  echo "=== Flux resources ==="
+  flux get all --all-namespaces || true
+  kubectl -n flux-system get fluxinstance,fluxreport || true
+
+  echo "=== Non-ready Kustomizations & HelmReleases ==="
+  local kind ns name
+  kubectl get kustomizations,helmreleases -A \
+    -o jsonpath='{range .items[*]}{.kind}/{.metadata.namespace}/{.metadata.name}={.status.conditions[?(@.type=="Ready")].status}{"\n"}{end}' \
+    | grep -v '=True$' \
+    | cut -d= -f1 \
+    | while IFS=/ read -r kind ns name; do
+        [ -n "${name}" ] || continue
+        echo "--- ${kind}/${ns}/${name} ---"
+        kubectl -n "${ns}" describe "${kind}" "${name}" || true
+      done || true
+
+  echo "=== Pods ==="
+  kubectl get pods -A -o wide || true
+  kubectl get pods -A --field-selector=status.phase!=Running,status.phase!=Succeeded -o wide || true
+
+  echo "=== Unready & Pending pod details ==="
+  local pod
+  kubectl get pods -A --field-selector=status.phase=Pending \
+    -o jsonpath='{range .items[*]}{.metadata.namespace}{" "}{.metadata.name}{"\n"}{end}' \
+    | while IFS=' ' read -r ns pod; do
+        [ -n "${pod}" ] || continue
+        echo "--- pending pod/${ns}/${pod} ---"
+        kubectl -n "${ns}" describe pod "${pod}" | tail -n 40 || true
+      done || true
+
+  kubectl get pods -A \
+    -o jsonpath='{range .items[*]}{range .status.containerStatuses[*]}{.ready}{" "}{end}{"\t"}{.metadata.namespace}{" "}{.metadata.name}{"\n"}{end}' \
+    | grep 'false' \
+    | awk '{print $(NF-1), $NF}' \
+    | while IFS=' ' read -r ns pod; do
+        echo "--- unready pod/${ns}/${pod} ---"
+        kubectl -n "${ns}" describe pod "${pod}" | tail -n 40 || true
+        kubectl -n "${ns}" logs "${pod}" --all-containers --tail=50 || true
+      done || true
+
+  echo "=== Recent Warning events ==="
+  kubectl get events -A --field-selector type=Warning --sort-by=.lastTimestamp | tail -n 50 || true
+
+  echo "=== Flux controller logs ==="
+  local deploy
+  for deploy in flux-operator source-controller source-watcher kustomize-controller helm-controller; do
+    echo "--- deploy/${deploy} ---"
+    kubectl -n flux-system logs "deploy/${deploy}" --tail=100 || true
+  done
 }
 
 clean() {
   kind delete cluster --name "${CLUSTER_NAME}" || true
+  docker rm -f "${REGISTRY_NAME}" >/dev/null 2>&1 || true
   rm -rf "${WORKDIR}"
 }
 
 case "${1:-}" in
   full)
     check_deps
-    sync_and_patch_repo
     create_cluster
-    install_flux
+    ensure_registry
+    install_flux_operator
     create_sops_secret
-    create_flux_sources
+    sync_and_patch_repo
+    push_artifact
+    apply_flux_instance_and_sync
     wait_for_ready
+    run_smoke_tests
     ;;
   resync) resync ;;
+  smoke) run_smoke_tests ;;
   watch) watch_status ;;
   debug) debug_dump ;;
   clean) clean ;;
   *)
-    echo "Usage: $0 {full|resync|watch|debug|clean}"
+    echo "Usage: $0 {full|resync|smoke|watch|debug|clean}"
     exit 1
     ;;
 esac

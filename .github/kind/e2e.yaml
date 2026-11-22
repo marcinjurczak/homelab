@@ -11,3 +11,7 @@ nodes:
     labels:
       is-minipc: true
       is-rpi: true
+  - role: worker
+    labels:
+      is-minipc: true
+      is-rpi: true

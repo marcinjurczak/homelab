@@ -83,7 +83,23 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
       - name: Lint GitHub Actions workflows
-        uses: raven-actions/actionlint@v2.2.0
+        env:
+          # renovate: datasource=github-releases depName=rhysd/actionlint
+          ACTIONLINT_VERSION: v1.7.12
+        run: |
+          case "${RUNNER_ARCH}" in
+            X64) ARCH="amd64" ;;
+            ARM64) ARCH="arm64" ;;
+            *) echo "Unsupported architecture: ${RUNNER_ARCH}" >&2; exit 1 ;;
+          esac
+
+          VER="${ACTIONLINT_VERSION#v}"
+          BIN_DIR="${RUNNER_TEMP}/bin"
+          mkdir -p "${BIN_DIR}"
+          curl -fsSL \
+            "https://github.com/rhysd/actionlint/releases/download/${ACTIONLINT_VERSION}/actionlint_${VER}_linux_${ARCH}.tar.gz" \
+            | tar -xz -C "${BIN_DIR}" actionlint
+          "${BIN_DIR}/actionlint"
 
   ansible:
     needs: [changed-files]
@@ -125,8 +141,8 @@ jobs:
       - name: Setup kube-linter
         uses: stackrox/kube-linter-action@v1
         with:
-          # renovate: datasource=github-releases depName=stackrox/kube-linter extractVersion=^v(?<version>.*)$
-          version: "0.8.3"
+          # renovate: datasource=github-releases depName=stackrox/kube-linter
+          version: "v0.8.3"
           directory: .
           config: .kube-linter.yaml
 

@@ -90,3 +90,11 @@ spec:
           MaintenanceDB: authentik
           Username: authentik
           SSLMode: prefer
+        n8n:
+          Name: n8n
+          Group: Homelab
+          Host: n8n-postgres-rw.n8n.svc.cluster.local
+          Port: "5432"
+          MaintenanceDB: n8n
+          Username: n8n
+          SSLMode: prefer

@@ -100,3 +100,14 @@ spec:
     operation: copy
   ref:
     tag: "0.1.134"
+---
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: n8n-chart
+  namespace: flux-system
+spec:
+  interval: 1h
+  url: oci://ghcr.io/n8n-io/n8n-helm-chart/n8n
+  ref:
+    tag: "1.20.0"

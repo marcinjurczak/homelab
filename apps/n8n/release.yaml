@@ -1,0 +1,66 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: n8n
+  namespace: n8n
+spec:
+  interval: 10m
+  chartRef:
+    kind: OCIRepository
+    name: n8n-chart
+    namespace: flux-system
+  releaseName: n8n
+  values:
+    strategy:
+      type: Recreate
+    nodeSelector:
+      is-minipc: "true"
+    queueMode:
+      enabled: false
+    rbac:
+      create: false
+    serviceAccount:
+      automountServiceAccountToken: false
+    taskRunners:
+      authToken:
+        existingSecret: n8n-secret
+    persistence:
+      enabled: true
+      existingClaim: n8n-data
+    extraVolumes:
+      - name: n8n-secret
+        secret:
+          secretName: n8n-secret
+          defaultMode: 256
+          items:
+            - key: N8N_ENCRYPTION_KEY
+              path: N8N_ENCRYPTION_KEY
+    extraVolumeMounts:
+      - name: n8n-secret
+        mountPath: /run/secrets/n8n
+        readOnly: true
+    webhook:
+      url: "https://n8n.${CLUSTER_DOMAIN}"
+    config:
+      timezone: Europe/Warsaw
+      extraEnv:
+        - name: GENERIC_TIMEZONE
+          value: Europe/Warsaw
+        - name: N8N_PROXY_HOPS
+          value: "1"
+    secretRefs:
+      env:
+        N8N_ENCRYPTION_KEY_FILE: /run/secrets/n8n/N8N_ENCRYPTION_KEY
+        N8N_HOST: "n8n.${CLUSTER_DOMAIN}"
+        N8N_PROTOCOL: https
+    database:
+      host: n8n-postgres-rw.n8n.svc.cluster.local
+      passwordSecret:
+        name: n8n-postgres-app
+        key: password
+      ssl:
+        enabled: true
+        existingSecret:
+          name: n8n-postgres-ca
+          caKey: ca.crt

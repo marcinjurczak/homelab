@@ -15,3 +15,4 @@ resources:
   # - stirling-pdf
   - k6
   - grafana-mcp
+  - n8n

@@ -417,6 +417,18 @@ spec:
           <<: *default-endpoint
           conditions: *tcp-100ms
 
+        - name: n8n-postgres
+          group: postgres
+          url: tcp://n8n-postgres-rw.n8n.svc.cluster.local:5432
+          <<: *default-endpoint
+          conditions: *tcp-100ms
+
+        - name: n8n
+          group: services
+          url: http://n8n-main.n8n.svc.cluster.local:5678/healthz
+          <<: *default-endpoint
+          conditions: *http-200ms
+
         - name: gotify
           group: services
           url: http://gotify-headless.gotify.svc.cluster.local

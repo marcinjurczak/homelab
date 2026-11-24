@@ -133,33 +133,34 @@ metadata:
 spec:
   interval: 1h
   url: https://jvalskis.github.io/mealie-helm/
----
-apiVersion: source.toolkit.fluxcd.io/v1
-kind: HelmRepository
-metadata:
-  name: itzg
-  namespace: flux-system
-spec:
-  interval: 1h
-  url: https://itzg.github.io/minecraft-server-charts
----
-apiVersion: source.toolkit.fluxcd.io/v1
-kind: HelmRepository
-metadata:
-  name: nextcloud
-  namespace: flux-system
-spec:
-  interval: 1h
-  url: https://nextcloud.github.io/helm/
----
-apiVersion: source.toolkit.fluxcd.io/v1
-kind: HelmRepository
-metadata:
-  name: stirlingtools
-  namespace: flux-system
-spec:
-  interval: 1h
-  url: https://stirling-tools.github.io/Stirling-PDF-chart
+# Staged/disabled apps (uncomment when enabling in apps/kustomization.yaml):
+# ---
+# apiVersion: source.toolkit.fluxcd.io/v1
+# kind: HelmRepository
+# metadata:
+#   name: itzg
+#   namespace: flux-system
+# spec:
+#   interval: 1h
+#   url: https://itzg.github.io/minecraft-server-charts
+# ---
+# apiVersion: source.toolkit.fluxcd.io/v1
+# kind: HelmRepository
+# metadata:
+#   name: nextcloud
+#   namespace: flux-system
+# spec:
+#   interval: 1h
+#   url: https://nextcloud.github.io/helm/
+# ---
+# apiVersion: source.toolkit.fluxcd.io/v1
+# kind: HelmRepository
+# metadata:
+#   name: stirlingtools
+#   namespace: flux-system
+# spec:
+#   interval: 1h
+#   url: https://stirling-tools.github.io/Stirling-PDF-chart
 ---
 apiVersion: source.toolkit.fluxcd.io/v1
 kind: HelmRepository

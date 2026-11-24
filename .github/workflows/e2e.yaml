@@ -74,6 +74,7 @@ jobs:
             arc-systems
             authentik
             cloudflared
+            coredns
             github-webhook
             longhorn
             nfs-subdir-external-provisioner

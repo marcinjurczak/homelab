@@ -31,13 +31,16 @@
         path: /var/lib/rancher/k3s/server/manifests
       register: k3s_manifests_dir
 
-    - name: Disable built-in K3s rke2-snapshots addon (managed by Flux in longhorn-system)
+    - name: Disable built-in K3s addons managed by Flux
       ansible.builtin.file:
-        path: /var/lib/rancher/k3s/server/manifests/rke2-snapshots.yaml.skip
+        path: "/var/lib/rancher/k3s/server/manifests/{{ item }}.skip"
         state: touch
         mode: "0600"
         modification_time: preserve
         access_time: preserve
+      loop:
+        - coredns.yaml
+        - rke2-snapshots.yaml
       when: k3s_manifests_dir.stat.exists and k3s_manifests_dir.stat.isdir
 
     - name: Check if reboot is required

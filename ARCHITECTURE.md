@@ -30,8 +30,8 @@ graph TD
     C --> C17[metallb]
     C --> C18[zot]
     C --> C19[flux-system]
+    C --> C20[coredns]
 
-    D --> D1[coredns]
     D --> D2[cert-manager-config]
     D --> D3[traefik-config]
     D --> D4[longhorn-config]
@@ -79,6 +79,7 @@ graph TD
 Helm charts and operators that provide core cluster capabilities:
 
 - **sources**: Flux source repositories (`HelmRepository` and `OCIRepository`)
+- **coredns**: Cluster DNS with split-horizon rewrite (replaces k3s built-in addon)
 - **cert-manager**: TLS certificate management with Let's Encrypt & Cloudflare DNS-01
 - **traefik**: Ingress controller and reverse proxy
 - **cnpg**: CloudNativePG PostgreSQL operator
@@ -103,7 +104,6 @@ Helm charts and operators that provide core cluster capabilities:
 
 Configuration manifests for the controllers:
 
-- **coredns**: Cluster DNS configuration
 - **cert-manager**: ClusterIssuer and certificate resources
 - **traefik**: IngressRoute, Middleware, and TLS config
 - **metallb**: LoadBalancer IPAddressPool and L2Advertisement
@@ -143,7 +143,7 @@ User-facing services deployed via Flux:
 | Certificates | `cert-manager`                                                                                      | Let's Encrypt and Cloudflare DNS-01         |
 | Databases    | `cnpg`                                                                                              | CloudNativePG operator and webhook          |
 | Storage      | `longhorn`, `snapshot-controller`, `nfs-subdir-external-provisioner`                                | Block storage, snapshots, and NFS PVCs      |
-| DNS          | `blocky`                                                                                            | DNS and ad blocking                         |
+| DNS          | `coredns`, `blocky`                                                                                 | Cluster DNS and network ad blocking         |
 | Networking   | `tailscale-operator`, `metallb`, `cloudflared`                                                        | Tailscale mesh, LoadBalancer IPs, tunnels   |
 | Monitoring   | `kube-prometheus-stack`, `kromgo`                                                                   | Prometheus, Alertmanager, Grafana, metrics  |
 | Logging      | `loki`, `alloy`, `rustfs`                                                                           | Logs and S3-compatible object storage       |
@@ -317,6 +317,7 @@ homelab/
 │   ├── bootstrap/             # Global postBuild substitution variables
 │   ├── controllers/           # Helm charts/operators
 │   │   ├── sources/
+│   │   ├── coredns/
 │   │   ├── cert-manager/
 │   │   ├── traefik/
 │   │   ├── cnpg/
@@ -336,7 +337,6 @@ homelab/
 │   │   ├── zot/
 │   │   └── flux-system/
 │   └── configs/               # Configuration manifests
-│       ├── coredns/
 │       ├── cert-manager/
 │       ├── traefik/
 │       ├── metallb/

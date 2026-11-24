@@ -112,6 +112,7 @@ sync_and_patch_repo() {
     arc-systems
     authentik
     cloudflared
+    coredns
     github-webhook
     longhorn
     nfs-subdir-external-provisioner

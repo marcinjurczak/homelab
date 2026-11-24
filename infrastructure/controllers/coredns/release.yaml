@@ -1,0 +1,114 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: coredns
+  namespace: kube-system
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  interval: 10m
+  chart:
+    spec:
+      chart: coredns
+      version: 1.50.8
+      sourceRef:
+        kind: HelmRepository
+        name: coredns
+        namespace: flux-system
+      interval: 10m
+  releaseName: coredns
+  values:
+    replicaCount: 3
+    isClusterService: true
+    k8sAppLabelOverride: kube-dns
+    priorityClassName: system-cluster-critical
+    customAnnotations:
+      kustomize.toolkit.fluxcd.io/prune: disabled
+    serviceAccount:
+      create: true
+      name: coredns
+    rbac:
+      create: true
+    clusterRole:
+      nameOverride: system:coredns
+    service:
+      name: kube-dns
+      clusterIP: 10.43.0.10
+      selector:
+        k8s-app: kube-dns
+    deployment:
+      name: coredns
+      selector:
+        matchLabels:
+          k8s-app: kube-dns
+    podDisruptionBudget:
+      minAvailable: 1
+    resources:
+      requests:
+        cpu: 100m
+        memory: 70Mi
+      limits:
+        cpu: 500m
+        memory: 170Mi
+    tolerations:
+      - key: CriticalAddonsOnly
+        operator: Exists
+      - key: node-role.kubernetes.io/control-plane
+        operator: Exists
+        effect: NoSchedule
+      - key: node-role.kubernetes.io/master
+        operator: Exists
+        effect: NoSchedule
+    topologySpreadConstraints:
+      - maxSkew: 1
+        topologyKey: kubernetes.io/hostname
+        whenUnsatisfiable: DoNotSchedule
+        labelSelector:
+          matchLabels:
+            k8s-app: kube-dns
+      - maxSkew: 1
+        topologyKey: topology.kubernetes.io/zone
+        whenUnsatisfiable: ScheduleAnyway
+        labelSelector:
+          matchLabels:
+            k8s-app: kube-dns
+    servers:
+      - zones:
+          - zone: .
+            use_tcp: true
+        port: 53
+        plugins:
+          - name: errors
+          - name: health
+            configBlock: |-
+              lameduck 10s
+          - name: ready
+          - name: rewrite
+            parameters: name regex .*\.${CLUSTER_DOMAIN}\.$ traefik.traefik.svc.cluster.local answer auto
+          - name: kubernetes
+            parameters: cluster.local in-addr.arpa ip6.arpa
+            configBlock: |-
+              pods insecure
+              fallthrough in-addr.arpa ip6.arpa
+              ttl 30
+          - name: hosts
+            configBlock: |-
+              192.168.0.201 rpi5-1
+              192.168.0.202 rpi5-2
+              192.168.0.203 rpi5-3
+              192.168.0.204 rpi4-1
+              192.168.0.241 minipc-1
+              192.168.0.242 minipc-2
+              192.168.0.243 minipc-3
+              ttl 60
+              fallthrough
+          - name: prometheus
+            parameters: 0.0.0.0:9153
+          - name: forward
+            parameters: . 8.8.8.8 1.1.1.1
+          - name: cache
+            parameters: 30
+          - name: loop
+          - name: reload
+          - name: loadbalance

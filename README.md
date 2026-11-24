@@ -96,7 +96,7 @@ To enable near-instant reconciliation upon pushing changes to GitHub, a webhook 
 | Certificates | cert-manager                                          | Let's Encrypt certificates via Cloudflare |
 | Databases    | CloudNativePG                                         | PostgreSQL operator and admission webhook |
 | Storage      | Longhorn, snapshot-controller, NFS subdir provisioner | Block storage, snapshots, and NFS claims  |
-| DNS          | Blocky                                                | Fast, stateless DNS proxy and ad blocker  |
+| DNS          | CoreDNS, Blocky                                       | Cluster DNS (split-horizon) & ad blocking |
 | Networking   | Tailscale operator, MetalLB                           | Private mesh access and LoadBalancer IPs  |
 | Monitoring   | kube-prometheus-stack, Kromgo                         | Prometheus, Alertmanager, Grafana, badges |
 | Logging      | Loki, Alloy, RustFS                                   | Logs and S3-compatible log storage        |

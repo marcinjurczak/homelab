@@ -137,3 +137,31 @@ spec:
       target:
         group: helm.toolkit.fluxcd.io
         kind: HelmRelease
+    - patch: |-
+        apiVersion: v1
+        kind: Namespace
+        metadata:
+          name: _
+          annotations:
+            kustomize.toolkit.fluxcd.io/prune: disabled
+      target:
+        kind: Namespace
+    - patch: |-
+        apiVersion: v1
+        kind: PersistentVolumeClaim
+        metadata:
+          name: _
+          annotations:
+            kustomize.toolkit.fluxcd.io/prune: disabled
+      target:
+        kind: PersistentVolumeClaim
+    - patch: |-
+        apiVersion: postgresql.cnpg.io/v1
+        kind: Cluster
+        metadata:
+          name: _
+          annotations:
+            kustomize.toolkit.fluxcd.io/prune: disabled
+      target:
+        group: postgresql.cnpg.io
+        kind: Cluster

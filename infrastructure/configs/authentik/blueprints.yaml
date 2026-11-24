@@ -4,6 +4,8 @@ kind: ConfigMap
 metadata:
   name: authentik-blueprints
   namespace: authentik
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
 data:
   proxy-apps.yaml: |
     version: 1

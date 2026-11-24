@@ -4,6 +4,8 @@ kind: Kustomization
 metadata:
   name: infra-controllers
   namespace: flux-system
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
 spec:
   dependsOn:
     - name: bootstrap
@@ -85,6 +87,8 @@ kind: Kustomization
 metadata:
   name: infra-configs
   namespace: flux-system
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
 spec:
   dependsOn:
     - name: bootstrap

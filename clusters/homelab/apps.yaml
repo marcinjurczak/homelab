@@ -4,6 +4,8 @@ kind: Kustomization
 metadata:
   name: apps
   namespace: flux-system
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
 spec:
   dependsOn:
     - name: infra-configs

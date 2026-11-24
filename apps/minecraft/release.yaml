@@ -4,6 +4,8 @@ kind: HelmRelease
 metadata:
   name: minecraft
   namespace: minecraft
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
 spec:
   interval: 10m
   chart:
@@ -201,7 +203,8 @@ spec:
       tty: true
     persistence:
       labels: {}
-      annotations: {}
+      annotations:
+        helm.sh/resource-policy: keep
       ## specify an alternative volume to be mounted to /data instead of datadir.
       # altDataVolumeName: ""
       ## minecraft data Persistent Volume Storage Class
@@ -322,7 +325,8 @@ spec:
           cpu: 500m
           memory: 512Mi
       persistence:
-        annotations: {}
+        annotations:
+          helm.sh/resource-policy: keep
         ## minecraft data Persistent Volume Storage Class
         ## If defined, storageClassName: <storageClass>
         ## If set to "-", storageClassName: "", which disables dynamic provisioning

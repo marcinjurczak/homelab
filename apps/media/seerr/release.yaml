@@ -4,6 +4,8 @@ kind: HelmRelease
 metadata:
   name: seerr
   namespace: media
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
 spec:
   interval: 10m
   chartRef:
@@ -37,3 +39,7 @@ spec:
     service:
       annotations:
         tailscale.com/expose: "true"
+    config:
+      persistence:
+        annotations:
+          helm.sh/resource-policy: keep

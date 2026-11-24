@@ -4,6 +4,8 @@ kind: Secret
 metadata:
     name: cluster-vars
     namespace: flux-system
+    annotations:
+        kustomize.toolkit.fluxcd.io/prune: disabled
 type: Opaque
 stringData:
     LETSENCRYPT_EMAIL: ENC[AES256_GCM,data:mGQhy5T6silePEfrNg6H21iysogV,iv:PgpTlsbBW6GszQJRKslU2CUK82VFfTApqHFBeyvt1zc=,tag:Mhz8lqrD3uEIJOifRVTw4Q==,type:str]
@@ -21,6 +23,6 @@ sops:
             -----END AGE ENCRYPTED FILE-----
           recipient: age1rpj7y96m787940zmw9h5xyvmzus596crh7qj2wv50kfgknhspehs659hq4
     encrypted_regex: ^(data|stringData)$
-    lastmodified: "2026-09-08T19:38:59Z"
-    mac: ENC[AES256_GCM,data:d/OlHDrvK1x+cK1lTw77H0YpElbkLzTrWMXzfj2JKOYxYSD9xYIsHx3+K30QxY+BvOvquai9ezw5d/RfSDAr57e2KuNaqJHMfkQyjMRKyNDVNEUeFSALG3ecFROXZEbqqva2zzL9D8hGEvqyqjissFOV2XfJ16110gckHEYGvwg=,iv:oV93nE517bmr7swtoSk8clI7o0piMOvcJ7XWbbY/jH4=,tag:5HtWX8VnrVRC9RCNCoJqeQ==,type:str]
+    lastmodified: "2026-11-24T20:04:19Z"
+    mac: ENC[AES256_GCM,data:XTcKTbq2Y7hLANNmrmB7YFe2xYqygF3a/6tZVLAv7j9OBA5usE3SqFIZDdetboh8YVeaSAU09gWBfBEfQ2xOxvxsa2nF1XUE5wdHTerdL1VxWE+inw/myfWrQXRukrnhuV1rpGB2oOiJ6yGnPIgiCVdsFAPvSXd/L3LkUZSTN2s=,iv:KheAf9Ra0yHNlDnEjYx2BTVX+DI+ILSbx4NfrFPEqR4=,tag:aoC/+lhuvARVSxmF4p0Xmg==,type:str]
     version: 3.13.3

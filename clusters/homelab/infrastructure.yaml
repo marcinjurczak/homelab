@@ -4,6 +4,8 @@ kind: Kustomization
 metadata:
   name: infra-controllers
   namespace: flux-system
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
 spec:
   dependsOn:
     - name: bootstrap
@@ -61,6 +63,15 @@ spec:
       target:
         kind: Namespace
     - patch: |-
+        apiVersion: v1
+        kind: PersistentVolumeClaim
+        metadata:
+          name: _
+          annotations:
+            kustomize.toolkit.fluxcd.io/prune: disabled
+      target:
+        kind: PersistentVolumeClaim
+    - patch: |-
         apiVersion: postgresql.cnpg.io/v1
         kind: Cluster
         metadata:
@@ -76,6 +87,8 @@ kind: Kustomization
 metadata:
   name: infra-configs
   namespace: flux-system
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
 spec:
   dependsOn:
     - name: bootstrap

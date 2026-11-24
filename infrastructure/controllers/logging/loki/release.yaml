@@ -4,6 +4,8 @@ kind: HelmRelease
 metadata:
   name: loki
   namespace: logging
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
 spec:
   interval: 10m
   chart:

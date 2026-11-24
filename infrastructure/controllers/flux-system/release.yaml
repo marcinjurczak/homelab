@@ -4,6 +4,8 @@ kind: HelmRelease
 metadata:
   name: flux-operator
   namespace: flux-system
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
 spec:
   interval: 10m
   chartRef:

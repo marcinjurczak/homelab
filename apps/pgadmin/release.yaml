@@ -4,6 +4,8 @@ kind: HelmRelease
 metadata:
   name: pgadmin
   namespace: pgadmin
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
 spec:
   interval: 10m
   chart:
@@ -44,6 +46,8 @@ spec:
             'OAUTH2_SCOPE': 'openid email profile'}]
     persistentVolume:
       enabled: true
+      annotations:
+        helm.sh/resource-policy: keep
       size: 1Gi
       accessModes:
         - ReadWriteOnce

@@ -4,6 +4,8 @@ kind: HelmRelease
 metadata:
   name: home-assistant
   namespace: home-assistant
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
 spec:
   interval: 10m
   chartRef:

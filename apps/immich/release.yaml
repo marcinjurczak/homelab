@@ -4,6 +4,8 @@ kind: HelmRelease
 metadata:
   name: immich
   namespace: immich
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
 spec:
   interval: 10m
   chartRef:

@@ -4,6 +4,8 @@ kind: HelmRelease
 metadata:
   name: zot
   namespace: zot
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
 spec:
   interval: 10m
   chartRef:

@@ -4,6 +4,8 @@ kind: HelmRelease
 metadata:
   name: mealie
   namespace: mealie
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
 spec:
   interval: 10m
   chart:
@@ -121,5 +123,7 @@ spec:
     persistence:
       data:
         size: 2Gi
+        annotations:
+          helm.sh/resource-policy: keep
     postgresql:
       enabled: false

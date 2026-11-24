@@ -6,7 +6,8 @@
 graph TD
     A[Git Repository] -->|FluxCD watches| B[Flux System]
     A -->|Webhook Trigger| B
-    B -->|Reconciles| C[infrastructure/controllers]
+    B -->|Reconciles| B0[infrastructure/bootstrap]
+    B0 -->|Provides cluster-vars| C[infrastructure/controllers]
     C -->|Installs Operators| D[infrastructure/configs]
     D -->|Configures Services| E[apps]
 
@@ -25,6 +26,10 @@ graph TD
     C --> C13[kured]
     C --> C14[k6-operator]
     C --> C15[authentik]
+    C --> C16[cloudflared]
+    C --> C17[metallb]
+    C --> C18[zot]
+    C --> C19[flux-system]
 
     D --> D1[coredns]
     D --> D2[cert-manager-config]
@@ -34,6 +39,11 @@ graph TD
     D --> D6[kube-prometheus-stack-config]
     D --> D7[logging-config]
     D --> D8[authentik-config]
+    D --> D9[metallb-config]
+    D --> D10[github-webhook]
+    D --> D11[flux-system-config]
+    D --> D12[blocky-config]
+    D --> D13[tailscale-config]
 
     E --> E1[gatus]
     E --> E2[media]
@@ -42,14 +52,14 @@ graph TD
     E --> E5[pgadmin]
     E --> E6[gotify]
     E --> E7[arc-runners]
-    E --> E8[minecraft]
-    E --> E9[nextcloud]
-    E --> E10[stirling-pdf]
-    E --> E11[k6]
-    E --> E12[home-assistant]
+    E --> E8[home-assistant]
+    E --> E9[k6]
+    E --> E10[grafana-mcp]
+    E --> E11[n8n]
 
     style A fill:#e1f5ff
     style B fill:#ffe1e1
+    style B0 fill:#eef5ff
     style C fill:#e1ffe1
     style D fill:#fff4e1
     style E fill:#f4e1ff
@@ -61,28 +71,32 @@ graph TD
 
 - **Entry Point**: `clusters/homelab/`
 - **Reconciliation Interval**: Every 10 minutes
-- **Dependency Chain**: `infra-controllers` $\rightarrow$ `infra-configs` $\rightarrow$ `apps`
+- **Dependency Chain**: `bootstrap` $\rightarrow$ `infra-controllers` $\rightarrow$ `infra-configs` $\rightarrow$ `apps`
 - **Secret Decryption**: SOPS + Age (key stored in `flux-system` namespace)
 
 ### Infrastructure Controllers
 
 Helm charts and operators that provide core cluster capabilities:
 
-- **sources**: Flux source controllers
+- **sources**: Flux source repositories (`HelmRepository` and `OCIRepository`)
 - **cert-manager**: TLS certificate management with Let's Encrypt & Cloudflare DNS-01
 - **traefik**: Ingress controller and reverse proxy
 - **cnpg**: CloudNativePG PostgreSQL operator
 - **reflector**: Kubernetes secret reflection
 - **blocky**: Fast, stateless DNS proxy and ad blocker
 - **nfs-subdir-external-provisioner**: NFS storage provisioning
+- **cloudflared**: Cloudflare Tunnel connector for GitHub webhook delivery
 - **longhorn**: Distributed block storage
-- **kube-prometheus-stack**: Prometheus monitoring and Grafana dashboards
-- **logging**: Loki log aggregation and Alloy
+- **kube-prometheus-stack**: Prometheus monitoring, Alertmanager, Grafana, and Kromgo
+- **logging**: Loki log aggregation and RustFS S3-compatible object storage
 - **tailscale**: Secure VPN mesh via operator
-- **arc-systems**: GitHub Actions self-hosted runners
+- **metallb**: Bare-metal LoadBalancer IP management
+- **arc-systems**: GitHub Actions self-hosted runner controller
 - **kured**: Kubernetes reboot daemon
 - **k6-operator**: Kubernetes operator for running k6 load tests
 - **authentik**: Identity provider and SSO platform
+- **zot**: OCI container registry and pull-through cache
+- **flux-system**: Flux Operator and web UI
 - **snapshot-controller**: VolumeSnapshot support installed under Longhorn
 
 ### Infrastructure Configs
@@ -92,30 +106,32 @@ Configuration manifests for the controllers:
 - **coredns**: Cluster DNS configuration
 - **cert-manager**: ClusterIssuer and certificate resources
 - **traefik**: IngressRoute, Middleware, and TLS config
-- **longhorn**: StorageClass and volume settings
+- **metallb**: LoadBalancer IPAddressPool and L2Advertisement
+- **longhorn**: IngressRoute and middleware configuration
 - **notifications**: Discord webhook for Flux alerts
 - **github-webhook**: GitHub webhook receiver for instant reconciliation
-- **kube-prometheus-stack**: Prometheus rules, Grafana dashboards
-- **logging**: Loki and Alloy configuration
-- **tailscale**: Tailscale Connectors and API server ProxyGroup
-- **authentik**: SSO application secrets and ingress wiring
+- **flux-system**: Flux Operator web UI ingress and ServiceMonitor
+- **kube-prometheus-stack**: Prometheus rules, Grafana dashboards, and ingresses
+- **logging**: Alloy log collector HelmRelease and ConfigMap, plus RustFS ingress
+- **blocky**: Prometheus ServiceMonitor for Blocky metrics
+- **tailscale**: Tailscale Connectors, API server ProxyGroup, and RBAC
+- **authentik**: Authentik IngressRoute wiring
 
 ### Applications
 
-User-facing services deployed via Helm releases:
+User-facing services deployed via Flux:
 
 - **gatus**: Health monitoring and uptime dashboard
-- **media**: Media stack with Jellyfin, Seerr, Sonarr, Radarr, Bazarr, Prowlarr, and qBittorrent
+- **media**: Media stack with Jellyfin, Sonarr, Radarr, Lidarr, Bazarr, Prowlarr, Navidrome, qBittorrent, qui, slskd, and Soularr (`seerr` is staged/commented out)
 - **immich**: Photo and video management
 - **mealie**: Recipe management
 - **pgadmin**: PostgreSQL administration for app databases
 - **gotify**: Notification server
-- **arc-runners**: Self-hosted CI/CD runners
-- **k6**: Load test scripts and optional test runs (present but not enabled in the root Kustomization)
-- **minecraft**: Minecraft server
-- **nextcloud**: File synchronization and sharing
-- **stirling-pdf**: PDF manipulation tools
 - **home-assistant**: Home automation and control
+- **arc-runners**: Self-hosted CI/CD runners (`x64` and `arm64`)
+- **k6**: Load testing namespace (enabled in `apps/kustomization.yaml`; individual test runs under `apps/k6/tests/` are commented out for manual execution)
+- **grafana-mcp**: Grafana MCP server
+- **n8n**: Workflow automation
 
 ## Release Inventory
 
@@ -131,6 +147,7 @@ User-facing services deployed via Helm releases:
 | Networking   | `tailscale-operator`, `metallb`, `cloudflared`                                                        | Tailscale mesh, LoadBalancer IPs, tunnels   |
 | Monitoring   | `kube-prometheus-stack`, `kromgo`                                                                   | Prometheus, Alertmanager, Grafana, metrics  |
 | Logging      | `loki`, `alloy`, `rustfs`                                                                           | Logs and S3-compatible object storage       |
+| Registry     | `zot`                                                                                               | OCI container registry & pull-through cache |
 | GitOps       | `flux-operator`                                                                                     | Flux CD operator and web UI                 |
 | Identity     | `authentik`                                                                                         | Identity provider and SSO platform          |
 | Automation   | `arc-controller`, `arc-runner-set-x64`, `arc-runner-set-arm64`, `kured`, `reflector`, `k6-operator` | CI, reboot, secret sync, test orchestration |
@@ -145,22 +162,23 @@ User-facing services deployed via Helm releases:
 | `mealie`         | `apps/mealie/`         | Recipe management           |
 | `pgadmin`        | `apps/pgadmin/`        | PostgreSQL administration   |
 | `jellyfin`       | `apps/media/jellyfin/` | Media server                |
-| `seerr`          | `apps/media/seerr/`    | Media request management    |
 | `home-assistant` | `apps/home-assistant/` | Home automation and control |
 | `grafana-mcp`    | `apps/grafana-mcp/`    | Grafana MCP server          |
+| `n8n`            | `apps/n8n/`            | Workflow automation         |
 
-The media stack also includes manifest-based deployments for Sonarr, Radarr, Bazarr, Prowlarr, and qBittorrent.
+The media stack also includes manifest-based deployments for Sonarr, Radarr, Lidarr, Bazarr, Prowlarr, Navidrome, qBittorrent, qui, slskd, and Soularr.
 
 ### Optional or Staged Releases
 
-These releases have manifests in the repository but are currently commented out from the root Kustomizations:
+These releases have manifests in the repository but are currently commented out in their Kustomizations:
 
-| Release        | Location                |
-| -------------- | ----------------------- |
-| `k6` tests     | `apps/k6/`              |
-| `minecraft`    | `apps/minecraft/`       |
-| `nextcloud`    | `apps/nextcloud/`       |
-| `stirling-pdf` | `apps/stirling-pdf/`    |
+| Release        | Location             | Notes                                                     |
+| -------------- | -------------------- | --------------------------------------------------------- |
+| `k6` tests     | `apps/k6/tests/`     | Namespace enabled in `apps/`; tests commented out in `k6` |
+| `seerr`        | `apps/media/seerr/`  | Commented out in `apps/media/kustomization.yaml`          |
+| `minecraft`    | `apps/minecraft/`    | Commented out in `apps/kustomization.yaml`                |
+| `nextcloud`    | `apps/nextcloud/`    | Commented out in `apps/kustomization.yaml`                |
+| `stirling-pdf` | `apps/stirling-pdf/` | Commented out in `apps/kustomization.yaml`               |
 
 ## Secrets Management
 
@@ -223,7 +241,7 @@ graph LR
 - **Tool**: Ansible
 - **Playbook**: `ansible/update_nodes.yml`
 - **Inventory**: `ansible/inventory.ini`
-- **Node Labels**: `node-type=minipc`, `node-type=rpi`
+- **Node Labels**: `is-minipc=true`, `is-rpi=true`
 
 ## Network Architecture
 
@@ -290,11 +308,13 @@ graph TD
 ```text
 homelab/
 ├── clusters/homelab/          # Flux entry point
+│   ├── bootstrap.yaml         # Bootstrap Kustomization (cluster-vars)
 │   ├── infrastructure.yaml    # Infrastructure Kustomizations
 │   ├── apps.yaml              # Apps Kustomization
-│   ├── artifacts.yaml         # External artifacts
-│   └── flux-system/           # Flux bootstrap manifests
+│   ├── artifacts.yaml         # External artifacts (ArtifactGenerator)
+│   └── flux-system/           # FluxInstance manifests
 ├── infrastructure/
+│   ├── bootstrap/             # Global postBuild substitution variables
 │   ├── controllers/           # Helm charts/operators
 │   │   ├── sources/
 │   │   ├── cert-manager/
@@ -303,24 +323,32 @@ homelab/
 │   │   ├── reflector/
 │   │   ├── blocky/
 │   │   ├── nfs-subdir-external-provisioner/
+│   │   ├── cloudflared/
 │   │   ├── longhorn/
+│   │   ├── authentik/
 │   │   ├── kube-prometheus-stack/
 │   │   ├── logging/
 │   │   ├── tailscale/
+│   │   ├── metallb/
 │   │   ├── arc-systems/
 │   │   ├── kured/
 │   │   ├── k6-operator/
-│   │   └── authentik/
+│   │   ├── zot/
+│   │   └── flux-system/
 │   └── configs/               # Configuration manifests
 │       ├── coredns/
 │       ├── cert-manager/
 │       ├── traefik/
+│       ├── metallb/
 │       ├── longhorn/
 │       ├── notifications/
+│       ├── github-webhook/
+│       ├── flux-system/
+│       ├── authentik/
 │       ├── kube-prometheus-stack/
 │       ├── logging/
-│       ├── tailscale/
-│       └── authentik/
+│       ├── blocky/
+│       └── tailscale/
 ├── apps/                      # User applications
 │   ├── gatus/
 │   ├── media/
@@ -328,11 +356,14 @@ homelab/
 │   ├── mealie/
 │   ├── pgadmin/
 │   ├── gotify/
+│   ├── home-assistant/
 │   ├── arc-runners/
 │   ├── k6/
-│   ├── minecraft/
-│   ├── nextcloud/
-│   └── stirling-pdf/
+│   ├── grafana-mcp/
+│   ├── n8n/
+│   ├── minecraft/             # Staged (commented out)
+│   ├── nextcloud/             # Staged (commented out)
+│   └── stirling-pdf/          # Staged (commented out)
 ├── ansible/                   # Node management
 │   ├── inventory.ini
 │   └── update_nodes.yml

@@ -9,7 +9,7 @@ metadata:
     fluxcd.controlplane.io/reconcileTimeout: "5m"
 spec:
   distribution:
-    version: "v2.10.x"
+    version: "v2.10.0"
     registry: "ghcr.io/fluxcd"
   components:
     - source-controller

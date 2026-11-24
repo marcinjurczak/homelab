@@ -92,33 +92,36 @@ To enable near-instant reconciliation upon pushing changes to GitHub, a webhook 
 
 | Area         | Releases                                              | Purpose                                   |
 | ------------ | ----------------------------------------------------- | ----------------------------------------- |
-| Ingress      | Traefik, Cloudflared                                  | External routing and reverse proxy        |
+| Ingress      | Traefik, Cloudflared                                  | External routing, reverse proxy & tunnels |
 | Certificates | cert-manager                                          | Let's Encrypt certificates via Cloudflare |
 | Databases    | CloudNativePG                                         | PostgreSQL operator and admission webhook |
 | Storage      | Longhorn, snapshot-controller, NFS subdir provisioner | Block storage, snapshots, and NFS claims  |
 | DNS          | Blocky                                                | Fast, stateless DNS proxy and ad blocker  |
-| Networking   | Tailscale operator                                    | Private mesh access                       |
-| Monitoring   | kube-prometheus-stack                                 | Prometheus, Alertmanager, and Grafana     |
+| Networking   | Tailscale operator, MetalLB                           | Private mesh access and LoadBalancer IPs  |
+| Monitoring   | kube-prometheus-stack, Kromgo                         | Prometheus, Alertmanager, Grafana, badges |
 | Logging      | Loki, Alloy, RustFS                                   | Logs and S3-compatible log storage        |
+| Registry     | Zot                                                   | OCI container registry & pull-through cache |
+| GitOps       | Flux Operator                                         | Flux CD distribution management & web UI  |
 | Automation   | ARC controller, kured, reflector, k6-operator         | Runners, reboots, secret sync, load tests |
 | Identity     | Authentik                                             | Identity provider and SSO                 |
 
 ### Application Releases
 
-| App            | Purpose                                                        |
-| -------------- | -------------------------------------------------------------- |
-| Gatus          | Health checks and uptime dashboard                             |
-| Gotify         | Notification server                                            |
-| Immich         | Photo and video management                                     |
-| Mealie         | Recipe management                                              |
-| pgAdmin        | PostgreSQL administration for app databases                    |
-| ARC runners    | Self-hosted GitHub Actions runner sets for x64 and ARM64       |
-| Media stack    | Jellyfin, Seerr, Sonarr, Radarr, Bazarr, Prowlarr, qBittorrent |
-| k6 tests       | Load testing scripts and infrastructure                        |
-| Minecraft      | Game server                                                    |
-| Nextcloud      | File sync and collaboration                                    |
-| Stirling PDF   | PDF manipulation tools                                         |
-| Home Assistant | Home automation and control                                    |
+| App            | Purpose                                                                                             |
+| -------------- | --------------------------------------------------------------------------------------------------- |
+| Gatus          | Health checks and uptime dashboard                                                                  |
+| Gotify         | Notification server                                                                                 |
+| Immich         | Photo and video management                                                                          |
+| Mealie         | Recipe management                                                                                   |
+| pgAdmin        | PostgreSQL administration for app databases                                                         |
+| Home Assistant | Home automation and control                                                                         |
+| Grafana MCP    | Grafana MCP server                                                                                  |
+| n8n            | Workflow automation                                                                                 |
+| ARC runners    | Self-hosted GitHub Actions runner sets for x64 and ARM64                                            |
+| Media stack    | Jellyfin, Sonarr, Radarr, Lidarr, Bazarr, Prowlarr, Navidrome, qBittorrent, qui, slskd, and Soularr |
+| k6 tests       | Load testing namespace (enabled; test runs commented out for manual execution)                      |
+
+Staged/optional apps present in the repository but commented out in their Kustomizations: `Seerr`, `Minecraft`, `Nextcloud`, and `Stirling PDF`.
 
 ---
 
@@ -171,7 +174,7 @@ To enable near-instant reconciliation upon pushing changes to GitHub, a webhook 
    git push
    ```
 
-Flux will automatically detect the change and deploy your application. |
+Flux will automatically detect the change and deploy your application.
 
 ---
 
@@ -241,7 +244,7 @@ If setting up from scratch, the following must be manually configured on the clu
 
 | Requirement         | Details                                              |
 | ------------------- | ---------------------------------------------------- |
-| **Node Labels**     | `node-type=minipc`, `node-type=rpi`                  |
+| **Node Labels**     | `is-minipc=true`, `is-rpi=true`                      |
 | **MetalLB IPs**     | `192.168.0.211` (Traefik), `192.168.0.212` (Blocky Primary), `192.168.0.213` (Blocky Secondary) |
 | **Age Key**         | Secret named `sops-age` in `flux-system` namespace   |
 | **Git Credentials** | Flux needs access to read this repository            |

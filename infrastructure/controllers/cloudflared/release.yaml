@@ -15,6 +15,9 @@ spec:
         name: cloudflare
         namespace: flux-system
   values:
+    image:
+      repository: cloudflare/cloudflared
+      tag: 2026.7.3
     resources:
       requests:
         cpu: "50m"

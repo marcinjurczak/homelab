@@ -11,3 +11,7 @@ spec:
     name: flux-operator
     namespace: flux-system
   releaseName: flux-operator
+  values:
+    web:
+      networkPolicy:
+        create: false

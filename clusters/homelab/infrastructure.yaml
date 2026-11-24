@@ -35,6 +35,9 @@ spec:
             mode: enabled
           install:
             crds: CreateReplace
+            remediation:
+              remediateLastFailure: true
+              retries: 3
           rollback:
             cleanupOnFail: true
           upgrade:
@@ -105,6 +108,9 @@ spec:
             mode: enabled
           install:
             crds: CreateReplace
+            remediation:
+              remediateLastFailure: true
+              retries: 3
           rollback:
             cleanupOnFail: true
           upgrade:

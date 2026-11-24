@@ -52,6 +52,9 @@ spec:
     - kind: ExternalArtifact
       name: "*"
       namespace: "*"
+    - kind: FluxInstance
+      name: "*"
+      namespace: "*"
   eventSeverity: error
   exclusionList:
     - "failed.*lookup.*github"

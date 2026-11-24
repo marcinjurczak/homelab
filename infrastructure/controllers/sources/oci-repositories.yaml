@@ -20,17 +20,18 @@ spec:
   url: oci://ghcr.io/actions/actions-runner-controller-charts/gha-runner-scale-set
   ref:
     tag: "0.15.1"
----
-apiVersion: source.toolkit.fluxcd.io/v1
-kind: OCIRepository
-metadata:
-  name: seerr-chart
-  namespace: flux-system
-spec:
-  interval: 1h
-  url: oci://ghcr.io/seerr-team/seerr/seerr-chart
-  ref:
-    tag: "3.11.0"
+# Staged/disabled app (uncomment when enabling seerr in apps/media/kustomization.yaml):
+# ---
+# apiVersion: source.toolkit.fluxcd.io/v1
+# kind: OCIRepository
+# metadata:
+#   name: seerr-chart
+#   namespace: flux-system
+# spec:
+#   interval: 1h
+#   url: oci://ghcr.io/seerr-team/seerr/seerr-chart
+#   ref:
+#     tag: "3.11.0"
 ---
 apiVersion: source.toolkit.fluxcd.io/v1
 kind: OCIRepository

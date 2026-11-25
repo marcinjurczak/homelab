@@ -28,6 +28,7 @@ spec:
       - x64
     template:
       spec:
+        automountServiceAccountToken: false
         nodeSelector:
           kubernetes.io/arch: amd64
         securityContext:

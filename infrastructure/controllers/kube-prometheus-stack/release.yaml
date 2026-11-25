@@ -285,7 +285,7 @@ spec:
         podMonitorSelectorNilUsesHelmValues: false
         probeSelectorNilUsesHelmValues: false
         retention: 120h
-        enableAdminAPI: true
+        enableAdminAPI: false
         scrapeInterval: 60s
         evaluationInterval: 60s
         nodeSelector:

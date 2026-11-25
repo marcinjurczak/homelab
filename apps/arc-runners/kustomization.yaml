@@ -4,5 +4,7 @@ kind: Kustomization
 resources:
   - namespace.yaml
   - arc-secret.yaml
+  - limitrange.yaml
+  - networkpolicy.yaml
   - release-x64.yaml
   - release-arm64.yaml

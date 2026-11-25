@@ -28,6 +28,7 @@ spec:
       - arm64
     template:
       spec:
+        automountServiceAccountToken: false
         nodeSelector:
           kubernetes.io/arch: arm64
         affinity:

@@ -8,3 +8,4 @@ resources:
   - alertmanager-secret.yaml
   - release.yaml
   - kromgo/release.yaml
+  - networkpolicy.yaml

@@ -15,7 +15,7 @@ spec:
   sourceRef:
     kind: ExternalArtifact
     name: infrastructure
-  timeout: 10m0s
+  timeout: 20m0s
   wait: true
   decryption:
     provider: sops
@@ -45,14 +45,39 @@ spec:
           upgrade:
             cleanupOnFail: true
             crds: CreateReplace
+            # Never auto-rollback: forward-only DB/storage migrations make a
+            # rollback against an already-migrated schema riskier than a
+            # stuck upgrade. Retry the upgrade instead and alert on failure.
             strategy:
-              name: RemediateOnFailure
-            remediation:
-              remediateLastFailure: true
-              retries: 2
+              name: RetryOnFailure
+              retryInterval: 10m
       target:
         group: helm.toolkit.fluxcd.io
         kind: HelmRelease
+    # Heavy / migration-running charts need longer than the 5m default.
+    - patch: |-
+        apiVersion: helm.toolkit.fluxcd.io/v2
+        kind: HelmRelease
+        metadata:
+          name: _
+        spec:
+          timeout: 15m0s
+      target:
+        group: helm.toolkit.fluxcd.io
+        kind: HelmRelease
+        name: "^(longhorn)$"
+    # Heavy / migration-running charts need longer than the 5m default.
+    - patch: |-
+        apiVersion: helm.toolkit.fluxcd.io/v2
+        kind: HelmRelease
+        metadata:
+          name: _
+        spec:
+          timeout: 10m0s
+      target:
+        group: helm.toolkit.fluxcd.io
+        kind: HelmRelease
+        name: "^(kube-prometheus-stack)$"
     - patch: |-
         apiVersion: v1
         kind: Namespace
@@ -99,7 +124,7 @@ spec:
   sourceRef:
     kind: ExternalArtifact
     name: infrastructure
-  timeout: 10m0s
+  timeout: 15m0s
   wait: true
   decryption:
     provider: sops
@@ -129,14 +154,27 @@ spec:
           upgrade:
             cleanupOnFail: true
             crds: CreateReplace
+            # Never auto-rollback: forward-only DB/storage migrations make a
+            # rollback against an already-migrated schema riskier than a
+            # stuck upgrade. Retry the upgrade instead and alert on failure.
             strategy:
-              name: RemediateOnFailure
-            remediation:
-              remediateLastFailure: true
-              retries: 2
+              name: RetryOnFailure
+              retryInterval: 10m
       target:
         group: helm.toolkit.fluxcd.io
         kind: HelmRelease
+    # Heavy / migration-running charts need longer than the 5m default.
+    - patch: |-
+        apiVersion: helm.toolkit.fluxcd.io/v2
+        kind: HelmRelease
+        metadata:
+          name: _
+        spec:
+          timeout: 10m0s
+      target:
+        group: helm.toolkit.fluxcd.io
+        kind: HelmRelease
+        name: "^(authentik)$"
     - patch: |-
         apiVersion: v1
         kind: Namespace

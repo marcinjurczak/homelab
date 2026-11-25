@@ -4,6 +4,9 @@
   become: true
   serial: 1
   tasks:
+    - name: Gather service facts to detect k3s unit name
+      ansible.builtin.service_facts:
+
     - name: Ensure /etc/rancher/k3s directory exists
       ansible.builtin.file:
         path: /etc/rancher/k3s
@@ -41,5 +44,10 @@
   handlers:
     - name: Restart k3s service
       ansible.builtin.systemd:
-        name: "{{ 'k3s' if inventory_hostname in groups['minipc'] else 'k3s-node' }}"
+        name: >-
+          {{
+            'k3s' if 'k3s.service' in ansible_facts.services and ansible_facts.services['k3s.service'].state == 'running'
+            else ('k3s-agent' if 'k3s-agent.service' in ansible_facts.services and ansible_facts.services['k3s-agent.service'].state == 'running'
+            else 'k3s-node')
+          }}
         state: restarted

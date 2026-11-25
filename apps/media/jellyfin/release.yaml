@@ -31,13 +31,16 @@ spec:
     deploymentStrategy:
       type: Recreate
     replicaCount: 1
+    podSecurityContext:
+      supplementalGroups:
+        - 44   # video on minipc-1..3
+        - 992  # render on minipc-1..3
     securityContext:
+      privileged: false
+      allowPrivilegeEscalation: false
       capabilities:
-        add:
-          - "SYS_ADMIN"
         drop:
           - "ALL"
-      privileged: true
     persistence:
       config:
         enabled: true

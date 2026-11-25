@@ -110,11 +110,12 @@ spec:
           <<: *default-endpoint
           conditions: *http-200ms
 
-        - name: seerr
-          group: media
-          url: http://seerr-seerr-chart.media.svc.cluster.local/api/v1/status
-          <<: *default-endpoint
-          conditions: *http-300ms
+        # Disabled while app is commented out in apps/media/kustomization.yaml
+        # - name: seerr
+        #   group: media
+        #   url: http://seerr-seerr-chart.media.svc.cluster.local/api/v1/status
+        #   <<: *default-endpoint
+        #   conditions: *http-300ms
 
         - name: immich
           group: media
@@ -359,14 +360,15 @@ spec:
           <<: *default-endpoint
           conditions: *http-200ms
 
-        - name: stirling-pdf
-          group: services
-          url: http://stirling-pdf.stirling-pdf.svc.cluster.local:8080/api/v1/info/status
-          <<: *default-endpoint
-          conditions:
-            - "[STATUS] == 200"
-            - "[BODY].status == UP"
-            - "[RESPONSE_TIME] < 200ms"
+        # Disabled while app is commented out in apps/kustomization.yaml
+        # - name: stirling-pdf
+        #   group: services
+        #   url: http://stirling-pdf.stirling-pdf.svc.cluster.local:8080/api/v1/info/status
+        #   <<: *default-endpoint
+        #   conditions:
+        #     - "[STATUS] == 200"
+        #     - "[BODY].status == UP"
+        #     - "[RESPONSE_TIME] < 200ms"
 
         - name: authentik-server
           group: services
@@ -407,11 +409,12 @@ spec:
           <<: *default-endpoint
           conditions: *tcp-100ms
 
-        - name: nextcloud-postgres
-          group: postgres
-          url: tcp://nextcloud-postgres-rw.nextcloud.svc.cluster.local:5432
-          <<: *default-endpoint
-          conditions: *tcp-100ms
+        # Disabled while app is commented out in apps/kustomization.yaml
+        # - name: nextcloud-postgres
+        #   group: postgres
+        #   url: tcp://nextcloud-postgres-rw.nextcloud.svc.cluster.local:5432
+        #   <<: *default-endpoint
+        #   conditions: *tcp-100ms
 
         - name: qui-postgres
           group: postgres
@@ -437,11 +440,12 @@ spec:
           <<: *default-endpoint
           conditions: *http-200ms
 
-        - name: minecraft
-          group: services
-          url: tcp://minecraft.minecraft.svc.cluster.local:25565
-          <<: *default-endpoint
-          conditions: *tcp-100ms
+        # Disabled while app is commented out in apps/kustomization.yaml
+        # - name: minecraft
+        #   group: services
+        #   url: tcp://minecraft.minecraft.svc.cluster.local:25565
+        #   <<: *default-endpoint
+        #   conditions: *tcp-100ms
 
         - name: home-assistant
           group: services
@@ -449,11 +453,12 @@ spec:
           <<: *default-endpoint
           conditions: *tcp-100ms
 
-        - name: nextcloud
-          group: services
-          url: tcp://nextcloud.nextcloud.svc.cluster.local:8080
-          <<: *default-endpoint
-          conditions: *tcp-100ms
+        # Disabled while app is commented out in apps/kustomization.yaml
+        # - name: nextcloud
+        #   group: services
+        #   url: tcp://nextcloud.nextcloud.svc.cluster.local:8080
+        #   <<: *default-endpoint
+        #   conditions: *tcp-100ms
 
         - name: longhorn-frontend
           group: infrastructure

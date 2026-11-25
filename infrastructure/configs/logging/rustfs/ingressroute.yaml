@@ -11,6 +11,9 @@ spec:
   routes:
     - match: Host("rustfs.${CLUSTER_DOMAIN}")
       kind: Rule
+      middlewares:
+        - name: authentik-forward-auth
+          namespace: traefik
       services:
         - name: rustfs-svc
           port: 9001

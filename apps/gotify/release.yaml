@@ -19,6 +19,8 @@ spec:
       interval: 10m
   releaseName: gotify
   values:
+    server:
+      defaultUserPassword: ""
     image:
       pullPolicy: IfNotPresent
     nodeSelector:
@@ -76,6 +78,12 @@ spec:
                     containers:
                       - name: gotify
                         env:
+                          - name: GOTIFY_DEFAULTUSER_PASS
+                            value: null
+                            valueFrom:
+                              secretKeyRef:
+                                name: gotify-admin-secret
+                                key: GOTIFY_DEFAULTUSER_PASS
                           - name: GOTIFY_OIDC_ENABLED
                             value: "true"
                           - name: GOTIFY_OIDC_IDP_NAME

@@ -248,7 +248,7 @@ If setting up from scratch, the following must be manually configured on the clu
 | **MetalLB IPs**     | `192.168.0.211` (Traefik), `192.168.0.212` (Blocky Primary), `192.168.0.213` (Blocky Secondary) |
 | **k3s Addons**      | Skip `coredns.yaml`, `metallb-crds.yaml`, and `rke2-snapshots.yaml` (Flux manages these CRDs/charts; enforced by `ansible/update_nodes.yml`) |
 | **Age Key**         | Secret named `sops-age` in `flux-system` namespace   |
-| **Git Credentials** | Flux needs access to read this repository            |
+| **Git Credentials** | Read-only GitHub deploy key Secret `flux-system-ssh` in `flux-system` (keys: `identity`, `identity.pub`, `known_hosts`) |
 
 ---
 

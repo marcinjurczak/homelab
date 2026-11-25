@@ -31,7 +31,7 @@
         path: /var/lib/rancher/k3s/server/manifests
       register: k3s_manifests_dir
 
-    - name: Disable built-in K3s addons managed by Flux
+    - name: Disable K3s server manifests managed by Flux
       ansible.builtin.file:
         path: "/var/lib/rancher/k3s/server/manifests/{{ item }}.skip"
         state: touch
@@ -40,6 +40,7 @@
         access_time: preserve
       loop:
         - coredns.yaml
+        - metallb-crds.yaml
         - rke2-snapshots.yaml
       when: k3s_manifests_dir.stat.exists and k3s_manifests_dir.stat.isdir
 

@@ -15,7 +15,7 @@ spec:
   sourceRef:
     kind: ExternalArtifact
     name: apps
-  timeout: 15m0s
+  timeout: 20m0s
   wait: true
   decryption:
     provider: sops
@@ -32,7 +32,7 @@ spec:
         metadata:
           name: _
         spec:
-          timeout: 5m0s
+          timeout: 15m0s
           driftDetection:
             mode: enabled
           install:
@@ -54,18 +54,6 @@ spec:
       target:
         group: helm.toolkit.fluxcd.io
         kind: HelmRelease
-    # Heavy / migration-running charts need longer than the 5m default.
-    - patch: |-
-        apiVersion: helm.toolkit.fluxcd.io/v2
-        kind: HelmRelease
-        metadata:
-          name: _
-        spec:
-          timeout: 10m0s
-      target:
-        group: helm.toolkit.fluxcd.io
-        kind: HelmRelease
-        name: "^(immich|mealie|n8n|gatus)$"
     - patch: |-
         apiVersion: v1
         kind: Namespace

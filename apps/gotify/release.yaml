@@ -21,8 +21,6 @@ spec:
   values:
     image:
       pullPolicy: IfNotPresent
-    strategy:
-      type: Recreate
     nodeSelector:
       is-rpi: "true"
     resources:
@@ -71,6 +69,8 @@ spec:
               metadata:
                 name: gotify
               spec:
+                strategy:
+                  type: Recreate
                 template:
                   spec:
                     containers:

@@ -1,0 +1,77 @@
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: flux-alerts
+  namespace: monitoring
+  labels:
+    release: prometheus
+spec:
+  groups:
+    - name: flux-gitops
+      rules:
+        - alert: FluxReconciliationFailure
+          expr: flux_resource_info{ready="False", suspended="False"} == 1
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: Flux {{ $labels.kind }} {{ $labels.exported_namespace }}/{{ $labels.name }} failed to reconcile
+            description: >-
+              Flux {{ $labels.kind }} {{ $labels.exported_namespace }}/{{ $labels.name }} has been
+              not ready for more than 15 minutes (reason: {{ $labels.reason }}).
+        - alert: FluxReconciliationStuck
+          expr: flux_resource_info{ready="Unknown", suspended="False"} == 1
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: Flux {{ $labels.kind }} {{ $labels.exported_namespace }}/{{ $labels.name }} is stuck reconciling
+            description: >-
+              Flux {{ $labels.kind }} {{ $labels.exported_namespace }}/{{ $labels.name }} has been
+              in ready=Unknown (progressing) state for more than 1 hour
+              (reason: {{ $labels.reason }}). It may be hung on a long-running install/upgrade.
+        - alert: FluxResourceSuspended
+          expr: flux_resource_info{suspended="True", kind=~"Kustomization|HelmRelease|GitRepository"} == 1
+          for: 24h
+          labels:
+            severity: info
+          annotations:
+            summary: Flux {{ $labels.kind }} {{ $labels.exported_namespace }}/{{ $labels.name }} has been suspended for >24h
+            description: >-
+              Flux {{ $labels.kind }} {{ $labels.exported_namespace }}/{{ $labels.name }} has been
+              suspended for over 24 hours. Resume it once triage is complete.
+        - alert: FluxControllerReconcileErrors
+          expr: increase(controller_runtime_reconcile_errors_total{namespace="flux-system"}[15m]) > 3
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: Flux controller {{ $labels.controller }} experiencing reconciliation errors
+            description: >-
+              Controller {{ $labels.controller }} in flux-system recorded more than 3
+              reconciliation errors over the last 15 minutes.
+        - alert: FluxInstanceNotReady
+          expr: flux_instance_info{ready!="True"} == 1
+          for: 10m
+          labels:
+            severity: critical
+          annotations:
+            summary: FluxInstance {{ $labels.name }} is not ready
+            description: >-
+              FluxInstance {{ $labels.name }} has been in ready={{ $labels.ready }} state
+              for more than 10 minutes (reason: {{ $labels.reason }}).
+        - alert: FluxControllerDown
+          expr: >-
+            absent(up{namespace="flux-system", job="flux-operator"} == 1)
+            or (kube_deployment_status_replicas_available{namespace="flux-system"} == 0)
+          for: 10m
+          labels:
+            severity: critical
+          annotations:
+            summary: >-
+              {{ with $labels.deployment }}Flux Deployment flux-system/{{ . }} has 0 available replicas{{ else }}flux-operator metrics are unreachable{{ end }}
+            description: >-
+              {{ with $labels.deployment }}Deployment flux-system/{{ . }} has had 0 available
+              replicas{{ else }}Prometheus has not scraped flux-operator (job="flux-operator")
+              successfully{{ end }} for more than 10 minutes.

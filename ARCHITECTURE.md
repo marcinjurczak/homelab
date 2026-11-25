@@ -25,7 +25,6 @@ graph TD
     C --> C12[arc-systems]
     C --> C13[kured]
     C --> C14[k6-operator]
-    C --> C15[authentik]
     C --> C16[cloudflared]
     C --> C17[metallb]
     C --> C18[zot]
@@ -70,8 +69,11 @@ graph TD
 ### FluxCD GitOps Controller
 
 - **Entry Point**: `clusters/homelab/`
-- **Reconciliation Interval**: Every 10 minutes
+- **Git Sync**: Read-only SSH deploy key (`flux-system-ssh`), instant push via GitHub webhook + `30m` fallback poll
+- **Reconciliation Interval**: Every 10 minutes (`20m` Kustomization timeout)
 - **Dependency Chain**: `bootstrap` $\rightarrow$ `infra-controllers` $\rightarrow$ `infra-configs` $\rightarrow$ `apps`
+- **Placement & Priority**: Flux controllers pinned to `minipc` nodes with `system-cluster-critical` priority
+- **Supply Chain**: Keyless Cosign verification on `OCIRepository/flux-operator`
 - **Secret Decryption**: SOPS + Age (key stored in `flux-system` namespace)
 
 ### Infrastructure Controllers
@@ -95,7 +97,6 @@ Helm charts and operators that provide core cluster capabilities:
 - **arc-systems**: GitHub Actions self-hosted runner controller
 - **kured**: Kubernetes reboot daemon
 - **k6-operator**: Kubernetes operator for running k6 load tests
-- **authentik**: Identity provider and SSO platform
 - **zot**: OCI container registry and pull-through cache
 - **flux-system**: Flux Operator and web UI
 - **snapshot-controller**: VolumeSnapshot support installed under Longhorn
@@ -110,12 +111,12 @@ Configuration manifests for the controllers:
 - **longhorn**: IngressRoute and middleware configuration
 - **notifications**: Discord webhook for Flux alerts
 - **github-webhook**: GitHub webhook receiver for instant reconciliation
-- **flux-system**: Flux Operator web UI ingress and ServiceMonitor
-- **kube-prometheus-stack**: Prometheus rules, Grafana dashboards, and ingresses
+- **flux-system**: Flux Operator web UI ingress, `ServiceMonitor` (flux-operator), and `PodMonitor` (Flux toolkit controllers)
+- **kube-prometheus-stack**: Prometheus rules (including `flux-alerts` for Flux control-plane health), Grafana dashboards, and ingresses
 - **logging**: Alloy log collector HelmRelease and ConfigMap, plus RustFS ingress
 - **blocky**: Prometheus ServiceMonitor for Blocky metrics
 - **tailscale**: Tailscale Connectors, API server ProxyGroup, and RBAC
-- **authentik**: Authentik IngressRoute wiring
+- **authentik**: Authentik HelmRelease, its CloudNativePG `Cluster`, blueprints, and IngressRoute (reconciles after the CNPG operator is installed)
 
 ### Applications
 
@@ -232,15 +233,18 @@ graph LR
     A[Ansible Playbook] -->|SSH| B[Cluster Nodes]
     B --> B1[minipc]
     B --> B2[rpi]
-    A -->|update_nodes.yml| C[System Updates]
+    A -->|update_nodes.yml| C[OS Package Updates]
+    S[system-upgrade-controller] -->|k3s Plans| B
 
     style A fill:#e1f5ff
     style B fill:#e1ffe1
+    style S fill:#fff4e1
 ```
 
-- **Tool**: Ansible
-- **Playbook**: `ansible/update_nodes.yml`
-- **Inventory**: `ansible/inventory.ini`
+- **OS updates**: Ansible
+  - **Playbook**: `ansible/update_nodes.yml`
+  - **Inventory**: `ansible/inventory.ini`
+- **k3s upgrades**: [system-upgrade-controller](https://github.com/rancher/system-upgrade-controller) in `system-upgrade` (`server-plan`/`agent-plan`, out-of-band)
 - **Node Labels**: `is-minipc=true`, `is-rpi=true`
 
 ## Network Architecture
@@ -301,7 +305,9 @@ graph TD
 - **Metrics**: Prometheus + Grafana (kube-prometheus-stack)
 - **Logs**: Loki + Alloy (logging stack)
 - **Health**: Gatus for uptime monitoring
-- **Alerts**: Discord webhooks for Flux reconciliation events
+- **Alerts**:
+  - Prometheus rules → Alertmanager → Discord (includes `flux-alerts` for reconciliation failures, stuck/suspended resources, controller errors, and availability)
+  - Flux `notification-controller` → Discord for Flux reconciliation events
 
 ## File Structure
 
@@ -326,7 +332,6 @@ homelab/
 │   │   ├── nfs-subdir-external-provisioner/
 │   │   ├── cloudflared/
 │   │   ├── longhorn/
-│   │   ├── authentik/
 │   │   ├── kube-prometheus-stack/
 │   │   ├── logging/
 │   │   ├── tailscale/
@@ -377,6 +382,6 @@ homelab/
 1. **GitOps Single Source of Truth**: All cluster state declared in Git
 2. **Dependency Management**: Ordered reconciliation (controllers → configs → apps)
 3. **Secrets as Code**: Encrypted secrets committed to repository
-4. **Helm Release Defaults**: Patches apply consistent upgrade/rollback strategies
+4. **Helm Release Defaults**: Global patches enforce `15m` timeouts, `CreateReplace` CRDs, and `RetryOnFailure` (`retryInterval: 10m`)
 5. **Drift Detection**: Enabled on all Helm releases for configuration consistency
-6. **Automated Remediation**: Failed upgrades automatically retry with remediation
+6. **No Automatic Rollback**: Failed upgrades retry in place without auto-rollback (protecting forward-only DB/storage migrations) and alert via Prometheus/Discord

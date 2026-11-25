@@ -249,6 +249,7 @@ If setting up from scratch, the following must be manually configured on the clu
 | **k3s Addons**      | Skip `coredns.yaml`, `metallb-crds.yaml`, and `rke2-snapshots.yaml` (Flux manages these CRDs/charts; enforced by `ansible/update_nodes.yml`) |
 | **Age Key**         | Secret named `sops-age` in `flux-system` namespace   |
 | **Git Credentials** | Read-only GitHub deploy key Secret `flux-system-ssh` in `flux-system` (keys: `identity`, `identity.pub`, `known_hosts`) |
+| **k3s Upgrades**    | `system-upgrade-controller` (`system-upgrade` namespace) manages k3s upgrades via `server-plan` and `agent-plan` (installed out-of-band) |
 
 ---
 
@@ -342,6 +343,7 @@ ansible-playbook ansible/update_nodes.yml
 - **Inventory**: `ansible/inventory.ini`
 - **Playbook**: `ansible/update_nodes.yml`
 - **Node Types**: `minipc`, `rpi`
+- **k3s Upgrades**: Handled in-cluster by `system-upgrade-controller` (`system-upgrade` namespace, `server-plan` and `agent-plan`)
 
 ---
 

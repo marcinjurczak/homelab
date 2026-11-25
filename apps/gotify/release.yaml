@@ -19,6 +19,8 @@ spec:
       interval: 10m
   releaseName: gotify
   values:
+    image:
+      pullPolicy: IfNotPresent
     strategy:
       type: Recreate
     nodeSelector:

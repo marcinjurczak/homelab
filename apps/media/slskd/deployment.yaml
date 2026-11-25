@@ -94,7 +94,7 @@ spec:
 
         - name: gluetun
           image: qmcgaw/gluetun:v3.41.3
-          imagePullPolicy: Always
+          imagePullPolicy: IfNotPresent
           lifecycle:
             postStart:
               exec:

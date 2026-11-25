@@ -19,6 +19,10 @@ spec:
       interval: 10m
   releaseName: rustfs
   values:
+    image:
+      initImage:
+        repository: busybox
+        tag: "1.38.0"
     extraEnv:
       - name: RUST_LOG
         value: "info,rustfs_scanner=warn"

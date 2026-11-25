@@ -8,5 +8,6 @@ metadata:
 spec:
   type: kube-apiserver
   replicas: 2
+  proxyClass: kube-apiserver-pinned
   kubeAPIServer:
     mode: auth

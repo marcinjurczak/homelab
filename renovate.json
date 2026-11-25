@@ -48,8 +48,9 @@
       "automerge": false
     },
     {
-      "matchManagers": ["kubernetes", "custom.regex"],
-      "matchDepTypes": ["container"],
+      "description": "Pin container images to immutable SHA256 digests",
+      "matchManagers": ["kubernetes", "helm-values"],
+      "matchDatasources": ["docker"],
       "pinDigests": true
     },
     {

@@ -48,11 +48,11 @@ spec:
       media:
         enabled: true
         existingClaim: "media"
-    extraVolumes:
+    volumes:
       - name: dri
         hostPath:
           path: /dev/dri
-    extraVolumeMounts:
+    volumeMounts:
       - name: dri
         mountPath: /dev/dri
     ingress:

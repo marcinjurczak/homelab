@@ -20,4 +20,5 @@ resources:
   - kured
   - k6-operator
   - zot
+  - intel-gpu-plugin
   - flux-system

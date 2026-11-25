@@ -21,11 +21,11 @@ spec:
       is-minipc: "true"
     resources:
       limits:
-        # gpu.intel.com/i915: 1
-        # or nvidia.com/gpu: 1
+        gpu.intel.com/i915: 1
         cpu: 1000m
         memory: 2Gi
       requests:
+        gpu.intel.com/i915: 1
         cpu: 500m
         memory: 1Gi
     deploymentStrategy:
@@ -48,13 +48,6 @@ spec:
       media:
         enabled: true
         existingClaim: "media"
-    volumes:
-      - name: dri
-        hostPath:
-          path: /dev/dri
-    volumeMounts:
-      - name: dri
-        mountPath: /dev/dri
     ingress:
       enabled: false
     startupProbe:

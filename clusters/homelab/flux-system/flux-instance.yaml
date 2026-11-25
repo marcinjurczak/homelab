@@ -24,10 +24,15 @@ spec:
     domain: "cluster.local"
   sync:
     kind: GitRepository
-    url: "https://github.com/marcinjurczak/homelab.git"
+    url: "ssh://git@github.com/marcinjurczak/homelab.git"
     ref: "refs/heads/main"
     path: "./clusters/homelab"
-    pullSecret: "flux-system"
+    # Read-only GitHub deploy key (identity, identity.pub, known_hosts),
+    # created out-of-band — never committed.
+    pullSecret: "flux-system-ssh"
+    # Pushes are delivered instantly via Receiver/github-webhook; polling is
+    # only a fallback.
+    interval: "30m"
   kustomize:
     patches:
       - target:

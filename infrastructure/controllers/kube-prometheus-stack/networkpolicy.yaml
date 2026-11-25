@@ -16,6 +16,9 @@ spec:
               kubernetes.io/metadata.name: traefik
         - namespaceSelector:
             matchLabels:
+              kubernetes.io/metadata.name: cloudflare
+        - namespaceSelector:
+            matchLabels:
               kubernetes.io/metadata.name: tailscale
         - namespaceSelector:
             matchLabels:

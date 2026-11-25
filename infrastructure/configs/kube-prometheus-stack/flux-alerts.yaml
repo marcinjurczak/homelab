@@ -20,6 +20,17 @@ spec:
             description: >-
               Flux {{ $labels.kind }} {{ $labels.exported_namespace }}/{{ $labels.name }} has been
               not ready for more than 15 minutes (reason: {{ $labels.reason }}).
+        - alert: FluxReconciliationStuck
+          expr: flux_resource_info{ready="Unknown", suspended="False"} == 1
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: Flux {{ $labels.kind }} {{ $labels.exported_namespace }}/{{ $labels.name }} is stuck reconciling
+            description: >-
+              Flux {{ $labels.kind }} {{ $labels.exported_namespace }}/{{ $labels.name }} has been
+              in ready=Unknown (progressing) state for more than 1 hour
+              (reason: {{ $labels.reason }}). It may be hung on a long-running install/upgrade.
         - alert: FluxResourceSuspended
           expr: flux_resource_info{suspended="True", kind=~"Kustomization|HelmRelease|GitRepository"} == 1
           for: 24h
@@ -58,7 +69,9 @@ spec:
           labels:
             severity: critical
           annotations:
-            summary: Flux control-plane component unavailable
+            summary: >-
+              {{ with $labels.deployment }}Flux Deployment flux-system/{{ . }} has 0 available replicas{{ else }}flux-operator metrics are unreachable{{ end }}
             description: >-
-              A Flux controller Deployment in flux-system has 0 available replicas or
-              flux-operator metrics are unreachable for more than 10 minutes.
+              {{ with $labels.deployment }}Deployment flux-system/{{ . }} has had 0 available
+              replicas{{ else }}Prometheus has not scraped flux-operator (job="flux-operator")
+              successfully{{ end }} for more than 10 minutes.

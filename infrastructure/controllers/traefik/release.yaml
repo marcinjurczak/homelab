@@ -29,8 +29,18 @@ spec:
     additionalArguments:
       - --global.sendanonymoususage=false
       - --global.checknewversion=false
-      - --serversTransport.insecureSkipVerify=true
       - --log.level=info
+    podDisruptionBudget:
+      enabled: true
+      minAvailable: 1
+    topologySpreadConstraints:
+      - maxSkew: 1
+        topologyKey: kubernetes.io/hostname
+        whenUnsatisfiable: ScheduleAnyway
+        labelSelector:
+          matchLabels:
+            app.kubernetes.io/name: traefik
+            app.kubernetes.io/instance: traefik-traefik
     deployment:
       enabled: true
       replicas: 3
@@ -52,12 +62,13 @@ spec:
             enabled: true
         http3:
           enabled: true
-      minecraft:
-        port: 25565
-        exposedPort: 25565
-        protocol: TCP
-        expose:
-          default: true
+      # Disabled while apps/minecraft is commented out in apps/kustomization.yaml
+      # minecraft:
+      #   port: 25565
+      #   exposedPort: 25565
+      #   protocol: TCP
+      #   expose:
+      #     default: true
     ingressRoute:
       dashboard:
         enabled: false
@@ -65,11 +76,11 @@ spec:
       kubernetesCRD:
         enabled: true
         ingressClass: traefik-external
-        allowExternalNameServices: true
+        allowExternalNameServices: false
         allowCrossNamespace: true
       kubernetesIngress:
         enabled: true
-        allowExternalNameServices: true
+        allowExternalNameServices: false
         publishedService:
           enabled: false
     rbac:

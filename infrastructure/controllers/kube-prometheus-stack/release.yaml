@@ -112,6 +112,14 @@ spec:
         limits:
           cpu: "500m"
           memory: "2Gi"
+      sidecar:
+        resources:
+          requests:
+            cpu: 10m
+            memory: 96Mi
+          limits:
+            cpu: 100m
+            memory: 256Mi
     kubeControllerManager:
       endpoints:
         - 192.168.0.241
@@ -261,6 +269,13 @@ spec:
         limits:
           memory: "128Mi"
     prometheusOperator:
+      resources:
+        requests:
+          cpu: 50m
+          memory: 64Mi
+        limits:
+          cpu: 200m
+          memory: 256Mi
       prometheusConfigReloader:
         resources:
           requests:

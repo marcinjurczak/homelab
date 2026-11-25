@@ -5,4 +5,5 @@ resources:
   - connector.yaml
   - proxyclass.yaml
   - proxygroup.yaml
+  - pdb.yaml
   - rbac.yaml

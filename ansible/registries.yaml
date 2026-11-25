@@ -1,0 +1,45 @@
+---
+- name: Configure K3s containerd registry mirrors via Zot
+  hosts: k3s_nodes
+  become: true
+  serial: 1
+  tasks:
+    - name: Ensure /etc/rancher/k3s directory exists
+      ansible.builtin.file:
+        path: /etc/rancher/k3s
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Write K3s registries.yaml pointing at Zot NodePort with upstream fallback
+      ansible.builtin.copy:
+        dest: /etc/rancher/k3s/registries.yaml
+        owner: root
+        group: root
+        mode: "0644"
+        content: |
+          mirrors:
+            docker.io:
+              endpoint:
+                - "http://127.0.0.1:30500"
+                - "https://registry-1.docker.io"
+            ghcr.io:
+              endpoint:
+                - "http://127.0.0.1:30500"
+                - "https://ghcr.io"
+              rewrite:
+                "^(.*)": "ghcr.io/$1"
+            quay.io:
+              endpoint:
+                - "http://127.0.0.1:30500"
+                - "https://quay.io"
+              rewrite:
+                "^(.*)": "quay.io/$1"
+      notify: Restart k3s service
+
+  handlers:
+    - name: Restart k3s service
+      ansible.builtin.systemd:
+        name: "{{ 'k3s' if inventory_hostname in groups['minipc'] else 'k3s-agent' }}"
+        state: restarted

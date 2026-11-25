@@ -27,3 +27,11 @@ spec:
       ports:
         - protocol: TCP
           port: 5432
+    # Allow CloudNativePG operator to reach instance manager API
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: cnpg-system
+      ports:
+        - protocol: TCP
+          port: 8000

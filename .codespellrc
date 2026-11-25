@@ -1,4 +1,4 @@
 
 [codespell]
 skip = ./clusters/homelab/flux-system,*secret*
-ignore-words-list = homelab,re-run,re-use
+ignore-words-list = homelab,notin,re-run,re-use

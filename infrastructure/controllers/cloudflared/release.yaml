@@ -18,15 +18,46 @@ spec:
     image:
       repository: cloudflare/cloudflared
       tag: 2026.11.2
-    resources:
-      requests:
-        cpu: "50m"
-        memory: "64Mi"
-      limits:
-        cpu: "100m"
-        memory: "128Mi"
   valuesFrom:
     - kind: Secret
       name: cloudflared-token
       valuesKey: TUNNEL_TOKEN
       targetPath: cloudflare.tunnel_token
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              group: apps
+              version: v1
+              kind: Deployment
+              name: cloudflare-tunnel-cloudflare-tunnel-remote
+            patch: |
+              apiVersion: apps/v1
+              kind: Deployment
+              metadata:
+                name: cloudflare-tunnel-cloudflare-tunnel-remote
+              spec:
+                template:
+                  spec:
+                    topologySpreadConstraints:
+                      - maxSkew: 1
+                        topologyKey: kubernetes.io/hostname
+                        whenUnsatisfiable: ScheduleAnyway
+                        labelSelector:
+                          matchLabels:
+                            pod: cloudflared
+                    containers:
+                      - name: cloudflared
+                        resources:
+                          requests:
+                            cpu: 50m
+                            memory: 64Mi
+                          limits:
+                            cpu: 200m
+                            memory: 128Mi
+                        securityContext:
+                          allowPrivilegeEscalation: false
+                          readOnlyRootFilesystem: true
+                          capabilities:
+                            drop:
+                              - ALL

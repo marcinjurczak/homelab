@@ -17,13 +17,14 @@ spec:
       interval: 10m
   releaseName: tailscale-operator
   values:
-    resources:
-      requests:
-        cpu: "50m"
-        memory: "64Mi"
-      limits:
-        cpu: "200m"
-        memory: "128Mi"
+    operatorConfig:
+      resources:
+        requests:
+          cpu: "50m"
+          memory: "64Mi"
+        limits:
+          cpu: "200m"
+          memory: "128Mi"
     oauth:
       secretName: operator-oauth
       secretNamespace: tailscale

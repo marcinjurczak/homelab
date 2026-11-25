@@ -41,7 +41,10 @@ spec:
       configMaps:
         - authentik-blueprints
     server:
-      replicas: 1
+      replicas: 2
+      pdb:
+        enabled: true
+        minAvailable: 1
       resources:
         requests:
           cpu: "100m"

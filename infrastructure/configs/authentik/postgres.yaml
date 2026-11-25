@@ -7,13 +7,20 @@ metadata:
   annotations:
     kustomize.toolkit.fluxcd.io/prune: disabled
 spec:
-  instances: 1
+  instances: 2
+  resources:
+    requests:
+      cpu: 50m
+      memory: 384Mi
+    limits:
+      cpu: 500m
+      memory: 1Gi
   storage:
     size: 4Gi
   managed:
     roles:
       - name: authentik
-        superuser: true
+        superuser: false
         login: true
   bootstrap:
     initdb:

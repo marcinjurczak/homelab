@@ -38,7 +38,7 @@ spec:
               - name: dind-externals
                 mountPath: /home/runner/tmpDir
           - name: dind
-            image: docker:29-dind
+            image: docker:29.10.0-dind
             args:
               - dockerd
               - --host=unix:///var/run/docker.sock

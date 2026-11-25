@@ -8,9 +8,8 @@ metadata:
     app: prowlarr
   annotations:
     ignore-check.kube-linter.io/run-as-non-root: >-
-      init-run-perms requires root to chown /run and /tmp before the app starts;
-      gluetun requires root for iptables/netfilter firewall management (NET_ADMIN
-      alone is insufficient - see qdm12/gluetun issue history)
+      init-run-perms and init-flaresolverr-app require root to chown /run, /tmp,
+      and /app-writable before prowlarr and flaresolverr start
 spec:
   replicas: 1
   strategy:

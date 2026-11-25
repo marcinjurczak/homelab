@@ -8,9 +8,7 @@ metadata:
     app: sonarr
   annotations:
     ignore-check.kube-linter.io/run-as-non-root: >-
-      init-run-perms requires root to chown /run and /tmp before the app starts;
-      gluetun requires root for iptables/netfilter firewall management (NET_ADMIN
-      alone is insufficient - see qdm12/gluetun issue history)
+      init-run-perms requires root to chown /run and /tmp before the app starts
 spec:
   replicas: 1
   strategy:

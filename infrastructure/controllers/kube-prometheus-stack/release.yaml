@@ -129,8 +129,6 @@ spec:
           cpu: "500m"
           memory: "2Gi"
       sidecar:
-        dashboards:
-          initDashboards: true
         resources:
           requests:
             cpu: 10m

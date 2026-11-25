@@ -24,6 +24,22 @@ spec:
               run: e2e-smoke
         - ipBlock:
             cidr: 192.168.0.0/24
+        # Cross-node NodePort traffic in k3s/Flannel arrives SNAT'd from the
+        # originating node's flannel.1 VTEP IP (.0/32 of each node's podCIDR).
+        - ipBlock:
+            cidr: 10.42.0.0/32
+        - ipBlock:
+            cidr: 10.42.1.0/32
+        - ipBlock:
+            cidr: 10.42.2.0/32
+        - ipBlock:
+            cidr: 10.42.3.0/32
+        - ipBlock:
+            cidr: 10.42.4.0/32
+        - ipBlock:
+            cidr: 10.42.5.0/32
+        - ipBlock:
+            cidr: 10.42.6.0/32
       ports:
         - protocol: TCP
           port: 5000

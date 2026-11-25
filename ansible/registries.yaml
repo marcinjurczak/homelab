@@ -41,5 +41,5 @@
   handlers:
     - name: Restart k3s service
       ansible.builtin.systemd:
-        name: "{{ 'k3s' if inventory_hostname in groups['minipc'] else 'k3s-agent' }}"
+        name: "{{ 'k3s' if inventory_hostname in groups['minipc'] else 'k3s-node' }}"
         state: restarted

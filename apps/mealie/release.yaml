@@ -26,6 +26,7 @@ spec:
         containers:
           main:
             image:
+              repository: ghcr.io/mealie-recipes/mealie
               tag: v3.6.1
             resources:
               requests:

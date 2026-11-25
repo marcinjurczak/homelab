@@ -26,12 +26,16 @@ fi
 ### ---- Config: adjust these for your setup -------------------------------
 CLUSTER_NAME="flux"
 REGISTRY_NAME="kind-registry"
+# renovate: datasource=docker depName=registry
 REGISTRY_IMAGE="registry:3.0.0"
 REGISTRY_PORT="5000"
 REPO_SRC="$(pwd)"
 WORKDIR="/tmp/flux-e2e"
 KIND_CONFIG="${REPO_SRC}/.github/kind/e2e.yaml"
+# renovate: datasource=docker depName=kindest/node
 NODE_IMAGE="kindest/node:v1.37.0"
+# renovate: datasource=docker depName=busybox
+SMOKE_IMAGE="busybox:1.37.0"
 SOPS_AGE_KEY_FILE="${SOPS_AGE_KEY_FILE:-$HOME/.config/sops/age/keys.txt}"
 FLUX_KUSTOMIZATION_PATH="./clusters/homelab"
 ### -------------------------------------------------------------------------
@@ -256,7 +260,7 @@ run_smoke_tests() {
     --rm -i \
     --restart=Never \
     --pod-running-timeout=2m \
-    --image=busybox:1.37.0 \
+    --image="${SMOKE_IMAGE}" \
     -- sh -eu -c '
       retry() {
         attempts=0

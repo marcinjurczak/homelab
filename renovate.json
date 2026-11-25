@@ -1,6 +1,10 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:recommended", "group:allNonMajor", "mergeConfidence:all-badges"],
+  "extends": [
+    "config:recommended",
+    "group:allNonMajor",
+    "mergeConfidence:all-badges"
+  ],
   "flux": {
     "managerFilePatterns": [
       "/(^|/)clusters/.+\\.yaml$/",
@@ -9,16 +13,24 @@
     ]
   },
   "helm-values": {
-    "managerFilePatterns": ["/(^|/)infrastructure/.+\\.yaml$/", "/(^|/)apps/.+\\.yaml$/"]
+    "managerFilePatterns": [
+      "/(^|/)infrastructure/.+\\.yaml$/",
+      "/(^|/)apps/.+\\.yaml$/"
+    ]
   },
   "kubernetes": {
-    "managerFilePatterns": ["/(^|/)infrastructure/.+\\.yaml$/", "/(^|/)apps/.+\\.yaml$/"]
+    "managerFilePatterns": [
+      "/(^|/)infrastructure/.+\\.yaml$/",
+      "/(^|/)apps/.+\\.yaml$/"
+    ]
   },
   "customManagers": [
     {
       "customType": "regex",
       "description": "Update FluxInstance distribution version",
-      "managerFilePatterns": ["/(^|/)clusters/.+\\.yaml$/"],
+      "managerFilePatterns": [
+        "/(^|/)clusters/.+\\.yaml$/"
+      ],
       "matchStrings": [
         "kind:\\s*FluxInstance[\\s\\S]*?distribution:\\s*\\n\\s*version:\\s*\"?(?<currentValue>v[0-9]+\\.[0-9]+\\.[0-9]+)\"?"
       ],
@@ -28,42 +40,104 @@
     {
       "customType": "regex",
       "description": "Update Docker images in HelmRelease values",
-      "managerFilePatterns": ["/(^|/)infrastructure/.+\\.yaml$/", "/(^|/)apps/.+\\.yaml$/"],
-      "matchStrings": ["repository:\\s*(?<depName>[^\\s]+)\\s*\\n\\s*tag:\\s*(?<currentValue>[^\\s]+)"],
+      "managerFilePatterns": [
+        "/(^|/)infrastructure/.+\\.yaml$/",
+        "/(^|/)apps/.+\\.yaml$/"
+      ],
+      "matchStrings": [
+        "repository:\\s*(?<depName>[^\\s]+)\\s*\\n\\s*tag:\\s*(?<currentValue>[^\\s]+)"
+      ],
       "datasourceTemplate": "docker"
     },
     {
       "customType": "regex",
       "description": "Update pinned tool versions in GitHub Actions workflows",
-      "managerFilePatterns": ["/(^|/)\\.github/workflows/.+\\.ya?ml$/"],
+      "managerFilePatterns": [
+        "/(^|/)\\.github/workflows/.+\\.ya?ml$/"
+      ],
       "matchStrings": [
         "# renovate: datasource=(?<datasource>[^\\s]+) depName=(?<depName>[^\\s]+)(?: extractVersion=(?<extractVersion>[^\\s]+))?\\s*\\n\\s*(?:[A-Z0-9_]+|version):\\s*\"?(?<currentValue>[^\\s\"]+)\"?",
         "# renovate: datasource=(?<datasource>[^\\s]+) depName=(?<depName>[^\\s]+)\\s*\\n\\s*(?:run:\\s+)?(?:pip install|npm install -g)\\s+[^\\s=@]+(?:==|@)(?<currentValue>[^\\s]+)"
+      ]
+    },
+    {
+      "customType": "regex",
+      "description": "Update CloudNativePG Cluster imageName",
+      "managerFilePatterns": [
+        "/(^|/)infrastructure/.+\\.yaml$/",
+        "/(^|/)apps/.+\\.yaml$/"
+      ],
+      "matchStrings": [
+        "imageName:\\s*(?<depName>[^:\\s]+):(?<currentValue>[^\\s@]+)(?:@(?<currentDigest>sha256:[a-f0-9]+))?"
+      ],
+      "datasourceTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "description": "Update annotated Docker image tags in manifests, workflows, and scripts",
+      "managerFilePatterns": [
+        "/(^|/)apps/.+\\.yaml$/",
+        "/(^|/)infrastructure/.+\\.yaml$/",
+        "/(^|/)\\.github/workflows/.+\\.ya?ml$/",
+        "/(^|/)scripts/.+\\.sh$/"
+      ],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>[^\\s]+) depName=(?<depName>[^\\s]+)\\s*\\n\\s*(?:tag:|(?:node|registry)_image:|(?:NODE|REGISTRY|SMOKE)_IMAGE=)(?:\\s*\"?(?:[^\\s\":]+:)?)(?<currentValue>[^\\s\"\\\\]+)\"?"
       ]
     }
   ],
   "packageRules": [
     {
-      "matchUpdateTypes": ["minor", "patch", "pin", "digest"],
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "pin",
+        "digest"
+      ],
       "automerge": false
     },
     {
       "description": "Pin container images to immutable SHA256 digests",
-      "matchManagers": ["kubernetes", "helm-values"],
-      "matchDatasources": ["docker"],
+      "matchManagers": [
+        "kubernetes",
+        "helm-values"
+      ],
+      "matchDatasources": [
+        "docker"
+      ],
       "pinDigests": true
     },
     {
       "description": "Ignore legacy mis-tagged linuxserver/lidarr v0.8.1.2135 build published as 8.1.2135",
-      "matchDatasources": ["docker"],
-      "matchPackageNames": ["linuxserver/lidarr"],
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "linuxserver/lidarr"
+      ],
       "allowedVersions": "<8.0.0"
     },
     {
       "description": "Ignore legacy linuxserver/qbittorrent tags (e.g. 14.3.9 and 20.04.1)",
-      "matchDatasources": ["docker"],
-      "matchPackageNames": ["linuxserver/qbittorrent"],
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "linuxserver/qbittorrent"
+      ],
       "allowedVersions": "<10.0.0"
+    },
+    {
+      "description": "Keep CloudNativePG PostgreSQL image updates in a dedicated PR",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "ghcr.io/cloudnative-pg/postgresql",
+        "ghcr.io/tensorchord/cloudnative-vectorchord"
+      ],
+      "groupName": "cloudnative-pg-images",
+      "separateMajorMinor": true
     }
   ]
 }

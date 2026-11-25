@@ -43,8 +43,10 @@ jobs:
           cluster_name: flux
           config: .github/kind/e2e.yaml
           version: v0.33.0
+          # renovate: datasource=docker depName=kindest/node
           node_image: kindest/node:v1.37.0
           registry: true
+          # renovate: datasource=docker depName=registry
           registry_image: registry:3.0.0
 
       - name: Install Flux Operator in Kubernetes Kind
@@ -198,11 +200,13 @@ jobs:
       - name: Run in-cluster smoke tests
         run: |
           # shellcheck disable=SC2016
+          # renovate: datasource=docker depName=busybox
+          SMOKE_IMAGE="busybox:1.37.0"
           kubectl run e2e-smoke \
             --rm -i \
             --restart=Never \
             --pod-running-timeout=2m \
-            --image=busybox:1.37.0 \
+            --image="${SMOKE_IMAGE}" \
             -- sh -eu -c '
               retry() {
                 attempts=0

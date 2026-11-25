@@ -19,6 +19,18 @@ spec:
       type: Recreate
     nodeSelector:
       is-minipc: "true"
+    podSecurityContext:
+      runAsNonRoot: true
+      runAsUser: 1000
+      runAsGroup: 1000
+      fsGroup: 1000
+      fsGroupChangePolicy: OnRootMismatch
+    securityContext:
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities:
+        drop:
+          - ALL
     resources:
       requests:
         cpu: "50m"
@@ -75,7 +87,19 @@ spec:
             "port": "5000",
             "compat": [
               "docker2s2"
-            ]
+            ],
+            "accessControl": {
+              "repositories": {
+                "**": {
+                  "anonymousPolicy": [
+                    "read"
+                  ],
+                  "defaultPolicy": [
+                    "read"
+                  ]
+                }
+              }
+            }
           },
           "log": {
             "level": "info"

@@ -13,9 +13,6 @@ spec:
         - podSelector: {}
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: traefik
-        - namespaceSelector:
-            matchLabels:
               kubernetes.io/metadata.name: monitoring
         - namespaceSelector:
             matchLabels:
@@ -23,6 +20,14 @@ spec:
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: k6
+    # Restrict internet-facing ingress proxy to Authentik HTTP server port only
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: traefik
+      ports:
+        - protocol: TCP
+          port: 9000
     - from:
         - namespaceSelector:
             matchLabels:

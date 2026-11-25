@@ -29,15 +29,20 @@ spec:
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: zot
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: zot
+              app.kubernetes.io/instance: zot
       ports:
         - protocol: TCP
           port: 5000
-    # Allow public internet egress only (block cluster pods/services and LAN RFC1918)
+    # Allow public internet egress only (block cluster pods/services, Tailscale CGNAT, and LAN RFC1918)
     - to:
         - ipBlock:
             cidr: 0.0.0.0/0
             except:
               - 10.0.0.0/8
+              - 100.64.0.0/10
               - 172.16.0.0/12
               - 192.168.0.0/16
               - 169.254.0.0/16

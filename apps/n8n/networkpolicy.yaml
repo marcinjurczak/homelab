@@ -13,13 +13,18 @@ spec:
         - podSelector: {}
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: traefik
-        - namespaceSelector:
-            matchLabels:
               kubernetes.io/metadata.name: monitoring
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: gatus
+    # Restrict internet-facing ingress proxy to n8n HTTP server port only
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: traefik
+      ports:
+        - protocol: TCP
+          port: 5678
     - from:
         - namespaceSelector:
             matchLabels:

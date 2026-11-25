@@ -13,3 +13,6 @@ spec:
       default:
         cpu: 1500m
         memory: 1Gi
+      max:
+        cpu: "2"
+        memory: 2Gi

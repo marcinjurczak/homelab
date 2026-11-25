@@ -428,6 +428,12 @@ spec:
           <<: *default-endpoint
           conditions: *tcp-100ms
 
+        - name: grafana-postgres
+          group: postgres
+          url: tcp://grafana-postgres-rw.monitoring.svc.cluster.local:5432
+          <<: *default-endpoint
+          conditions: *tcp-100ms
+
         - name: n8n
           group: services
           url: http://n8n-main.n8n.svc.cluster.local:5678/healthz

@@ -67,6 +67,15 @@ spec:
       fullnameOverride: grafana
       defaultDashboardsTimezone: Europe/Warsaw
       envFromSecret: grafana-authentik-secret
+      envValueFrom:
+        GRAFANA_DB_USER:
+          secretKeyRef:
+            name: grafana-postgres-app
+            key: username
+        GRAFANA_DB_PASSWORD:
+          secretKeyRef:
+            name: grafana-postgres-app
+            key: password
       additionalDataSources:
         - name: Loki
           uid: loki
@@ -78,6 +87,13 @@ spec:
           secureJsonData:
             httpHeaderValue1: "1"
       grafana.ini:
+        database:
+          type: postgres
+          host: grafana-postgres-rw.monitoring.svc.cluster.local:5432
+          name: grafana
+          user: $__env{GRAFANA_DB_USER}
+          password: $__env{GRAFANA_DB_PASSWORD}
+          ssl_mode: require
         server:
           root_url: "https://grafana.${CLUSTER_DOMAIN}"
         auth.anonymous:

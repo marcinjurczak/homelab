@@ -4,6 +4,5 @@ kind: Kustomization
 resources:
   - namespace.yaml
   - arc-secret.yaml
-  - dind-config.yaml
   - release-x64.yaml
   - release-arm64.yaml

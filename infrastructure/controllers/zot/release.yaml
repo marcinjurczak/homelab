@@ -93,9 +93,6 @@ spec:
                 "**": {
                   "anonymousPolicy": [
                     "read"
-                  ],
-                  "defaultPolicy": [
-                    "read"
                   ]
                 }
               }

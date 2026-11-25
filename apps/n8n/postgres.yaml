@@ -9,6 +9,7 @@ metadata:
 spec:
   imageName: ghcr.io/cloudnative-pg/postgresql:17.5
   instances: 1
+  enablePDB: false
   affinity:
     nodeSelector:
       is-minipc: "true"

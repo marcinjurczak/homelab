@@ -15,7 +15,7 @@ spec:
   sourceRef:
     kind: ExternalArtifact
     name: infrastructure
-  timeout: 10m0s
+  timeout: 20m0s
   wait: true
   decryption:
     provider: sops
@@ -32,7 +32,7 @@ spec:
         metadata:
           name: _
         spec:
-          timeout: 5m0s
+          timeout: 15m0s
           driftDetection:
             mode: enabled
           install:
@@ -45,11 +45,12 @@ spec:
           upgrade:
             cleanupOnFail: true
             crds: CreateReplace
+            # Never auto-rollback: forward-only DB/storage migrations make a
+            # rollback against an already-migrated schema riskier than a
+            # stuck upgrade. Retry the upgrade instead and alert on failure.
             strategy:
-              name: RemediateOnFailure
-            remediation:
-              remediateLastFailure: true
-              retries: 2
+              name: RetryOnFailure
+              retryInterval: 10m
       target:
         group: helm.toolkit.fluxcd.io
         kind: HelmRelease
@@ -99,7 +100,7 @@ spec:
   sourceRef:
     kind: ExternalArtifact
     name: infrastructure
-  timeout: 10m0s
+  timeout: 20m0s
   wait: true
   decryption:
     provider: sops
@@ -116,7 +117,7 @@ spec:
         metadata:
           name: _
         spec:
-          timeout: 5m0s
+          timeout: 15m0s
           driftDetection:
             mode: enabled
           install:
@@ -129,11 +130,12 @@ spec:
           upgrade:
             cleanupOnFail: true
             crds: CreateReplace
+            # Never auto-rollback: forward-only DB/storage migrations make a
+            # rollback against an already-migrated schema riskier than a
+            # stuck upgrade. Retry the upgrade instead and alert on failure.
             strategy:
-              name: RemediateOnFailure
-            remediation:
-              remediateLastFailure: true
-              retries: 2
+              name: RetryOnFailure
+              retryInterval: 10m
       target:
         group: helm.toolkit.fluxcd.io
         kind: HelmRelease

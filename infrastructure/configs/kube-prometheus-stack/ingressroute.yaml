@@ -19,6 +19,6 @@ spec:
               httpOnly: true
               name: grafana
               secure: true
-              sameSite: none
+              sameSite: lax
   tls:
     secretName: homelab-tls

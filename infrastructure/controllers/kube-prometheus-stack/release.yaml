@@ -81,7 +81,7 @@ spec:
         server:
           root_url: "https://grafana.${CLUSTER_DOMAIN}"
         auth.anonymous:
-          enabled: true
+          enabled: false
           org_role: Viewer
         auth:
           signout_redirect_url: "https://authentik.${CLUSTER_DOMAIN}/application/o/grafana/end-session/"

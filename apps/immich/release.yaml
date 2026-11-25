@@ -17,70 +17,24 @@ spec:
     defaultPodOptions:
       nodeSelector:
         is-minipc: "true"
-    controllers:
-      main:
-        containers:
-          main:
-            image:
-              # renovate: datasource=docker depName=ghcr.io/immich-app/immich-server
-              tag: v3.3.5
-            resources:
-              requests:
-                cpu: 200m
-                memory: 512Mi
-              limits:
-                cpu: 2000m
-                memory: 2Gi
-            env:
-              DB_HOSTNAME:
-                valueFrom:
-                  secretKeyRef:
-                    name: immich-postgres-app
-                    key: host
-              DB_PORT:
-                valueFrom:
-                  secretKeyRef:
-                    name: immich-postgres-app
-                    key: port
-              DB_USERNAME:
-                valueFrom:
-                  secretKeyRef:
-                    name: immich-postgres-app
-                    key: username
-              DB_DATABASE_NAME:
-                valueFrom:
-                  secretKeyRef:
-                    name: immich-postgres-app
-                    key: dbname
-              DB_PASSWORD:
-                valueFrom:
-                  secretKeyRef:
-                    name: immich-postgres-app
-                    key: password
-              OIDC_ISSUER: "https://authentik.${CLUSTER_DOMAIN}/application/o/immich/"
-              OIDC_CLIENT_ID:
-                valueFrom:
-                  secretKeyRef:
-                    name: immich-authentik-secret
-                    key: CLIENT_ID
-              OIDC_CLIENT_SECRET:
-                valueFrom:
-                  secretKeyRef:
-                    name: immich-authentik-secret
-                    key: CLIENT_SECRET
     immich:
       persistence:
         library:
           existingClaim: immich-media
     valkey:
       enabled: true
-      resources:
-        requests:
-          cpu: 50m
-          memory: 32Mi
-        limits:
-          cpu: 100m
-          memory: 128Mi
+      controllers:
+        main:
+          strategy: Recreate
+          containers:
+            main:
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 32Mi
+                limits:
+                  cpu: 200m
+                  memory: 128Mi
       persistence:
         data:
           enabled: true
@@ -88,6 +42,57 @@ spec:
           existingClaim: immich-valkey
     server:
       enabled: true
+      controllers:
+        main:
+          containers:
+            main:
+              image:
+                # renovate: datasource=docker depName=ghcr.io/immich-app/immich-server
+                tag: v3.3.5
+              resources:
+                requests:
+                  cpu: 200m
+                  memory: 512Mi
+                limits:
+                  cpu: 2000m
+                  memory: 2Gi
+              env:
+                DB_HOSTNAME:
+                  valueFrom:
+                    secretKeyRef:
+                      name: immich-postgres-app
+                      key: host
+                DB_PORT:
+                  valueFrom:
+                    secretKeyRef:
+                      name: immich-postgres-app
+                      key: port
+                DB_USERNAME:
+                  valueFrom:
+                    secretKeyRef:
+                      name: immich-postgres-app
+                      key: username
+                DB_DATABASE_NAME:
+                  valueFrom:
+                    secretKeyRef:
+                      name: immich-postgres-app
+                      key: dbname
+                DB_PASSWORD:
+                  valueFrom:
+                    secretKeyRef:
+                      name: immich-postgres-app
+                      key: password
+                OIDC_ISSUER: "https://authentik.${CLUSTER_DOMAIN}/application/o/immich/"
+                OIDC_CLIENT_ID:
+                  valueFrom:
+                    secretKeyRef:
+                      name: immich-authentik-secret
+                      key: CLIENT_ID
+                OIDC_CLIENT_SECRET:
+                  valueFrom:
+                    secretKeyRef:
+                      name: immich-authentik-secret
+                      key: CLIENT_SECRET
       service:
         main:
           annotations:
@@ -98,13 +103,21 @@ spec:
               targetPort: 2283
     machine-learning:
       enabled: true
-      resources:
-        requests:
-          cpu: 500m
-          memory: 256Mi
-        limits:
-          cpu: 1000m
-          memory: 2Gi
+      controllers:
+        main:
+          strategy: Recreate
+          containers:
+            main:
+              image:
+                # renovate: datasource=docker depName=ghcr.io/immich-app/immich-machine-learning
+                tag: v3.3.5
+              resources:
+                requests:
+                  cpu: 500m
+                  memory: 256Mi
+                limits:
+                  cpu: 1000m
+                  memory: 2Gi
       persistence:
         cache:
           enabled: true

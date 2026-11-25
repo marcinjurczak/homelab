@@ -1,0 +1,57 @@
+---
+name: trivy
+
+concurrency:
+  group: trivy-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+on: # yamllint disable-line rule:truthy
+  workflow_dispatch:
+  schedule:
+    - cron: "30 5 * * 1"
+  pull_request:
+    branches: [main]
+    paths:
+      - "apps/**"
+      - "infrastructure/**"
+      - ".github/workflows/trivy.yaml"
+
+jobs:
+  config-scan:
+    runs-on: [ubuntu-latest]
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Run Trivy misconfiguration scan
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: config
+          scan-ref: .
+          severity: CRITICAL,HIGH
+          exit-code: "0"
+          format: table
+
+  image-scan:
+    if: github.event_name != 'pull_request'
+    runs-on: [ubuntu-latest]
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Setup Trivy
+        uses: aquasecurity/setup-trivy@v0.3.1
+      - name: Scan repo-declared container images
+        run: |
+          set -euo pipefail
+          IMAGES=$(grep -rnE '^\s*(image|imageName):\s*[^[:space:]]+:' apps/ infrastructure/ \
+            | grep -vE '^apps/(minecraft|nextcloud|stirling-pdf|media/seerr)/' \
+            | sed -E 's/^[^:]+:[0-9]+:\s*(image|imageName):\s*"?([^"[:space:]]+)"?.*/\2/' \
+            | sort -u)
+          for img in ${IMAGES}; do
+            echo "=== Scanning ${img} ==="
+            trivy image --severity CRITICAL,HIGH --ignore-unfixed --exit-code 0 "${img}" || true
+          done

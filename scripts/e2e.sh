@@ -26,7 +26,7 @@ fi
 ### ---- Config: adjust these for your setup -------------------------------
 CLUSTER_NAME="flux"
 REGISTRY_NAME="kind-registry"
-REGISTRY_IMAGE="registry:2.8.3"
+REGISTRY_IMAGE="registry:3.0.0"
 REGISTRY_PORT="5000"
 REPO_SRC="$(pwd)"
 WORKDIR="/tmp/flux-e2e"

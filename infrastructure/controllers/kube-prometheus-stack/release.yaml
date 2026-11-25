@@ -129,12 +129,14 @@ spec:
           cpu: "500m"
           memory: "2Gi"
       sidecar:
+        dashboards:
+          initDashboards: true
         resources:
           requests:
             cpu: 10m
             memory: 96Mi
           limits:
-            cpu: 100m
+            cpu: 500m
             memory: 256Mi
     kubeControllerManager:
       endpoints:

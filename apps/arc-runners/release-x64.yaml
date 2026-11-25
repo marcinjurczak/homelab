@@ -30,72 +30,16 @@ spec:
       spec:
         nodeSelector:
           kubernetes.io/arch: amd64
-        initContainers:
-          - name: init-dind-externals
-            image: ghcr.io/actions/actions-runner:2.338.2
-            command: ["cp", "-r", "/home/runner/externals/.", "/home/runner/tmpDir/"]
-            resources:
-              requests:
-                cpu: 25m
-                memory: 32Mi
-              limits:
-                cpu: 200m
-                memory: 128Mi
-                ephemeral-storage: 256Mi
-            volumeMounts:
-              - name: dind-externals
-                mountPath: /home/runner/tmpDir
-          - name: dind
-            image: docker:29.10.0-dind
-            args:
-              - dockerd
-              - --host=unix:///var/run/docker.sock
-              - --group=$(DOCKER_GROUP_GID)
-            env:
-              - name: DOCKER_GROUP_GID
-                value: "123"
-            securityContext:
-              privileged: true
-            restartPolicy: Always
-            startupProbe:
-              exec:
-                command:
-                  - docker
-                  - info
-              initialDelaySeconds: 0
-              failureThreshold: 24
-              periodSeconds: 5
-            resources:
-              requests:
-                cpu: 100m
-                memory: 256Mi
-                ephemeral-storage: 1Gi
-              limits:
-                cpu: 1500m
-                memory: 2Gi
-                ephemeral-storage: 8Gi
-            volumeMounts:
-              - name: work
-                mountPath: /home/runner/_work
-              - name: dind-sock
-                mountPath: /var/run
-              - name: dind-externals
-                mountPath: /home/runner/externals
-              - name: dind-storage
-                mountPath: /var/lib/docker
-              - name: docker-config
-                mountPath: /etc/docker/daemon.json
-                subPath: daemon.json
-                readOnly: true
         containers:
           - name: runner
             image: ghcr.io/actions/actions-runner:2.338.2
             command: ["/home/runner/run.sh"]
-            env:
-              - name: DOCKER_HOST
-                value: unix:///var/run/docker.sock
-              - name: RUNNER_WAIT_FOR_DOCKER_IN_SECONDS
-                value: "120"
+            securityContext:
+              runAsNonRoot: true
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop:
+                  - ALL
             resources:
               requests:
                 cpu: 100m
@@ -108,21 +52,7 @@ spec:
             volumeMounts:
               - name: work
                 mountPath: /home/runner/_work
-              - name: dind-sock
-                mountPath: /var/run
         volumes:
           - name: work
             emptyDir:
               sizeLimit: 4Gi
-          - name: dind-sock
-            emptyDir:
-              sizeLimit: 64Mi
-          - name: dind-externals
-            emptyDir:
-              sizeLimit: 256Mi
-          - name: dind-storage
-            emptyDir:
-              sizeLimit: 8Gi
-          - name: docker-config
-            configMap:
-              name: dind-daemon-config

@@ -102,3 +102,11 @@ spec:
           MaintenanceDB: n8n
           Username: n8n
           SSLMode: prefer
+        grafana:
+          Name: Grafana
+          Group: Homelab
+          Host: grafana-postgres-rw.monitoring.svc.cluster.local
+          Port: "5432"
+          MaintenanceDB: grafana
+          Username: grafana
+          SSLMode: prefer

@@ -152,18 +152,6 @@ data:
         replacement   = "$1/$2"
       }
 
-      // Same underlying pattern as the job rule above, made explicit for
-      // the same reason — this one happened to work before only because
-      // $1 accidentally absorbed the embedded "/" separator.
-      rule {
-        source_labels = ["__meta_kubernetes_pod_uid", "__meta_kubernetes_pod_container_name"]
-        action        = "replace"
-        separator     = ";"
-        regex         = "(.+);(.+)"
-        target_label  = "__path__"
-        replacement   = "/var/log/pods/*$1/$2/*.log"
-      }
-
       rule {
         source_labels = ["__meta_kubernetes_pod_container_id"]
         action        = "replace"
@@ -188,13 +176,6 @@ data:
 
     loki.process "pod_logs" {
       forward_to = [loki.write.default.receiver]
-
-      // ADDED: /var/log/pods/*/*/*.log is CRI-formatted
-      // ("<rfc3339-ts> <stdout|stderr> <F|P> <msg>"). Without stage.cri
-      // that prefix ships as part of the log body and every line gets
-      // Alloy's scrape-time timestamp instead of the container's actual
-      // emit time. This is the highest-value fix in the whole file.
-      stage.cri {}
 
       // ADDED: explicit level detection, attached as structured metadata
       // (not a label — level has enough cardinality across apps that

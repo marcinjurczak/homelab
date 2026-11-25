@@ -18,6 +18,15 @@ spec:
   releaseName: alloy
   values:
     alloy:
+      mounts:
+        varlog: true
+        extra:
+          - name: journal
+            mountPath: /var/log/journal
+            readOnly: true
+          - name: run-journal
+            mountPath: /run/log/journal
+            readOnly: true
       configMap:
         create: false
         key: config.alloy
@@ -43,3 +52,13 @@ spec:
     controller:
       type: daemonset
       replicas: null
+      volumes:
+        extra:
+          - name: journal
+            hostPath:
+              path: /var/log/journal
+              type: DirectoryOrCreate
+          - name: run-journal
+            hostPath:
+              path: /run/log/journal
+              type: DirectoryOrCreate

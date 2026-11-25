@@ -2,7 +2,11 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:recommended", "group:allNonMajor", "mergeConfidence:all-badges"],
   "flux": {
-    "managerFilePatterns": ["/(^|/)infrastructure/.+\\.yaml$/", "/(^|/)apps/.+\\.yaml$/"]
+    "managerFilePatterns": [
+      "/(^|/)clusters/.+\\.yaml$/",
+      "/(^|/)infrastructure/.+\\.yaml$/",
+      "/(^|/)apps/.+\\.yaml$/"
+    ]
   },
   "helm-values": {
     "managerFilePatterns": ["/(^|/)infrastructure/.+\\.yaml$/", "/(^|/)apps/.+\\.yaml$/"]
@@ -11,6 +15,16 @@
     "managerFilePatterns": ["/(^|/)infrastructure/.+\\.yaml$/", "/(^|/)apps/.+\\.yaml$/"]
   },
   "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Update FluxInstance distribution version",
+      "managerFilePatterns": ["/(^|/)clusters/.+\\.yaml$/"],
+      "matchStrings": [
+        "kind:\\s*FluxInstance[\\s\\S]*?distribution:\\s*\\n\\s*version:\\s*\"?(?<currentValue>v[0-9]+\\.[0-9]+\\.[0-9]+)\"?"
+      ],
+      "depNameTemplate": "fluxcd/flux2",
+      "datasourceTemplate": "github-releases"
+    },
     {
       "customType": "regex",
       "description": "Update Docker images in HelmRelease values",

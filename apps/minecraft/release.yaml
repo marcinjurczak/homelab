@@ -238,7 +238,7 @@ spec:
       enabled: true
       image:
         repository: itzg/mc-backup
-        tag: "2026.11.0"
+        tag: "2026.11.2"
         pullPolicy: IfNotPresent
       #  wait 2 minutes before starting
       initialDelay: 2m

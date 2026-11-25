@@ -163,7 +163,7 @@ jobs:
           node-version: 26
       - name: Install markdownlint-cli
         # renovate: datasource=npm depName=markdownlint-cli
-        run: npm install -g markdownlint-cli@0.50.0
+        run: npm install -g markdownlint-cli@0.50.1
       - name: Lint Markdown
         run: markdownlint "**/*.md"
 

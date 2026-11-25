@@ -28,10 +28,13 @@ spec:
       - x64
     template:
       spec:
+        automountServiceAccountToken: false
         nodeSelector:
           kubernetes.io/arch: amd64
         securityContext:
           fsGroup: 1001
+          seccompProfile:
+            type: RuntimeDefault
         containers:
           - name: runner
             image: ghcr.io/actions/actions-runner:2.338.2

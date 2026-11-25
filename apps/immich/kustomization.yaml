@@ -8,3 +8,4 @@ resources:
   - release.yaml
   - ingressroute.yaml
   - postgres.yaml
+  - networkpolicy.yaml

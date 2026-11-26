@@ -25,7 +25,7 @@ spec:
         fsGroup: 1000
       initContainers:
         - name: init-run-perms
-          image: busybox:1.38.0
+          image: busybox:1.38.0@sha256:a46257e06c82ad85242d0d38077d0a52d9896389ca60a1a59d3463db586e5fa4
           command: ["sh", "-c", "chown -R 1000:1000 /run /tmp"]
           resources:
             requests:
@@ -47,7 +47,7 @@ spec:
       terminationGracePeriodSeconds: 15
       containers:
         - name: radarr
-          image: linuxserver/radarr:7.0.3
+          image: linuxserver/radarr:7.0.3@sha256:044788f5508b7f67a3e0368cdd142c77c4d4cd5aec2efaba53e1a68b6b6231e7
           resources:
             requests:
               cpu: 100m

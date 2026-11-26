@@ -7,7 +7,7 @@ spec:
   statefulSet:
     pod:
       tailscaleContainer:
-        image: tailscale/k8s-proxy:v1.104.7
+        image: tailscale/k8s-proxy:v1.104.7@sha256:bb86ef8c98ea071612926f766c6f461f3ac22788a3d862397012f423a581bcb8
         imagePullPolicy: IfNotPresent
         resources:
           requests:

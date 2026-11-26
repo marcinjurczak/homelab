@@ -26,12 +26,20 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-      - name: Run Trivy misconfiguration scan
+      - name: Run Trivy misconfiguration scan (CRITICAL - blocking)
         uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: config
           scan-ref: .
-          severity: CRITICAL,HIGH
+          severity: CRITICAL
+          exit-code: "1"
+          format: table
+      - name: Run Trivy misconfiguration scan (HIGH - advisory)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: config
+          scan-ref: .
+          severity: HIGH
           exit-code: "0"
           format: table
 
@@ -47,10 +55,58 @@ jobs:
       - name: Scan repo-declared container images
         run: |
           set -euo pipefail
-          IMAGES=$(grep -rnE '^\s*(image|imageName):\s*[^[:space:]]+:' apps/ infrastructure/ \
-            | grep -vE '^apps/(minecraft|nextcloud|stirling-pdf|media/seerr)/' \
-            | sed -E 's/^[^:]+:[0-9]+:\s*(image|imageName):\s*"?([^"[:space:]]+)"?.*/\2/' \
-            | sort -u)
+          IMAGES=$(python3 - <<'PY'
+          import os, re, yaml
+
+          excluded = (
+              "apps/minecraft/",
+              "apps/nextcloud/",
+              "apps/stirling-pdf/",
+              "apps/media/seerr/",
+          )
+          images = set()
+
+          def walk(obj):
+              if isinstance(obj, dict):
+                  for k in ("image", "imageName"):
+                      v = obj.get(k)
+                      if isinstance(v, str) and ":" in v and "${" not in v and " " not in v:
+                          images.add(v.strip())
+                  repo = obj.get("repository")
+                  tag = obj.get("tag")
+                  if isinstance(repo, str) and isinstance(tag, (str, int, float)):
+                      tag_str = str(tag).strip()
+                      if repo.strip() and tag_str and "${" not in repo and "${" not in tag_str:
+                          reg = obj.get("registry")
+                          prefix = f"{reg.strip().rstrip('/')}/" if isinstance(reg, str) and reg.strip() else ""
+                          images.add(f"{prefix}{repo.strip()}:{tag_str}")
+                  for v in obj.values():
+                      walk(v)
+              elif isinstance(obj, list):
+                  for item in obj:
+                      walk(item)
+
+          for root_dir in ("apps", "infrastructure"):
+              for dirpath, _, filenames in os.walk(root_dir):
+                  for fn in filenames:
+                      if not fn.endswith((".yaml", ".yml")):
+                          continue
+                      path = os.path.join(dirpath, fn)
+                      if any(path.startswith(ex) for ex in excluded):
+                          continue
+                      try:
+                          with open(path, "r", encoding="utf-8") as f:
+                              for doc in yaml.safe_load_all(f):
+                                  if isinstance(doc, dict) and doc.get("kind") == "Secret":
+                                      continue
+                                  walk(doc)
+                      except Exception:
+                          continue
+
+          for img in sorted(images):
+              print(img)
+          PY
+          )
           for img in ${IMAGES}; do
             echo "=== Scanning ${img} ==="
             trivy image --severity CRITICAL,HIGH --ignore-unfixed --exit-code 0 "${img}" || true

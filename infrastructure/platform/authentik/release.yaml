@@ -53,7 +53,10 @@ spec:
           cpu: "500m"
           memory: "1Gi"
     worker:
-      replicas: 1
+      replicas: 2
+      pdb:
+        enabled: true
+        minAvailable: 1
       envFrom:
         - secretRef:
             name: authentik-oidc-clients-secret

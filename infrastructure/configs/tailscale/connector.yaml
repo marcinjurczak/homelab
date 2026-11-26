@@ -6,7 +6,7 @@ metadata:
   annotations:
     kustomize.toolkit.fluxcd.io/prune: disabled
 spec:
-  replicas: 1
+  replicas: 2
   hostnamePrefix: ts-pod-cidrs
   subnetRouter:
     advertiseRoutes:

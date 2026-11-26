@@ -18,6 +18,14 @@ spec:
       type: Recreate
     nodeSelector:
       is-minipc: "true"
+    resources:
+      main:
+        requests:
+          cpu: 100m
+          memory: 512Mi
+        limits:
+          cpu: "1"
+          memory: 1536Mi
     queueMode:
       enabled: false
     rbac:

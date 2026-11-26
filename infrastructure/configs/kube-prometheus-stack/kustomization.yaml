@@ -4,6 +4,7 @@ kind: Kustomization
 resources:
   - alerts.yaml
   - flux-alerts.yaml
+  - observability-alerts.yaml
   - dashboards
   - ingressroute.yaml
   - kromgo

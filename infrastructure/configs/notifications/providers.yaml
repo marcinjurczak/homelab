@@ -9,3 +9,14 @@ spec:
   channel: flux
   secretRef:
     name: discord-webhook
+---
+apiVersion: notification.toolkit.fluxcd.io/v1
+kind: Provider
+metadata:
+  name: grafana
+  namespace: flux-system
+spec:
+  type: grafana
+  address: http://grafana.monitoring.svc.cluster.local/api/annotations
+  secretRef:
+    name: grafana-annotation-token

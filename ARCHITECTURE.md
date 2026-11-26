@@ -7,42 +7,55 @@ graph TD
     A[Git Repository] -->|FluxCD watches| B[Flux System]
     A -->|Webhook Trigger| B
     B -->|Reconciles| B0[infrastructure/bootstrap]
-    B0 -->|Provides cluster-vars| C[infrastructure/controllers]
-    C -->|Installs Operators| D[infrastructure/configs]
-    D -->|Configures Services| E[apps]
+    B0 -->|Provides cluster-vars| S[infrastructure/sources]
+    S --> NET[infrastructure/network]
+    S --> STO[infrastructure/storage]
+    S --> CTL[infrastructure/controllers]
 
-    C --> C1[sources]
-    C --> C2[cert-manager]
-    C --> C3[traefik]
-    C --> C4[cnpg]
-    C --> C5[reflector]
-    C --> C6[blocky]
-    C --> C7[nfs-subdir-external-provisioner]
-    C --> C8[longhorn]
-    C --> C9[kube-prometheus-stack]
-    C --> C10[logging]
-    C --> C11[tailscale]
-    C --> C12[arc-systems]
-    C --> C13[kured]
-    C --> C14[k6-operator]
-    C --> C16[cloudflared]
-    C --> C17[metallb]
-    C --> C18[zot]
-    C --> C19[flux-system]
-    C --> C20[coredns]
+    NET --> GW[infrastructure/gateway]
+    STO --> OBS[infrastructure/observability]
+    STO --> PLAT[infrastructure/platform]
+    CTL --> PLAT
 
-    D --> D2[cert-manager-config]
-    D --> D3[traefik-config]
-    D --> D4[longhorn-config]
-    D --> D5[notifications]
-    D --> D6[kube-prometheus-stack-config]
-    D --> D7[logging-config]
-    D --> D8[authentik-config]
-    D --> D9[metallb-config]
-    D --> D10[github-webhook]
-    D --> D11[flux-system-config]
-    D --> D12[blocky-config]
-    D --> D13[tailscale-config]
+    CTL --> CFG[infrastructure/configs]
+    GW --> CFG
+    OBS --> CFG
+    PLAT --> CFG
+    CFG -->|Configures Services| E[apps]
+
+    NET --> N1[coredns]
+    NET --> N2[metallb]
+    NET --> N3[cert-manager]
+    NET --> N4[reflector]
+    NET --> N5[tailscale]
+
+    STO --> ST1[cnpg]
+    STO --> ST2[longhorn + snapshot-controller]
+    STO --> ST3[nfs-subdir-external-provisioner]
+
+    CTL --> C1[flux-system]
+    CTL --> C2[arc-systems]
+    CTL --> C3[intel-gpu-plugin]
+    CTL --> C4[k6-operator]
+    CTL --> C5[kured]
+
+    GW --> G1[metallb pools]
+    GW --> G2[cert-manager issuers & TLS]
+    GW --> G3[blocky]
+    GW --> G4[traefik]
+    GW --> G5[cloudflared]
+
+    OBS --> O1[kube-prometheus-stack + grafana-postgres + kromgo]
+    OBS --> O2[logging: rustfs + loki + alloy]
+
+    PLAT --> P1[authentik + authentik-postgres]
+    PLAT --> P2[zot]
+
+    CFG --> D1[IngressRoutes & Middlewares]
+    CFG --> D2[ServiceMonitors & PodMonitors]
+    CFG --> D3[PrometheusRules & Dashboards]
+    CFG --> D4[Tailscale Connectors & ProxyGroup]
+    CFG --> D5[Notifications & GitHub Webhook]
 
     E --> E1[gatus]
     E --> E2[media]
@@ -59,8 +72,14 @@ graph TD
     style A fill:#e1f5ff
     style B fill:#ffe1e1
     style B0 fill:#eef5ff
-    style C fill:#e1ffe1
-    style D fill:#fff4e1
+    style S fill:#eef5ff
+    style NET fill:#e1ffe1
+    style STO fill:#e1ffe1
+    style CTL fill:#e1ffe1
+    style GW fill:#e8f4ff
+    style OBS fill:#e8f4ff
+    style PLAT fill:#e8f4ff
+    style CFG fill:#fff4e1
     style E fill:#f4e1ff
 ```
 
@@ -71,52 +90,23 @@ graph TD
 - **Entry Point**: `clusters/homelab/`
 - **Git Sync**: Read-only SSH deploy key (`flux-system-ssh`), instant push via GitHub webhook + `30m` fallback poll
 - **Reconciliation Interval**: Every 10 minutes (`20m` Kustomization timeout)
-- **Dependency Chain**: `bootstrap` $\rightarrow$ `infra-controllers` $\rightarrow$ `infra-configs` $\rightarrow$ `apps`
+- **Dependency Chain**: `bootstrap` $\rightarrow$ `infra-sources` $\rightarrow$ `{infra-network → infra-gateway, infra-storage → infra-observability, infra-controllers, infra-platform}` $\rightarrow$ `infra-configs` $\rightarrow$ `apps`
 - **Placement & Priority**: Flux controllers pinned to `minipc` nodes with `system-cluster-critical` priority
 - **Supply Chain**: Keyless Cosign verification on `OCIRepository/flux-operator`
 - **Secret Decryption**: SOPS + Age (key stored in `flux-system` namespace)
 
-### Infrastructure Controllers
+### Infrastructure Domains
 
-Helm charts and operators that provide core cluster capabilities:
+Each top-level folder under `infrastructure/` maps 1:1 to a Flux `Kustomization`:
 
-- **sources**: Flux source repositories (`HelmRepository` and `OCIRepository`)
-- **coredns**: Cluster DNS with split-horizon rewrite (replaces k3s built-in addon)
-- **cert-manager**: TLS certificate management with Let's Encrypt & Cloudflare DNS-01
-- **traefik**: Ingress controller and reverse proxy
-- **cnpg**: CloudNativePG PostgreSQL operator
-- **reflector**: Kubernetes secret reflection
-- **blocky**: Fast, stateless DNS proxy and ad blocker
-- **nfs-subdir-external-provisioner**: NFS storage provisioning
-- **cloudflared**: Cloudflare Tunnel connector for GitHub webhook delivery
-- **longhorn**: Distributed block storage
-- **kube-prometheus-stack**: Prometheus monitoring, Alertmanager, Grafana, and Kromgo
-- **logging**: Loki log aggregation and RustFS S3-compatible object storage
-- **tailscale**: Secure VPN mesh via operator
-- **metallb**: Bare-metal LoadBalancer IP management
-- **arc-systems**: GitHub Actions self-hosted runner controller
-- **kured**: Kubernetes reboot daemon
-- **k6-operator**: Kubernetes operator for running k6 load tests
-- **zot**: OCI container registry and pull-through cache
-- **flux-system**: Flux Operator and web UI
-- **snapshot-controller**: VolumeSnapshot support installed under Longhorn
-
-### Infrastructure Configs
-
-Configuration manifests for the controllers:
-
-- **cert-manager**: ClusterIssuer and certificate resources
-- **traefik**: IngressRoute, Middleware, and TLS config
-- **metallb**: LoadBalancer IPAddressPool and L2Advertisement
-- **longhorn**: IngressRoute and middleware configuration
-- **notifications**: Discord webhook for Flux alerts
-- **github-webhook**: GitHub webhook receiver for instant reconciliation
-- **flux-system**: Flux Operator web UI ingress, `ServiceMonitor` (flux-operator), and `PodMonitor` (Flux toolkit controllers)
-- **kube-prometheus-stack**: Prometheus rules (including `flux-alerts` for Flux control-plane health), Grafana dashboards, and ingresses
-- **logging**: Alloy log collector HelmRelease and ConfigMap, plus RustFS ingress
-- **blocky**: Prometheus ServiceMonitor for Blocky metrics
-- **tailscale**: Tailscale Connectors, API server ProxyGroup, and RBAC
-- **authentik**: Authentik HelmRelease, its CloudNativePG `Cluster`, blueprints, and IngressRoute (reconciles after the CNPG operator is installed)
+- **sources** (`infra-sources`): Upstream `HelmRepository` and `OCIRepository` sources
+- **network** (`infra-network`): Stateless networking, DNS, TLS, and VPN operators (`coredns`, `metallb`, `cert-manager`, `reflector`, `tailscale`)
+- **storage** (`infra-storage`): Storage provisioners and database operator (`cnpg`, `longhorn` + `snapshot-controller`, `nfs-subdir-external-provisioner`)
+- **controllers** (`infra-controllers`): Stateless node and workload operators (`flux-system`, `arc-systems`, `intel-gpu-plugin`, `k6-operator`, `kured`)
+- **gateway** (`infra-gateway`): MetalLB IP pools, cert-manager issuers & wildcard TLS, `blocky`, `traefik`, and `cloudflared`
+- **observability** (`infra-observability`): `kube-prometheus-stack` (+ `grafana-postgres` + `kromgo`) and `logging` (`rustfs`, `loki`, `alloy`)
+- **platform** (`infra-platform`): Shared stateful platform services (`authentik` + `authentik-postgres`, `zot`)
+- **configs** (`infra-configs`, **zero `HelmRelease`s**): Declarative configurations only — `IngressRoute`s, `Middleware`s, `ServiceMonitor`s, `PodMonitor`s, `PrometheusRule`s, Grafana `Dashboard`s, Tailscale `Connector`s/`ProxyGroup`s, Flux `Alert`s, and `github-webhook`
 
 ### Applications
 
@@ -315,45 +305,20 @@ graph TD
 homelab/
 ├── clusters/homelab/          # Flux entry point
 │   ├── bootstrap.yaml         # Bootstrap Kustomization (cluster-vars)
-│   ├── infrastructure.yaml    # Infrastructure Kustomizations
+│   ├── infrastructure/        # Infrastructure domain Kustomizations (DRY overlay)
 │   ├── apps.yaml              # Apps Kustomization
 │   ├── artifacts.yaml         # External artifacts (ArtifactGenerator)
 │   └── flux-system/           # FluxInstance manifests
 ├── infrastructure/
 │   ├── bootstrap/             # Global postBuild substitution variables
-│   ├── controllers/           # Helm charts/operators
-│   │   ├── sources/
-│   │   ├── coredns/
-│   │   ├── cert-manager/
-│   │   ├── traefik/
-│   │   ├── cnpg/
-│   │   ├── reflector/
-│   │   ├── blocky/
-│   │   ├── nfs-subdir-external-provisioner/
-│   │   ├── cloudflared/
-│   │   ├── longhorn/
-│   │   ├── kube-prometheus-stack/
-│   │   ├── logging/
-│   │   ├── tailscale/
-│   │   ├── metallb/
-│   │   ├── arc-systems/
-│   │   ├── kured/
-│   │   ├── k6-operator/
-│   │   ├── zot/
-│   │   └── flux-system/
-│   └── configs/               # Configuration manifests
-│       ├── cert-manager/
-│       ├── traefik/
-│       ├── metallb/
-│       ├── longhorn/
-│       ├── notifications/
-│       ├── github-webhook/
-│       ├── flux-system/
-│       ├── authentik/
-│       ├── kube-prometheus-stack/
-│       ├── logging/
-│       ├── blocky/
-│       └── tailscale/
+│   ├── sources/               # HelmRepository & OCIRepository sources
+│   ├── network/               # coredns, metallb, cert-manager, reflector, tailscale
+│   ├── storage/               # cnpg, longhorn (+ snapshot-controller), nfs-subdir-external-provisioner
+│   ├── controllers/           # flux-system, arc-systems, intel-gpu-plugin, k6-operator, kured
+│   ├── gateway/               # metallb pools, cert-manager issuers/TLS, blocky, traefik, cloudflared
+│   ├── observability/         # kube-prometheus-stack (+ grafana-postgres, kromgo), logging (rustfs, loki, alloy)
+│   ├── platform/              # authentik (+ authentik-postgres), zot
+│   └── configs/               # Release-free configs (IngressRoutes, Monitors, Alerts, Dashboards, Tailscale)
 ├── apps/                      # User applications
 │   ├── gatus/
 │   ├── media/

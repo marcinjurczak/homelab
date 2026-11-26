@@ -2,15 +2,13 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
-  - cert-manager
-  - traefik
-  - metallb
-  - longhorn
-  - notifications
-  - github-webhook
-  - flux-system
   - authentik
+  - blocky
+  - flux-system
+  - github-webhook
   - kube-prometheus-stack
   - logging
-  - blocky
+  - longhorn
+  - notifications
   - tailscale
+  - traefik

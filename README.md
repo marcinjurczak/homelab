@@ -62,17 +62,23 @@ homelab/
 ├── clusters/                      # Flux entry point
 ├── infrastructure/
 │   ├── bootstrap/                 # Global environment variables
-│   ├── configs/                   # Service configurations
-│   └── controllers/               # Platform services
+│   ├── sources/                   # HelmRepository & OCIRepository sources
+│   ├── network/                   # Core network, DNS, TLS & VPN operators
+│   ├── storage/                   # Storage provisioners & CNPG operator
+│   ├── controllers/               # Cluster & workload add-on operators
+│   ├── gateway/                   # MetalLB pools, wildcard TLS, Traefik, Blocky, Cloudflared
+│   ├── observability/             # Prometheus, Grafana (+ Postgres), Kromgo, RustFS, Loki, Alloy
+│   ├── platform/                  # Shared platform services (Authentik, Zot)
+│   └── configs/                   # Release-free declarative configs (IngressRoutes, Monitors, Alerts)
 └── scripts/                       # Maintenance scripts
 ```
 
 ### Reconciliation Order
 
-FluxCD applies changes in a specific order to ensure dependencies are met:
+FluxCD applies changes in a parallel dependency DAG so operators and CRDs are always ready before downstream consumers:
 
 ```text
-bootstrap → infrastructure/controllers → infrastructure/configs → apps
+bootstrap → infra-sources → {infra-network → infra-gateway, infra-storage → infra-observability, infra-controllers, infra-platform} → infra-configs → apps
 ```
 
 ### GitHub Webhook Receiver

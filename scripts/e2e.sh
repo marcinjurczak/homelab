@@ -93,22 +93,22 @@ sync_and_patch_repo() {
   done < <(find infrastructure -type f -name "*.yaml" -print0)
 
   yq -i '.spec.values.storageclass.name = "standard"' \
-    infrastructure/controllers/logging/rustfs/release.yaml
+    infrastructure/observability/logging/rustfs/release.yaml
 
   yq -i '
     del(.spec.values.alertmanager.config.route.routes[] | select(.receiver == "discord-receiver")) |
     del(.spec.values.alertmanager.config.receivers[] | select(.name == "discord-receiver")) |
     del(.spec.values.alertmanager.alertmanagerSpec.secrets[] | select(. == "alertmanager-discord-webhook-secret"))
-  ' infrastructure/controllers/kube-prometheus-stack/release.yaml
+  ' infrastructure/observability/kube-prometheus-stack/release.yaml
   yq -i 'del(.resources[] | select(. == "alertmanager-secret.yaml"))' \
-    infrastructure/controllers/kube-prometheus-stack/kustomization.yaml
-  rm -f infrastructure/controllers/kube-prometheus-stack/alertmanager-secret.yaml
+    infrastructure/observability/kube-prometheus-stack/kustomization.yaml
+  rm -f infrastructure/observability/kube-prometheus-stack/alertmanager-secret.yaml
 
   yq -i '.resources = ["issuers/letsencrypt-staging.yaml", "certificates/staging/homelab-tls.yaml"]' \
-    infrastructure/configs/cert-manager/kustomization.yaml
-  rm -f infrastructure/configs/cert-manager/issuers/cf-token-secret.yaml
+    infrastructure/gateway/cert-manager/kustomization.yaml
+  rm -f infrastructure/gateway/cert-manager/issuers/cf-token-secret.yaml
   yq -i '.spec = {"selfSigned": {}}' \
-    infrastructure/configs/cert-manager/issuers/letsencrypt-staging.yaml
+    infrastructure/gateway/cert-manager/issuers/letsencrypt-staging.yaml
 
   yq -i 'del(.spec.sync)' clusters/homelab/flux-system/flux-instance.yaml
 
@@ -188,7 +188,7 @@ push_artifact() {
 install_flux_operator() {
   local version
   version="$(yq 'select(.metadata.name == "flux-operator") | .spec.ref.tag' \
-    "${REPO_SRC}/infrastructure/controllers/sources/oci-repositories.yaml")"
+    "${REPO_SRC}/infrastructure/sources/oci-repositories.yaml")"
   test -n "${version}"
 
   echo "==> Installing flux-operator ${version}"
@@ -238,8 +238,14 @@ wait_for_ready() {
   kubectl -n flux-system wait kustomization/flux-system --for=condition=ready --timeout=3m
   kubectl -n flux-system wait artifactgenerator/flux-system --for=condition=ready --timeout=3m
   kubectl -n flux-system wait kustomization/bootstrap --for=condition=ready --timeout=3m
-  kubectl -n flux-system wait kustomization/infra-controllers --for=condition=ready --timeout=10m
-  kubectl -n flux-system wait kustomization/infra-configs --for=condition=ready --timeout=10m
+  kubectl -n flux-system wait kustomization/infra-sources --for=condition=ready --timeout=3m
+  kubectl -n flux-system wait kustomization/infra-network --for=condition=ready --timeout=5m
+  kubectl -n flux-system wait kustomization/infra-storage --for=condition=ready --timeout=5m
+  kubectl -n flux-system wait kustomization/infra-controllers --for=condition=ready --timeout=5m
+  kubectl -n flux-system wait kustomization/infra-gateway --for=condition=ready --timeout=5m
+  kubectl -n flux-system wait kustomization/infra-observability --for=condition=ready --timeout=10m
+  kubectl -n flux-system wait kustomization/infra-platform --for=condition=ready --timeout=5m
+  kubectl -n flux-system wait kustomization/infra-configs --for=condition=ready --timeout=5m
 
   kubectl -n monitoring wait pod/prometheus-prometheus-prometheus-0 --for=create --timeout=2m
   kubectl -n monitoring wait pod/prometheus-prometheus-prometheus-0 --for=condition=ready --timeout=5m

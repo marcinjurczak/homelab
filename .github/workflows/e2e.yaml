@@ -51,7 +51,7 @@ jobs:
 
       - name: Install Flux Operator in Kubernetes Kind
         run: |
-          FLUX_OPERATOR_VERSION=$(yq 'select(.metadata.name == "flux-operator") | .spec.ref.tag' infrastructure/controllers/sources/oci-repositories.yaml)
+          FLUX_OPERATOR_VERSION=$(yq 'select(.metadata.name == "flux-operator") | .spec.ref.tag' infrastructure/sources/oci-repositories.yaml)
           test -n "${FLUX_OPERATOR_VERSION}"
           helm install flux-operator oci://ghcr.io/controlplaneio-fluxcd/charts/flux-operator \
             --version "${FLUX_OPERATOR_VERSION}" \
@@ -90,7 +90,7 @@ jobs:
           ' clusters/homelab/artifacts.yaml
 
           find infrastructure -type f -name "*.yaml" -exec sed -i 's/storageClassName: .*/storageClassName: standard/g' {} +
-          yq -i '.spec.values.storageclass.name = "standard"' infrastructure/controllers/logging/rustfs/release.yaml
+          yq -i '.spec.values.storageclass.name = "standard"' infrastructure/observability/logging/rustfs/release.yaml
 
           find infrastructure -type f -name "*.yaml" -exec sed -i 's/type: LoadBalancer/type: ClusterIP/g' {} +
           find infrastructure -type f -name "*.yaml" -exec sed -i '/loadBalancerIP:/d' {} +
@@ -99,14 +99,14 @@ jobs:
             del(.spec.values.alertmanager.config.route.routes[] | select(.receiver == "discord-receiver")) |
             del(.spec.values.alertmanager.config.receivers[] | select(.name == "discord-receiver")) |
             del(.spec.values.alertmanager.alertmanagerSpec.secrets[] | select(. == "alertmanager-discord-webhook-secret"))
-          ' infrastructure/controllers/kube-prometheus-stack/release.yaml
-          yq -i 'del(.resources[] | select(. == "alertmanager-secret.yaml"))' infrastructure/controllers/kube-prometheus-stack/kustomization.yaml
-          rm -f infrastructure/controllers/kube-prometheus-stack/alertmanager-secret.yaml
+          ' infrastructure/observability/kube-prometheus-stack/release.yaml
+          yq -i 'del(.resources[] | select(. == "alertmanager-secret.yaml"))' infrastructure/observability/kube-prometheus-stack/kustomization.yaml
+          rm -f infrastructure/observability/kube-prometheus-stack/alertmanager-secret.yaml
 
           yq -i '.resources = ["issuers/letsencrypt-staging.yaml", "certificates/staging/homelab-tls.yaml"]' \
-            infrastructure/configs/cert-manager/kustomization.yaml
-          rm -f infrastructure/configs/cert-manager/issuers/cf-token-secret.yaml
-          yq -i '.spec = {"selfSigned": {}}' infrastructure/configs/cert-manager/issuers/letsencrypt-staging.yaml
+            infrastructure/gateway/cert-manager/kustomization.yaml
+          rm -f infrastructure/gateway/cert-manager/issuers/cf-token-secret.yaml
+          yq -i '.spec = {"selfSigned": {}}' infrastructure/gateway/cert-manager/issuers/letsencrypt-staging.yaml
 
           yq -i 'del(.spec.sync)' clusters/homelab/flux-system/flux-instance.yaml
 
@@ -160,13 +160,37 @@ jobs:
             --for=condition=ready \
             --timeout=3m
 
+          kubectl -n flux-system wait kustomization/infra-sources \
+            --for=condition=ready \
+            --timeout=3m
+
+          kubectl -n flux-system wait kustomization/infra-network \
+            --for=condition=ready \
+            --timeout=5m
+
+          kubectl -n flux-system wait kustomization/infra-storage \
+            --for=condition=ready \
+            --timeout=5m
+
           kubectl -n flux-system wait kustomization/infra-controllers \
+            --for=condition=ready \
+            --timeout=5m
+
+          kubectl -n flux-system wait kustomization/infra-gateway \
+            --for=condition=ready \
+            --timeout=5m
+
+          kubectl -n flux-system wait kustomization/infra-observability \
             --for=condition=ready \
             --timeout=10m
 
+          kubectl -n flux-system wait kustomization/infra-platform \
+            --for=condition=ready \
+            --timeout=5m
+
           kubectl -n flux-system wait kustomization/infra-configs \
             --for=condition=ready \
-            --timeout=10m
+            --timeout=5m
 
           kubectl -n monitoring wait pod/prometheus-prometheus-prometheus-0 \
             --for=create \

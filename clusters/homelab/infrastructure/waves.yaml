@@ -1,0 +1,94 @@
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: infra-sources
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: bootstrap
+  path: ./infrastructure/sources
+  prune: true
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: infra-network
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: infra-sources
+  path: ./infrastructure/network
+  prune: true
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: infra-storage
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: infra-sources
+  path: ./infrastructure/storage
+  prune: true
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: infra-controllers
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: infra-sources
+  path: ./infrastructure/controllers
+  # Phase 1 migration safety: false while shrinking inventory; flip to true in Phase 2
+  prune: false
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: infra-gateway
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: infra-network
+  path: ./infrastructure/gateway
+  prune: true
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: infra-observability
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: infra-storage
+  path: ./infrastructure/observability
+  prune: true
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: infra-platform
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: infra-storage
+    - name: infra-controllers
+  path: ./infrastructure/platform
+  prune: true
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: infra-configs
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: infra-controllers
+    - name: infra-gateway
+    - name: infra-observability
+    - name: infra-platform
+  path: ./infrastructure/configs
+  # Phase 1 migration safety: false while shrinking inventory; flip to true in Phase 2
+  prune: false

@@ -49,10 +49,6 @@ spec:
               app.kubernetes.io/name: prometheus
     metrics:
       serviceMonitor:
-        enabled: true
-        additionalLabels: {}
-        annotations: {}
-        interval: ""
-        scrapeTimeout: ""
-        relabelings: []
-        metricRelabelings: []
+        # Managed declaratively in infrastructure/configs/longhorn/servicemonitor.yaml
+        # so infra-storage has no CRD dependency on kube-prometheus-stack.
+        enabled: false

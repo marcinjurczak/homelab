@@ -195,6 +195,34 @@ validate_kustomize_overlays() {
   done < <(find "$root_dir" -path '*/.*' -prune -o -type f -name "$kustomize_config" -print0)
 }
 
+validate_foundation_waves() {
+  echo "INFO - Checking foundation waves for forbidden CustomResources"
+  local dir bad
+  for dir in infrastructure/sources infrastructure/network infrastructure/storage infrastructure/controllers; do
+    [[ -d "${root_dir}/${dir}" ]] || continue
+    bad="$(kustomize build "${root_dir}/${dir}" "${kustomize_flags[@]}" \
+      | yq -N 'select(.apiVersion != "v1" and .apiVersion != "apps/v1" and .apiVersion != "batch/v1" and .apiVersion != "policy/v1" and .apiVersion != "rbac.authorization.k8s.io/v1" and .apiVersion != "networking.k8s.io/v1" and (.apiVersion | test("^.*\\.fluxcd\\.io/") | not)) | .apiVersion + "/" + .kind + "/" + .metadata.name')"
+    if [[ -n "${bad}" ]]; then
+      echo "ERROR - Forbidden CustomResource(s) in foundation wave ${dir} (move to gateway, observability, platform, or configs):" >&2
+      echo "${bad}" >&2
+      exit 1
+    fi
+  done
+}
+
+validate_configs_no_releases() {
+  echo "INFO - Checking infrastructure/configs for forbidden workload/release resources"
+  [[ -d "${root_dir}/infrastructure/configs" ]] || return 0
+  local bad
+  bad="$(kustomize build "${root_dir}/infrastructure/configs" "${kustomize_flags[@]}" \
+    | yq -N 'select(.kind == "HelmRelease" or .kind == "Deployment" or .kind == "StatefulSet" or .kind == "DaemonSet" or (.apiVersion == "postgresql.cnpg.io/v1" and .kind == "Cluster")) | .apiVersion + "/" + .kind + "/" + .metadata.name')"
+  if [[ -n "${bad}" ]]; then
+    echo "ERROR - Forbidden release/workload resource(s) in infrastructure/configs (infra-configs must hold configurations only):" >&2
+    echo "${bad}" >&2
+    exit 1
+  fi
+}
+
 # Main
 parse_args "$@"
 check_prerequisites
@@ -203,4 +231,6 @@ detect_excluded_dirs
 validate_yaml_syntax
 validate_kubernetes_manifests
 validate_kustomize_overlays
+validate_foundation_waves
+validate_configs_no_releases
 echo "INFO - All validations passed"

@@ -54,7 +54,7 @@ jobs:
           case "${RUNNER_ARCH}" in
             X64)
               ARCH="amd64"
-              YQ_SHA256="09a25baa0e136b8633949e03117fc82cb9e50d10910f988ef17a1305539ebce4"
+              YQ_SHA256="129534601871538efe0ba4c5e62a34fb1d5f469bcb975c4fddeb467d82974973"
               KUBECONFORM_SHA256="9bc2bffbf71f261128533edaf912153948b7ff238f9a531ae6d34466ec287883"
               KUSTOMIZE_SHA256="cb9e31198d3f63b44848bd0afc4c8efc56e6cfef9c93a4a39a211940e6decd61"
               ;;
@@ -117,7 +117,7 @@ jobs:
           case "${RUNNER_ARCH}" in
             X64)
               ARCH="amd64"
-              YQ_SHA256="09a25baa0e136b8633949e03117fc82cb9e50d10910f988ef17a1305539ebce4"
+              YQ_SHA256="129534601871538efe0ba4c5e62a34fb1d5f469bcb975c4fddeb467d82974973"
               KUBECONFORM_SHA256="9bc2bffbf71f261128533edaf912153948b7ff238f9a531ae6d34466ec287883"
               HELM_SHA256="5d4c7623283e6dfb1971957f4b755468ab64917066a8567dd50464af298f4031"
               ;;

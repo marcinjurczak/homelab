@@ -271,14 +271,20 @@ graph TD
 
 ```mermaid
 graph TD
-    A[Applications] -->|Metrics| B[Prometheus]
-    A -->|Logs| C[Loki]
+    A[Workloads & Exporters] -->|Metrics| B[Prometheus]
     B -->|Dashboards| D[Grafana]
-    C --> D
-    E[Alloy] -->|Collects| B
-    E -->|Collects| C
-    F[Gatus] -->|Health Checks| A
-    F -->|Uptime| D
+    B -->|Alerts| AM[Alertmanager]
+    AM -->|Notifications| DC[Discord]
+    AM -->|Watchdog Heartbeat| F[Gatus]
+    N[Nodes & Pods] -->|Logs| E[Alloy]
+    E -->|Push| C[Loki]
+    C -->|Chunks & Index| R[RustFS S3]
+    C -->|Log Queries| D
+    F -->|Health Checks| A
+    F -->|Alerts| DC
+    F -->|Deadman & Alerts| GT[Gotify]
+    FX[Flux] -->|Errors| DC
+    FX -->|Deploy Annotations| D
 
     style B fill:#ffe1e1
     style C fill:#e1ffe1
@@ -286,12 +292,12 @@ graph TD
     style F fill:#f4e1ff
 ```
 
-- **Metrics**: Prometheus + Grafana (kube-prometheus-stack)
-- **Logs**: Loki + Alloy (logging stack)
-- **Health**: Gatus for uptime monitoring
+- **Metrics**: Prometheus + Grafana (`kube-prometheus-stack`)
+- **Logs**: Alloy (host `/var/log` + journald + `/var/log/pods` CRI tailing) → Loki → RustFS (S3) → Grafana
+- **Health**: Gatus for internal service & external HTTPS/TLS uptime monitoring → Discord & Gotify
 - **Alerts**:
-  - Prometheus rules → Alertmanager → Discord (includes `flux-alerts` for reconciliation failures, stuck/suspended resources, controller errors, and availability)
-  - Flux `notification-controller` → Discord for Flux reconciliation events
+  - Prometheus rules → Alertmanager → Discord (includes `flux-alerts` and `observability-alerts`) + Gatus Watchdog deadman switch
+  - Flux `notification-controller` → Discord (reconciliation errors) & Grafana (deploy annotations)
 
 ## File Structure
 

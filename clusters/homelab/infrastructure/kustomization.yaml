@@ -106,3 +106,13 @@ patches:
             target:
               group: metallb.io
               kind: IPAddressPool
+          - patch: |-
+              apiVersion: metallb.io/v1beta1
+              kind: L2Advertisement
+              metadata:
+                name: _
+                annotations:
+                  kustomize.toolkit.fluxcd.io/prune: disabled
+            target:
+              group: metallb.io
+              kind: L2Advertisement

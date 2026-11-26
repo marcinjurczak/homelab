@@ -41,8 +41,7 @@ spec:
   dependsOn:
     - name: infra-sources
   path: ./infrastructure/controllers
-  # Phase 1 migration safety: false while shrinking inventory; flip to true in Phase 2
-  prune: false
+  prune: true
 ---
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
@@ -90,5 +89,4 @@ spec:
     - name: infra-observability
     - name: infra-platform
   path: ./infrastructure/configs
-  # Phase 1 migration safety: false while shrinking inventory; flip to true in Phase 2
-  prune: false
+  prune: true

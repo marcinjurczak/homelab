@@ -27,7 +27,7 @@ spec:
     envVarsFromSecrets:
       - pgadmin-authentik-secret
     env:
-      enhanced_cookie_protection: "False"
+      enhanced_cookie_protection: "True"
       variables:
         - name: PGADMIN_CONFIG_AUTHENTICATION_SOURCES
           value: "['oauth2', 'internal']"
@@ -69,7 +69,7 @@ spec:
           Port: "5432"
           MaintenanceDB: gatus
           Username: gatus
-          SSLMode: prefer
+          SSLMode: require
         mealie:
           Name: Mealie
           Group: Homelab
@@ -77,7 +77,7 @@ spec:
           Port: "5432"
           MaintenanceDB: app
           Username: app
-          SSLMode: prefer
+          SSLMode: require
         immich:
           Name: Immich
           Group: Homelab
@@ -85,7 +85,7 @@ spec:
           Port: "5432"
           MaintenanceDB: app
           Username: app
-          SSLMode: prefer
+          SSLMode: require
         authentik:
           Name: Authentik
           Group: Homelab
@@ -93,7 +93,7 @@ spec:
           Port: "5432"
           MaintenanceDB: authentik
           Username: authentik
-          SSLMode: prefer
+          SSLMode: require
         n8n:
           Name: n8n
           Group: Homelab
@@ -101,7 +101,7 @@ spec:
           Port: "5432"
           MaintenanceDB: n8n
           Username: n8n
-          SSLMode: prefer
+          SSLMode: require
         grafana:
           Name: Grafana
           Group: Homelab
@@ -109,4 +109,4 @@ spec:
           Port: "5432"
           MaintenanceDB: grafana
           Username: grafana
-          SSLMode: prefer
+          SSLMode: require

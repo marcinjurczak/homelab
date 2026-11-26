@@ -87,7 +87,7 @@ spec:
         retention_enabled: true
         delete_request_store: s3
       ruler:
-        enable_api: true
+        enable_api: false
 
     chunksCache:
       allocatedCPU: 100m

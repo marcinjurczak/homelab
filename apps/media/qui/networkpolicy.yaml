@@ -1,0 +1,43 @@
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: qui-postgres-ingress-isolation
+  namespace: media
+spec:
+  podSelector:
+    matchLabels:
+      cnpg.io/cluster: qui-postgres
+  policyTypes:
+    - Ingress
+  ingress:
+    # Allow Qui app pod (same namespace), pgAdmin, and Gatus TCP check on :5432
+    - from:
+        - podSelector:
+            matchLabels:
+              app: qui
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: pgadmin
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: gatus
+      ports:
+        - protocol: TCP
+          port: 5432
+    # Allow Prometheus to scrape CNPG metrics
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+      ports:
+        - protocol: TCP
+          port: 9187
+    # Allow CloudNativePG operator to reach instance manager API
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: cnpg-system
+      ports:
+        - protocol: TCP
+          port: 8000

@@ -90,6 +90,11 @@ spec:
               "docker2s2"
             ],
             "accessControl": {
+              "metrics": {
+                "anonymousPolicy": [
+                  "read"
+                ]
+              },
               "repositories": {
                 "**": {
                   "anonymousPolicy": [

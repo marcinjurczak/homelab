@@ -20,3 +20,4 @@ spec:
             description: >-
               Hottest hwmon sensor on {{ $labels.kubernetes_node }} has stayed above 80°C
               for 15 minutes (current {{ $value | printf "%.1f" }}°C).
+            runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/node-temperature-high.md

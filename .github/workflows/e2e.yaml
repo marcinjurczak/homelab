@@ -35,6 +35,7 @@ jobs:
       - name: Setup Flux
         uses: fluxcd/flux2/action@v2.10.1
         with:
+          # renovate: datasource=github-releases depName=fluxcd/flux2
           version: "v2.10.1"
 
       - name: Setup Kubernetes

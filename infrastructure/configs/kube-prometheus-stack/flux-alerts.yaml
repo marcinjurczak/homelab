@@ -20,6 +20,7 @@ spec:
             description: >-
               Flux {{ $labels.kind }} {{ $labels.exported_namespace }}/{{ $labels.name }} has been
               not ready for more than 15 minutes (reason: {{ $labels.reason }}).
+            runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/flux-reconciliation-failure.md
         - alert: FluxReconciliationStuck
           expr: flux_resource_info{ready="Unknown", suspended="False"} == 1
           for: 1h
@@ -31,6 +32,7 @@ spec:
               Flux {{ $labels.kind }} {{ $labels.exported_namespace }}/{{ $labels.name }} has been
               in ready=Unknown (progressing) state for more than 1 hour
               (reason: {{ $labels.reason }}). It may be hung on a long-running install/upgrade.
+            runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/flux-reconciliation-failure.md
         - alert: FluxResourceSuspended
           expr: flux_resource_info{suspended="True", kind=~"Kustomization|HelmRelease|GitRepository"} == 1
           for: 24h
@@ -41,6 +43,7 @@ spec:
             description: >-
               Flux {{ $labels.kind }} {{ $labels.exported_namespace }}/{{ $labels.name }} has been
               suspended for over 24 hours. Resume it once triage is complete.
+            runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/flux-reconciliation-failure.md
         - alert: FluxControllerReconcileErrors
           expr: increase(controller_runtime_reconcile_errors_total{namespace="flux-system"}[15m]) > 3
           for: 10m
@@ -51,6 +54,7 @@ spec:
             description: >-
               Controller {{ $labels.controller }} in flux-system recorded more than 3
               reconciliation errors over the last 15 minutes.
+            runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/flux-reconciliation-failure.md
         - alert: FluxInstanceNotReady
           expr: flux_instance_info{ready!="True"} == 1
           for: 10m
@@ -61,6 +65,7 @@ spec:
             description: >-
               FluxInstance {{ $labels.name }} has been in ready={{ $labels.ready }} state
               for more than 10 minutes (reason: {{ $labels.reason }}).
+            runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/flux-reconciliation-failure.md
         - alert: FluxControllerDown
           expr: >-
             absent(up{namespace="flux-system", job="flux-operator"} == 1)
@@ -75,3 +80,4 @@ spec:
               {{ with $labels.deployment }}Deployment flux-system/{{ . }} has had 0 available
               replicas{{ else }}Prometheus has not scraped flux-operator (job="flux-operator")
               successfully{{ end }} for more than 10 minutes.
+            runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/flux-reconciliation-failure.md

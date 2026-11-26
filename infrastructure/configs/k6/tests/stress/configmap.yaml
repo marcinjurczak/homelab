@@ -57,29 +57,31 @@ data:
       { tag: 'longhorn', category: 'storage', url: 'http://longhorn-frontend.longhorn-system.svc.cluster.local:80', timeout: '10s' },
       { tag: 'rustfs', category: 'monitoring', url: 'http://rustfs-svc.logging.svc.cluster.local:9000/health', timeout: '5s' },
       { tag: 'jellyfin', category: 'media', url: 'http://jellyfin.media.svc.cluster.local/health', timeout: '5s' },
-      { tag: 'seerr', category: 'media', url: 'http://seerr-seerr-chart.media.svc.cluster.local/api/v1/status', timeout: '5s' },
       { tag: 'immich', category: 'media', url: 'http://immich-server.immich.svc.cluster.local/api/server/ping', timeout: '5s' },
       { tag: 'sonarr', category: 'servarr', url: 'http://sonarr.media.svc.cluster.local/ping', timeout: '5s' },
       { tag: 'radarr', category: 'servarr', url: 'http://radarr.media.svc.cluster.local/ping', timeout: '5s' },
       { tag: 'prowlarr', category: 'servarr', url: 'http://prowlarr.media.svc.cluster.local/ping', timeout: '5s' },
       { tag: 'bazarr', category: 'servarr', url: 'http://bazarr.media.svc.cluster.local', timeout: '10s' },
       { tag: 'qbittorrent', category: 'servarr', url: 'http://qbittorrent.media.svc.cluster.local', timeout: '5s' },
+      { tag: 'qui', category: 'servarr', url: 'http://qui.media.svc.cluster.local:7476/health', timeout: '5s' },
       { tag: 'mealie', category: 'services', url: 'http://mealie.mealie.svc.cluster.local/api/app/about', timeout: '10s' },
-      { tag: 'stirling-pdf', category: 'services', url: 'http://stirling-pdf.stirling-pdf.svc.cluster.local:8080/api/v1/info/status', timeout: '10s' },
+      { tag: 'n8n', category: 'services', url: 'http://n8n-main.n8n.svc.cluster.local:5678/healthz', timeout: '10s' },
       { tag: 'authentik-server', category: 'services', url: 'http://authentik-server.authentik.svc.cluster.local', timeout: '10s' },
+      { tag: 'zot', category: 'platform', url: 'http://zot.zot.svc.cluster.local:5000/v2/', timeout: '5s' },
+      { tag: 'pgadmin', category: 'platform', url: 'http://pgadmin.pgadmin.svc.cluster.local/misc/ping', timeout: '10s' },
       { tag: 'gotify', category: 'services', url: 'http://gotify-headless.gotify.svc.cluster.local', timeout: '5s' },
       { tag: 'gatus', category: 'services', url: 'http://gatus.gatus.svc.cluster.local', timeout: '10s' },
-      { tag: 'nextcloud', category: 'services', url: 'http://nextcloud.nextcloud.svc.cluster.local:8080/', timeout: '10s', acceptStatus: '>=200 <500' },
     ];
 
     const tcpServices = [
       { tag: 'blocky-dns-tcp', category: 'dns', addr: 'blocky-dns-primary.blocky.svc.cluster.local', port: 53, timeout: '5s' },
       { tag: 'postgres-authentik', category: 'database', addr: 'authentik-postgres-rw.authentik.svc.cluster.local', port: 5432, timeout: '5s' },
+      { tag: 'postgres-grafana', category: 'database', addr: 'grafana-postgres-rw.monitoring.svc.cluster.local', port: 5432, timeout: '5s' },
       { tag: 'postgres-immich', category: 'database', addr: 'immich-postgres-rw.immich.svc.cluster.local', port: 5432, timeout: '5s' },
       { tag: 'postgres-mealie', category: 'database', addr: 'mealie-postgres-rw.mealie.svc.cluster.local', port: 5432, timeout: '5s' },
       { tag: 'postgres-gatus', category: 'database', addr: 'gatus-postgres-rw.gatus.svc.cluster.local', port: 5432, timeout: '5s' },
-      { tag: 'postgres-nextcloud', category: 'database', addr: 'nextcloud-postgres-rw.nextcloud.svc.cluster.local', port: 5432, timeout: '5s' },
-      { tag: 'minecraft', category: 'services', addr: 'minecraft.minecraft.svc.cluster.local', port: 25565, timeout: '10s' },
+      { tag: 'postgres-n8n', category: 'database', addr: 'n8n-postgres-rw.n8n.svc.cluster.local', port: 5432, timeout: '5s' },
+      { tag: 'postgres-qui', category: 'database', addr: 'qui-postgres-rw.media.svc.cluster.local', port: 5432, timeout: '5s' },
     ];
 
     function testHttpService(service) {

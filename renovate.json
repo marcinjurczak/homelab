@@ -82,7 +82,7 @@
         "/(^|/)scripts/.+\\.sh$/"
       ],
       "matchStrings": [
-        "# renovate: datasource=(?<datasource>[^\\s]+) depName=(?<depName>[^\\s]+)\\s*\\n\\s*(?:tag:|(?:node|registry)_image:|(?:NODE|REGISTRY|SMOKE)_IMAGE=)(?:\\s*\"?(?:[^\\s\":]+:)?)(?<currentValue>[^\\s\"\\\\]+)\"?"
+        "# renovate: datasource=(?<datasource>[^\\s]+) depName=(?<depName>[^\\s]+)\\s*\\n\\s*(?:image:|tag:|(?:node|registry)_image:|(?:NODE|REGISTRY|SMOKE)_IMAGE=)(?:\\s*\"?(?:[^\\s\":]+:)?)(?<currentValue>[^\\s\"\\\\]+)\"?"
       ]
     }
   ],

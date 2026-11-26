@@ -7,6 +7,7 @@ spec:
   statefulSet:
     pod:
       tailscaleContainer:
+        # renovate: datasource=docker depName=tailscale/k8s-proxy
         image: tailscale/k8s-proxy:v1.104.7
         imagePullPolicy: IfNotPresent
         resources:

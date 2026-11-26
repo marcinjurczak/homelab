@@ -205,7 +205,7 @@ graph TD
 ```
 
 - **Scheduler**: Daily at 4:00 AM
-- **Runner**: Self-hosted arc-runners
+- **Runner**: `ubuntu-latest`
 - **Auto-merge**: Disabled (`automerge: false`); all PRs require manual review
 - **Manual Review**: All updates (minor, patch, pin, digest, and major)
 - **Config**: `renovate.json`
@@ -324,9 +324,16 @@ homelab/
 │   ├── minecraft/             # Staged (commented out)
 │   ├── nextcloud/             # Staged (commented out)
 │   └── stirling-pdf/          # Staged (commented out)
+├── .github/                   # CI/CD workflows & Kind E2E config
+│   ├── kind/
+│   └── workflows/             # lint.yaml, test.yaml, e2e.yaml, trivy.yaml, renovate.yaml
 ├── ansible/                   # Node management
-│   ├── inventory.ini
+│   ├── inventory.ini.example
+│   ├── networking.yaml
+│   ├── registries.yaml
 │   └── update_nodes.yml
+├── runbooks/                  # Operational incident runbooks
+├── scripts/                   # Local lint, validate, and E2E scripts
 ├── .sops.yaml                 # SOPS encryption config
 ├── renovate.json              # Renovate bot config
 └── README.md                  # Documentation

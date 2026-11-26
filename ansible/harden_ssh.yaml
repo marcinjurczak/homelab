@@ -1,0 +1,51 @@
+---
+- name: Harden SSH daemon configuration on K3S nodes
+  hosts: k3s_nodes
+  become: true
+  serial: 1
+
+  tasks:
+    - name: Check authorized_keys exists and is non-empty for Ansible user
+      ansible.builtin.stat:
+        path: "~/.ssh/authorized_keys"
+      become: false
+      register: ssh_authorized_keys
+
+    - name: Abort if authorized_keys is missing or empty
+      ansible.builtin.assert:
+        that:
+          - ssh_authorized_keys.stat.exists
+          - ssh_authorized_keys.stat.size | default(0) > 0
+        fail_msg: >-
+          Refusing to disable password authentication on {{ inventory_hostname }}:
+          ~/.ssh/authorized_keys is missing or empty for the Ansible user.
+
+    - name: Ensure /etc/ssh/sshd_config.d directory exists
+      ansible.builtin.file:
+        path: /etc/ssh/sshd_config.d
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Deploy SSH daemon hardening drop-in config
+      ansible.builtin.copy:
+        dest: /etc/ssh/sshd_config.d/99-homelab-hardening.conf
+        owner: root
+        group: root
+        mode: "0644"
+        content: |
+          PermitRootLogin no
+          PasswordAuthentication no
+          KbdInteractiveAuthentication no
+          PubkeyAuthentication yes
+          MaxAuthTries 4
+          X11Forwarding no
+        validate: /usr/sbin/sshd -t -f %s
+      notify: Reload ssh
+
+  handlers:
+    - name: Reload ssh
+      ansible.builtin.service:
+        name: ssh
+        state: reloaded

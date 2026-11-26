@@ -9,3 +9,12 @@ sysctl_settings:
   - { name: net.ipv6.conf.all.accept_ra, value: "2" }
   - { name: fs.inotify.max_user_watches, value: "655360" }
   - { name: fs.inotify.max_user_instances, value: "1280" }
+  - { name: net.ipv4.conf.all.accept_redirects, value: "0" }
+  - { name: net.ipv4.conf.default.accept_redirects, value: "0" }
+  - { name: net.ipv6.conf.all.accept_redirects, value: "0" }
+  - { name: net.ipv6.conf.default.accept_redirects, value: "0" }
+  - { name: net.ipv4.conf.all.send_redirects, value: "0" }
+  - { name: net.ipv4.conf.all.accept_source_route, value: "0" }
+  - { name: net.ipv6.conf.all.accept_source_route, value: "0" }
+  - { name: kernel.kptr_restrict, value: "1" }
+  - { name: kernel.dmesg_restrict, value: "1" }

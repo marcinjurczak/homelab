@@ -58,7 +58,7 @@ spec:
             - email
       storage:
         type: postgres
-        path: $${GATUS_POSTGRES_URI}?sslmode=disable
+        path: $${GATUS_POSTGRES_URI}?sslmode=require
       alerting:
         discord:
           default-alert:

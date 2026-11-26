@@ -46,6 +46,8 @@ spec:
       - secretRef:
           name: gatus-secret
       - secretRef:
+          name: gatus-watchdog-secret
+      - secretRef:
           name: gatus-authentik-secret
           optional: true
     config:

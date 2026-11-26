@@ -17,5 +17,4 @@ spec:
       services:
         - name: rustfs-svc
           port: 9001
-  tls:
-    secretName: homelab-tls
+  tls: {}

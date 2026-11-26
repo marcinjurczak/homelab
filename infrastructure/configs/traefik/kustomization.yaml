@@ -4,4 +4,6 @@ kind: Kustomization
 resources:
   - headers.yaml
   - middleware.yaml
+  - tlsoption.yaml
+  - tlsstore.yaml
   - ingressroute.yaml

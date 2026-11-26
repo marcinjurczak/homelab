@@ -60,6 +60,8 @@ spec:
         http:
           tls:
             enabled: true
+          middlewares:
+            - traefik-default-headers@kubernetescrd
         http3:
           enabled: true
       # Disabled while apps/minecraft is commented out in apps/kustomization.yaml

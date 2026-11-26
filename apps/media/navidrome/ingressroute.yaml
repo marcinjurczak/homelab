@@ -16,5 +16,4 @@ spec:
           port: 80
       middlewares:
         - name: default-headers-media
-  tls:
-    secretName: homelab-tls
+  tls: {}

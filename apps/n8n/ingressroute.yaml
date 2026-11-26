@@ -14,5 +14,4 @@ spec:
       services:
         - name: n8n-main
           port: 5678
-  tls:
-    secretName: homelab-tls
+  tls: {}

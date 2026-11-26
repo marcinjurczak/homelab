@@ -212,6 +212,193 @@ data:
           slug: qbittorrent
           provider: !KeyOf provider-qbittorrent
 
+      - model: authentik_providers_proxy.proxyprovider
+        id: provider-lidarr
+        identifiers:
+          name: lidarr-proxy
+        attrs:
+          name: lidarr-proxy
+          mode: forward_single
+          external_host: https://lidarr.${CLUSTER_DOMAIN}
+          authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
+          invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
+          property_mappings:
+            - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/proxy/scope-proxy]]
+
+      - model: authentik_core.application
+        id: app-lidarr
+        identifiers:
+          slug: lidarr
+        attrs:
+          name: Lidarr
+          slug: lidarr
+          provider: !KeyOf provider-lidarr
+
+      - model: authentik_providers_proxy.proxyprovider
+        id: provider-slskd
+        identifiers:
+          name: slskd-proxy
+        attrs:
+          name: slskd-proxy
+          mode: forward_single
+          external_host: https://slskd.${CLUSTER_DOMAIN}
+          authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
+          invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
+          property_mappings:
+            - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/proxy/scope-proxy]]
+
+      - model: authentik_core.application
+        id: app-slskd
+        identifiers:
+          slug: slskd
+        attrs:
+          name: slskd
+          slug: slskd
+          provider: !KeyOf provider-slskd
+
+      - model: authentik_providers_proxy.proxyprovider
+        id: provider-soularr
+        identifiers:
+          name: soularr-proxy
+        attrs:
+          name: soularr-proxy
+          mode: forward_single
+          external_host: https://soularr.${CLUSTER_DOMAIN}
+          authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
+          invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
+          property_mappings:
+            - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/proxy/scope-proxy]]
+
+      - model: authentik_core.application
+        id: app-soularr
+        identifiers:
+          slug: soularr
+        attrs:
+          name: Soularr
+          slug: soularr
+          provider: !KeyOf provider-soularr
+
+      # --- Restrict Admin Proxy Apps to authentik Admins ---
+      - model: authentik_policies.policybinding
+        identifiers:
+          target: !KeyOf app-traefik
+          group: !Find [authentik_core.group, [name, authentik Admins]]
+          order: 0
+        attrs:
+          enabled: true
+          negate: false
+          timeout: 30
+
+      - model: authentik_policies.policybinding
+        identifiers:
+          target: !KeyOf app-flux
+          group: !Find [authentik_core.group, [name, authentik Admins]]
+          order: 0
+        attrs:
+          enabled: true
+          negate: false
+          timeout: 30
+
+      - model: authentik_policies.policybinding
+        identifiers:
+          target: !KeyOf app-longhorn
+          group: !Find [authentik_core.group, [name, authentik Admins]]
+          order: 0
+        attrs:
+          enabled: true
+          negate: false
+          timeout: 30
+
+      - model: authentik_policies.policybinding
+        identifiers:
+          target: !KeyOf app-rustfs
+          group: !Find [authentik_core.group, [name, authentik Admins]]
+          order: 0
+        attrs:
+          enabled: true
+          negate: false
+          timeout: 30
+
+      - model: authentik_policies.policybinding
+        identifiers:
+          target: !KeyOf app-sonarr
+          group: !Find [authentik_core.group, [name, authentik Admins]]
+          order: 0
+        attrs:
+          enabled: true
+          negate: false
+          timeout: 30
+
+      - model: authentik_policies.policybinding
+        identifiers:
+          target: !KeyOf app-radarr
+          group: !Find [authentik_core.group, [name, authentik Admins]]
+          order: 0
+        attrs:
+          enabled: true
+          negate: false
+          timeout: 30
+
+      - model: authentik_policies.policybinding
+        identifiers:
+          target: !KeyOf app-bazarr
+          group: !Find [authentik_core.group, [name, authentik Admins]]
+          order: 0
+        attrs:
+          enabled: true
+          negate: false
+          timeout: 30
+
+      - model: authentik_policies.policybinding
+        identifiers:
+          target: !KeyOf app-prowlarr
+          group: !Find [authentik_core.group, [name, authentik Admins]]
+          order: 0
+        attrs:
+          enabled: true
+          negate: false
+          timeout: 30
+
+      - model: authentik_policies.policybinding
+        identifiers:
+          target: !KeyOf app-qbittorrent
+          group: !Find [authentik_core.group, [name, authentik Admins]]
+          order: 0
+        attrs:
+          enabled: true
+          negate: false
+          timeout: 30
+
+      - model: authentik_policies.policybinding
+        identifiers:
+          target: !KeyOf app-lidarr
+          group: !Find [authentik_core.group, [name, authentik Admins]]
+          order: 0
+        attrs:
+          enabled: true
+          negate: false
+          timeout: 30
+
+      - model: authentik_policies.policybinding
+        identifiers:
+          target: !KeyOf app-slskd
+          group: !Find [authentik_core.group, [name, authentik Admins]]
+          order: 0
+        attrs:
+          enabled: true
+          negate: false
+          timeout: 30
+
+      - model: authentik_policies.policybinding
+        identifiers:
+          target: !KeyOf app-soularr
+          group: !Find [authentik_core.group, [name, authentik Admins]]
+          order: 0
+        attrs:
+          enabled: true
+          negate: false
+          timeout: 30
+
       # --- Attach all Proxy Providers to Embedded Outpost ---
       - model: authentik_outposts.outpost
         identifiers:
@@ -227,6 +414,9 @@ data:
             - !KeyOf provider-bazarr
             - !KeyOf provider-prowlarr
             - !KeyOf provider-qbittorrent
+            - !KeyOf provider-lidarr
+            - !KeyOf provider-slskd
+            - !KeyOf provider-soularr
 
   oidc-apps.yaml: |
     version: 1
@@ -390,6 +580,18 @@ data:
           slug: gotify
           provider: !KeyOf provider-gotify
 
+      - model: authentik_policies.policybinding
+        conditions:
+          - !If [!Env [GOTIFY_CLIENT_ID, ""]]
+        identifiers:
+          target: !KeyOf app-gotify
+          group: !Find [authentik_core.group, [name, authentik Admins]]
+          order: 0
+        attrs:
+          enabled: true
+          negate: false
+          timeout: 30
+
       # --- Mealie ---
       - model: authentik_providers_oauth2.oauth2provider
         id: provider-mealie
@@ -480,6 +682,18 @@ data:
           name: pgAdmin
           slug: pgadmin
           provider: !KeyOf provider-pgadmin
+
+      - model: authentik_policies.policybinding
+        conditions:
+          - !If [!Env [PGADMIN_CLIENT_ID, ""]]
+        identifiers:
+          target: !KeyOf app-pgadmin
+          group: !Find [authentik_core.group, [name, authentik Admins]]
+          order: 0
+        attrs:
+          enabled: true
+          negate: false
+          timeout: 30
 
       # --- Immich ---
       - model: authentik_providers_oauth2.oauth2provider

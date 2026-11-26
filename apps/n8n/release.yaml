@@ -59,6 +59,8 @@ spec:
           value: Europe/Warsaw
         - name: N8N_PROXY_HOPS
           value: "1"
+        - name: N8N_METRICS
+          value: "true"
     secretRefs:
       env:
         N8N_ENCRYPTION_KEY_FILE: /run/secrets/n8n/N8N_ENCRYPTION_KEY

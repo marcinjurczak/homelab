@@ -103,6 +103,12 @@ spec:
             "level": "warn"
           },
           "extensions": {
+            "metrics": {
+              "enable": true,
+              "prometheus": {
+                "path": "/metrics"
+              }
+            },
             "sync": {
               "enable": true,
               "registries": [

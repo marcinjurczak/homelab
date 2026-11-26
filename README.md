@@ -184,6 +184,26 @@ Flux will automatically detect the change and deploy your application.
 
 ---
 
+## 🧭 Where Manifests Go
+
+Infrastructure is split into Flux waves (`clusters/homelab/infrastructure/waves.yaml`) so operators and CRDs are ready before anything that consumes them.
+`scripts/validate.sh` enforces these boundaries automatically.
+
+| Directory | What belongs here |
+| --- | --- |
+| `infrastructure/bootstrap/` | Global substitution secret (`cluster-vars`). |
+| `infrastructure/sources/` | `HelmRepository` and `OCIRepository` sources only. |
+| `infrastructure/network/` | Stateless network/TLS/VPN operators (`coredns`, `metallb`, `cert-manager`, `reflector`, `tailscale`); no custom resources. |
+| `infrastructure/storage/` | Storage and database operators (`cnpg`, `longhorn`, `snapshot-controller`, NFS provisioner); no custom resources or `ServiceMonitor`s. |
+| `infrastructure/controllers/` | Stateless add-on operators (`flux-system`, `arc-systems`, `intel-gpu-plugin`, `k6-operator`, `kured`); no custom resources. |
+| `infrastructure/gateway/` | Edge routing and prerequisite IP/cert configs (`metallb` pools, wildcard `Certificate`, `blocky`, `traefik`, `cloudflared`). |
+| `infrastructure/observability/` | Metrics, logging, and MCP stacks (`kube-prometheus-stack`, `grafana-postgres`, `kromgo`, `grafana-mcp`, `logging/*`) plus their `NetworkPolicy`s. |
+| `infrastructure/platform/` | Shared platform services (`authentik`, `zot`, `arc-runners`, `pgadmin`) plus their `NetworkPolicy`s; no `IngressRoute`s or `ServiceMonitor`s. |
+| `infrastructure/configs/` | Pure config only (**no `HelmRelease`s or workloads**), grouped per component (`configs/<component>/`) for `IngressRoute`s, `Middleware`s, `ServiceMonitor`s, Tailscale configs, Flux alerts/webhooks, and `kube-prometheus-stack` `PrometheusRule`s/dashboards. |
+| `apps/<app>/` | End-user workloads with all of their own manifests (`release.yaml`, `postgres.yaml`, `networkpolicy.yaml`, `ingressroute.yaml`, `servicemonitor.yaml`), since all CRDs are already installed when `apps` runs. |
+
+---
+
 ## 🔒 Secrets Management
 
 All sensitive information (API tokens, passwords) is encrypted using **SOPS**

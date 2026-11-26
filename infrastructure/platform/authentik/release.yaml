@@ -42,6 +42,8 @@ spec:
         - authentik-blueprints
     server:
       replicas: 2
+      metrics:
+        enabled: true
       pdb:
         enabled: true
         minAvailable: 1

@@ -9,3 +9,4 @@ resources:
   - release.yaml
   - ingressroute.yaml
   - networkpolicy.yaml
+  - servicemonitor.yaml

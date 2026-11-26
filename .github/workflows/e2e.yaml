@@ -73,6 +73,7 @@ jobs:
       - name: Apply all e2e patches
         env:
           COMPONENTS_TO_REMOVE: |
+            arc-runners
             arc-systems
             authentik
             cloudflared
@@ -81,6 +82,7 @@ jobs:
             longhorn
             nfs-subdir-external-provisioner
             notifications
+            pgadmin
             tailscale
         run: |
           rm -f clusters/homelab/apps.yaml || true

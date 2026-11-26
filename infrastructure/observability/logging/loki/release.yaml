@@ -119,6 +119,15 @@ spec:
         size: 5Gi
       nodeSelector:
         is-rpi: "true"
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: NotIn
+                    values:
+                      - rpi4-1
       replicas: 1
       resources:
         requests:

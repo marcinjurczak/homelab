@@ -30,29 +30,61 @@ spec:
           resolve_timeout: 5m
         route:
           group_by:
+            - namespace
             - alertname
           group_wait: 30s
           group_interval: 5m
-          repeat_interval: 1h
-          receiver: default-receiver
+          repeat_interval: 6h
+          receiver: discord-receiver
           routes:
             # Watchdog (always-firing deadman-switch probe) and InfoInhibitor
-            # (internal meta-alert that suppresses noisy info alerts) are not
-            # actionable, so route them to a null receiver to keep them out of
-            # Discord. Watchdog's deadman behavior is handled by Gatus instead.
+            # (internal meta-alert that suppresses standalone info alerts) are
+            # not actionable notifications for Discord.
             - receiver: "null"
               matchers:
                 - alertname =~ "Watchdog|InfoInhibitor"
+            - receiver: "null"
+              matchers:
+                - severity = "info"
             - receiver: discord-receiver
-              continue: true
+              matchers:
+                - severity = "critical"
+              group_wait: 15s
+              repeat_interval: 1h
+            - receiver: discord-receiver
+              matchers:
+                - severity = "warning"
+              group_wait: 1m
+              repeat_interval: 6h
         receivers:
-          - name: default-receiver
           - name: "null"
           - name: discord-receiver
             discord_configs:
               - send_resolved: true
                 webhook_url_file: /etc/alertmanager/secrets/alertmanager-discord-webhook-secret/webhook-url
-        inhibit_rules: []
+        inhibit_rules:
+          # Suppress standalone info alerts unless a warning/critical alert is active in the same namespace
+          - source_matchers:
+              - alertname = "InfoInhibitor"
+            target_matchers:
+              - severity = "info"
+            equal:
+              - namespace
+          # Suppress warning alerts when a critical alert with the same name/namespace is already firing
+          - source_matchers:
+              - severity = "critical"
+            target_matchers:
+              - severity =~ "warning|info"
+            equal:
+              - namespace
+              - alertname
+          # Suppress pod/workload alerts when the host node itself is down
+          - source_matchers:
+              - alertname = "KubeNodeNotReady"
+            target_matchers:
+              - alertname =~ "KubePodNotReady|KubePodCrashLooping|KubeDaemonSetRolloutStuck"
+            equal:
+              - node
       alertmanagerSpec:
         secrets:
           - alertmanager-discord-webhook-secret
@@ -161,6 +193,10 @@ spec:
             regex: "192\\.168\\.0\\.243(:.*)?"
             targetLabel: kubernetes_node
             replacement: minipc-3
+        metricRelabelings:
+          - action: drop
+            sourceLabels: [__name__]
+            regex: "(apiserver|etcd|scheduler|kubeproxy|kubelet|rest_client_request_duration_seconds_bucket)_.*"
     kubeScheduler:
       endpoints:
         - 192.168.0.241
@@ -186,6 +222,10 @@ spec:
             regex: "192\\.168\\.0\\.243(:.*)?"
             targetLabel: kubernetes_node
             replacement: minipc-3
+        metricRelabelings:
+          - action: drop
+            sourceLabels: [__name__]
+            regex: "(apiserver|etcd|workqueue|kubeproxy|kubelet|controller_runtime|rest_client_request_duration_seconds_bucket)_.*"
     kubeProxy:
       endpoints:
         - 192.168.0.241
@@ -211,6 +251,10 @@ spec:
             regex: "192\\.168\\.0\\.243(:.*)?"
             targetLabel: kubernetes_node
             replacement: minipc-3
+        metricRelabelings:
+          - action: drop
+            sourceLabels: [__name__]
+            regex: "(apiserver|etcd|scheduler|workqueue|kubelet|controller_runtime|rest_client_request_duration_seconds_bucket)_.*"
     kubeEtcd:
       endpoints:
         - 192.168.0.241
@@ -261,6 +305,12 @@ spec:
           memory: "256Mi"
     # kubelet.serviceMonitor override removed on purpose: the chart defaults
     # set the metrics_path label that the bundled rules and dashboards rely on.
+    kubelet:
+      serviceMonitor:
+        metricRelabelings:
+          - action: drop
+            sourceLabels: [__name__]
+            regex: "(apiserver|etcd|scheduler|kubeproxy)_.*"
     prometheus-node-exporter:
       fullnameOverride: node-exporter
       extraArgs:
@@ -315,7 +365,8 @@ spec:
         serviceMonitorNamespaceSelector: {}
         podMonitorSelectorNilUsesHelmValues: false
         probeSelectorNilUsesHelmValues: false
-        retention: 120h
+        retention: 336h
+        retentionSize: 24GB
         enableAdminAPI: false
         scrapeInterval: 60s
         evaluationInterval: 60s

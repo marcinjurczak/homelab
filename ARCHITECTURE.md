@@ -90,7 +90,8 @@ graph TD
 - **Entry Point**: `clusters/homelab/`
 - **Git Sync**: Read-only SSH deploy key (`flux-system-ssh`), instant push via GitHub webhook + `30m` fallback poll
 - **Reconciliation Interval**: Every 10 minutes (`20m` Kustomization timeout)
-- **Dependency Chain**: `bootstrap` $\rightarrow$ `infra-sources` $\rightarrow$ `{infra-network → infra-gateway, infra-storage → infra-observability, infra-controllers, infra-platform}` $\rightarrow$ `infra-configs` $\rightarrow$ `apps`
+- **Dependency Chain**: `bootstrap` $\rightarrow$ `infra-sources` $\rightarrow$ `{infra-network → infra-gateway, infra-storage → infra-observability,
+  infra-controllers, infra-platform}` $\rightarrow$ `infra-configs` $\rightarrow$ `apps`
 - **Placement & Priority**: Flux controllers pinned to `minipc` nodes with `system-cluster-critical` priority
 - **Supply Chain**: Keyless Cosign verification on `OCIRepository/flux-operator`
 - **Secret Decryption**: SOPS + Age (key stored in `flux-system` namespace)
@@ -106,7 +107,8 @@ Each top-level folder under `infrastructure/` maps 1:1 to a Flux `Kustomization`
 - **gateway** (`infra-gateway`): MetalLB IP pools, cert-manager issuers & wildcard TLS, `blocky`, `traefik`, and `cloudflared`
 - **observability** (`infra-observability`): `kube-prometheus-stack` (+ `grafana-postgres` + `kromgo`) and `logging` (`rustfs`, `loki`, `alloy`)
 - **platform** (`infra-platform`): Shared stateful platform services (`authentik` + `authentik-postgres`, `zot`)
-- **configs** (`infra-configs`, **zero `HelmRelease`s**): Declarative configurations only — `IngressRoute`s, `Middleware`s, `ServiceMonitor`s, `PodMonitor`s, `PrometheusRule`s, Grafana `Dashboard`s, Tailscale `Connector`s/`ProxyGroup`s, Flux `Alert`s, and `github-webhook`
+- **configs** (`infra-configs`, **zero `HelmRelease`s**): Declarative configurations only — `IngressRoute`s, `Middleware`s, `ServiceMonitor`s,
+  `PodMonitor`s, `PrometheusRule`s, Grafana `Dashboard`s, Tailscale `Connector`s/`ProxyGroup`s, Flux `Alert`s, and `github-webhook`
 
 ### Applications
 

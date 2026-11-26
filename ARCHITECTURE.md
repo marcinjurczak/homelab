@@ -45,29 +45,27 @@ graph TD
     GW --> G4[traefik]
     GW --> G5[cloudflared]
 
-    OBS --> O1[kube-prometheus-stack + grafana-postgres + kromgo]
+    OBS --> O1[kube-prometheus-stack + grafana-postgres + kromgo + grafana-mcp]
     OBS --> O2[logging: rustfs + loki + alloy]
 
     PLAT --> P1[authentik + authentik-postgres]
     PLAT --> P2[zot]
+    PLAT --> P3[arc-runners]
+    PLAT --> P4[pgadmin]
 
     CFG --> D1[IngressRoutes & Middlewares]
     CFG --> D2[ServiceMonitors & PodMonitors]
     CFG --> D3[PrometheusRules & Dashboards]
     CFG --> D4[Tailscale Connectors & ProxyGroup]
-    CFG --> D5[Notifications & GitHub Webhook]
+    CFG --> D5[Notifications, GitHub Webhook & k6]
 
     E --> E1[gatus]
     E --> E2[media]
     E --> E3[immich]
     E --> E4[mealie]
-    E --> E5[pgadmin]
-    E --> E6[gotify]
-    E --> E7[arc-runners]
-    E --> E8[home-assistant]
-    E --> E9[k6]
-    E --> E10[grafana-mcp]
-    E --> E11[n8n]
+    E --> E5[gotify]
+    E --> E6[home-assistant]
+    E --> E7[n8n]
 
     style A fill:#e1f5ff
     style B fill:#ffe1e1
@@ -105,10 +103,10 @@ Each top-level folder under `infrastructure/` maps 1:1 to a Flux `Kustomization`
 - **storage** (`infra-storage`): Storage provisioners and database operator (`cnpg`, `longhorn` + `snapshot-controller`, `nfs-subdir-external-provisioner`)
 - **controllers** (`infra-controllers`): Stateless node and workload operators (`flux-system`, `arc-systems`, `intel-gpu-plugin`, `k6-operator`, `kured`)
 - **gateway** (`infra-gateway`): MetalLB IP pools, cert-manager issuers & wildcard TLS, `blocky`, `traefik`, and `cloudflared`
-- **observability** (`infra-observability`): `kube-prometheus-stack` (+ `grafana-postgres` + `kromgo`) and `logging` (`rustfs`, `loki`, `alloy`)
-- **platform** (`infra-platform`): Shared stateful platform services (`authentik` + `authentik-postgres`, `zot`)
+- **observability** (`infra-observability`): `kube-prometheus-stack` (+ `grafana-postgres` + `kromgo`), `grafana-mcp`, and `logging` (`rustfs`, `loki`, `alloy`)
+- **platform** (`infra-platform`): Shared stateful platform & ops services (`authentik` + `authentik-postgres`, `zot`, `arc-runners`, `pgadmin`)
 - **configs** (`infra-configs`, **zero `HelmRelease`s**): Declarative configurations only — `IngressRoute`s, `Middleware`s, `ServiceMonitor`s,
-  `PodMonitor`s, `PrometheusRule`s, Grafana `Dashboard`s, Tailscale `Connector`s/`ProxyGroup`s, Flux `Alert`s, and `github-webhook`
+  `PodMonitor`s, `PrometheusRule`s, Grafana `Dashboard`s, Tailscale `Connector`s/`ProxyGroup`s, Flux `Alert`s, `github-webhook`, and `k6` test suites
 
 ### Applications
 
@@ -118,12 +116,8 @@ User-facing services deployed via Flux:
 - **media**: Media stack with Jellyfin, Sonarr, Radarr, Lidarr, Bazarr, Prowlarr, Navidrome, qBittorrent, qui, slskd, and Soularr (`seerr` is staged/commented out)
 - **immich**: Photo and video management
 - **mealie**: Recipe management
-- **pgadmin**: PostgreSQL administration for app databases
 - **gotify**: Notification server
 - **home-assistant**: Home automation and control
-- **arc-runners**: Self-hosted CI/CD runners (`x64` and `arm64`)
-- **k6**: Load testing namespace (enabled in `apps/kustomization.yaml`; individual test runs under `apps/k6/tests/` are commented out for manual execution)
-- **grafana-mcp**: Grafana MCP server
 - **n8n**: Workflow automation
 
 ## Release Inventory
@@ -134,11 +128,11 @@ User-facing services deployed via Flux:
 | ------------ | --------------------------------------------------------------------------------------------------- | ------------------------------------------- |
 | Ingress      | `traefik`                                                                                           | External routing via Traefik CRDs           |
 | Certificates | `cert-manager`                                                                                      | Let's Encrypt and Cloudflare DNS-01         |
-| Databases    | `cnpg`                                                                                              | CloudNativePG operator and webhook          |
+| Databases    | `cnpg`, `pgadmin`                                                                                   | CloudNativePG operator and DB admin UI      |
 | Storage      | `longhorn`, `snapshot-controller`, `nfs-subdir-external-provisioner`                                | Block storage, snapshots, and NFS PVCs      |
 | DNS          | `coredns`, `blocky`                                                                                 | Cluster DNS and network ad blocking         |
 | Networking   | `tailscale-operator`, `metallb`, `cloudflared`                                                        | Tailscale mesh, LoadBalancer IPs, tunnels   |
-| Monitoring   | `kube-prometheus-stack`, `kromgo`                                                                   | Prometheus, Alertmanager, Grafana, metrics  |
+| Monitoring   | `kube-prometheus-stack`, `kromgo`, `grafana-mcp`                                                    | Prometheus, Alertmanager, Grafana, MCP      |
 | Logging      | `loki`, `alloy`, `rustfs`                                                                           | Logs and S3-compatible object storage       |
 | Registry     | `zot`                                                                                               | OCI container registry & pull-through cache |
 | GitOps       | `flux-operator`                                                                                     | Flux CD operator and web UI                 |
@@ -153,10 +147,8 @@ User-facing services deployed via Flux:
 | `gotify`         | `apps/gotify/`         | Notification server         |
 | `immich`         | `apps/immich/`         | Photo and video management  |
 | `mealie`         | `apps/mealie/`         | Recipe management           |
-| `pgadmin`        | `apps/pgadmin/`        | PostgreSQL administration   |
 | `jellyfin`       | `apps/media/jellyfin/` | Media server                |
 | `home-assistant` | `apps/home-assistant/` | Home automation and control |
-| `grafana-mcp`    | `apps/grafana-mcp/`    | Grafana MCP server          |
 | `n8n`            | `apps/n8n/`            | Workflow automation         |
 
 The media stack also includes manifest-based deployments for Sonarr, Radarr, Lidarr, Bazarr, Prowlarr, Navidrome, qBittorrent, qui, slskd, and Soularr.
@@ -165,13 +157,13 @@ The media stack also includes manifest-based deployments for Sonarr, Radarr, Lid
 
 These releases have manifests in the repository but are currently commented out in their Kustomizations:
 
-| Release        | Location             | Notes                                                     |
-| -------------- | -------------------- | --------------------------------------------------------- |
-| `k6` tests     | `apps/k6/tests/`     | Namespace enabled in `apps/`; tests commented out in `k6` |
-| `seerr`        | `apps/media/seerr/`  | Commented out in `apps/media/kustomization.yaml`          |
-| `minecraft`    | `apps/minecraft/`    | Commented out in `apps/kustomization.yaml`                |
-| `nextcloud`    | `apps/nextcloud/`    | Commented out in `apps/kustomization.yaml`                |
-| `stirling-pdf` | `apps/stirling-pdf/` | Commented out in `apps/kustomization.yaml`               |
+| Release        | Location                       | Notes                                                                 |
+| -------------- | ------------------------------ | --------------------------------------------------------------------- |
+| `k6` tests     | `infrastructure/configs/k6/`   | Namespace enabled in `infra-configs`; tests commented out in `k6`     |
+| `seerr`        | `apps/media/seerr/`            | Commented out in `apps/media/kustomization.yaml`                      |
+| `minecraft`    | `apps/minecraft/`              | Commented out in `apps/kustomization.yaml`                            |
+| `nextcloud`    | `apps/nextcloud/`              | Commented out in `apps/kustomization.yaml`                            |
+| `stirling-pdf` | `apps/stirling-pdf/`           | Commented out in `apps/kustomization.yaml`                            |
 
 ## Secrets Management
 
@@ -318,20 +310,16 @@ homelab/
 │   ├── storage/               # cnpg, longhorn (+ snapshot-controller), nfs-subdir-external-provisioner
 │   ├── controllers/           # flux-system, arc-systems, intel-gpu-plugin, k6-operator, kured
 │   ├── gateway/               # metallb pools, cert-manager issuers/TLS, blocky, traefik, cloudflared
-│   ├── observability/         # kube-prometheus-stack (+ grafana-postgres, kromgo), logging (rustfs, loki, alloy)
-│   ├── platform/              # authentik (+ authentik-postgres), zot
-│   └── configs/               # Release-free configs (IngressRoutes, Monitors, Alerts, Dashboards, Tailscale)
+│   ├── observability/         # kube-prometheus-stack (+ grafana-postgres, kromgo), grafana-mcp, logging (rustfs, loki, alloy)
+│   ├── platform/              # authentik (+ authentik-postgres), zot, arc-runners, pgadmin
+│   └── configs/               # Release-free configs (IngressRoutes, Monitors, Alerts, Dashboards, Tailscale, k6)
 ├── apps/                      # User applications
 │   ├── gatus/
 │   ├── media/
 │   ├── immich/
 │   ├── mealie/
-│   ├── pgadmin/
 │   ├── gotify/
 │   ├── home-assistant/
-│   ├── arc-runners/
-│   ├── k6/
-│   ├── grafana-mcp/
 │   ├── n8n/
 │   ├── minecraft/             # Staged (commented out)
 │   ├── nextcloud/             # Staged (commented out)

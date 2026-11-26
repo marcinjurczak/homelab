@@ -6,9 +6,12 @@ resources:
   - blocky
   - flux-system
   - github-webhook
+  - grafana-mcp
+  - k6
   - kube-prometheus-stack
   - logging
   - longhorn
   - notifications
+  - pgadmin
   - tailscale
   - traefik

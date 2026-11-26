@@ -6,13 +6,9 @@ resources:
   - media
   - immich
   - mealie
-  - pgadmin
   - gotify
   - home-assistant
-  - arc-runners
   # - minecraft
   # - nextcloud
   # - stirling-pdf
-  - k6
-  - grafana-mcp
   - n8n

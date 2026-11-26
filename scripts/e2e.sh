@@ -113,6 +113,7 @@ sync_and_patch_repo() {
   yq -i 'del(.spec.sync)' clusters/homelab/flux-system/flux-instance.yaml
 
   local components=(
+    arc-runners
     arc-systems
     authentik
     cloudflared
@@ -121,6 +122,7 @@ sync_and_patch_repo() {
     longhorn
     nfs-subdir-external-provisioner
     notifications
+    pgadmin
     tailscale
   )
   local comp

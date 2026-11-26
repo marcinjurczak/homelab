@@ -11,8 +11,7 @@ spec:
     - name: infra-configs
   interval: 10m0s
   path: ./apps
-  # Phase 1 migration safety: false while shrinking apps inventory; flip to true in Phase 2
-  prune: false
+  prune: true
   sourceRef:
     kind: ExternalArtifact
     name: apps

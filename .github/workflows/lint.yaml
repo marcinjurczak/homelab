@@ -35,10 +35,12 @@ jobs:
       workflow: ${{ steps.filter.outputs.workflow }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - name: Filter changed paths
         id: filter
-        uses: dorny/paths-filter@v4
+        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4
         with:
           filters: |
             actions:
@@ -81,24 +83,35 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - name: Lint GitHub Actions workflows
         env:
           # renovate: datasource=github-releases depName=rhysd/actionlint
           ACTIONLINT_VERSION: v1.7.12
         run: |
           case "${RUNNER_ARCH}" in
-            X64) ARCH="amd64" ;;
-            ARM64) ARCH="arm64" ;;
+            X64)
+              ARCH="amd64"
+              ACTIONLINT_SHA256="8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8"
+              ;;
+            ARM64)
+              ARCH="arm64"
+              ACTIONLINT_SHA256="325e971b6ba9bfa504672e29be93c24981eeb1c07576d730e9f7c8805afff0c6"
+              ;;
             *) echo "Unsupported architecture: ${RUNNER_ARCH}" >&2; exit 1 ;;
           esac
 
           VER="${ACTIONLINT_VERSION#v}"
           BIN_DIR="${RUNNER_TEMP}/bin"
+          TAR_PATH="${RUNNER_TEMP}/actionlint.tar.gz"
           mkdir -p "${BIN_DIR}"
           curl -fsSL \
             "https://github.com/rhysd/actionlint/releases/download/${ACTIONLINT_VERSION}/actionlint_${VER}_linux_${ARCH}.tar.gz" \
-            | tar -xz -C "${BIN_DIR}" actionlint
+            -o "${TAR_PATH}"
+          echo "${ACTIONLINT_SHA256}  ${TAR_PATH}" | sha256sum -c -
+          tar -xz -f "${TAR_PATH}" -C "${BIN_DIR}" actionlint
           "${BIN_DIR}/actionlint"
 
   ansible:
@@ -111,9 +124,11 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - name: Setup Python
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.15"
       - name: Install ansible-lint
@@ -137,9 +152,11 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - name: Setup kube-linter
-        uses: stackrox/kube-linter-action@v1
+        uses: stackrox/kube-linter-action@87802a2f4e01abebb3ee3c67a3002fea71f6eae5 # v1
         with:
           # renovate: datasource=github-releases depName=stackrox/kube-linter
           version: "v0.8.3"
@@ -156,9 +173,11 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - name: Setup Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: 26
       - name: Install markdownlint-cli
@@ -177,7 +196,9 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - name: Lint Shell
         run: find . -name "*.sh" -not -path "./.git/*" -exec shellcheck {} +
 
@@ -191,9 +212,11 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - name: Setup Python
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.15"
       - name: Install yamllint
@@ -207,9 +230,11 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - name: Setup Python
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.15"
       - name: Install codespell
@@ -230,13 +255,42 @@ jobs:
       security-events: write
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          persist-credentials: false
           fetch-depth: 0
       - name: GitLeaks Scan
-        uses: gitleaks/gitleaks-action@v3
+        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Verify all Kubernetes Secrets are SOPS-encrypted
+        run: |
+          python3 - <<'EOF'
+          import pathlib, re, subprocess, sys
+          failed = []
+          for f in subprocess.check_output(["git", "ls-files", "*.yaml", "*.yml"]).decode().splitlines():
+              txt = pathlib.Path(f).read_text(errors="ignore")
+              if re.search(r"(?m)^kind:\s*Secret\s*$", txt):
+                  if not re.search(r"(?m)^sops:\s*$", txt):
+                      failed.append(f"{f}: missing sops metadata block")
+                      continue
+                  in_data = False
+                  for i, line in enumerate(txt.splitlines(), 1):
+                      if re.match(r"^(data|stringData):\s*$", line):
+                          in_data = True
+                          continue
+                      if in_data and line and not line.startswith(" "):
+                          in_data = False
+                      if in_data and ":" in line and not line.lstrip().startswith("#"):
+                          _, val = line.split(":", 1)
+                          val = val.strip()
+                          if val and "ENC[AES256_GCM," not in val:
+                              failed.append(f"{f}:{i}: unencrypted secret value")
+          if failed:
+              print("\n".join(failed), file=sys.stderr)
+              sys.exit(1)
+          print("All tracked Kubernetes Secrets are SOPS-encrypted.")
+          EOF
 
   lint:
     needs:

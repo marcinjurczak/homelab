@@ -1,7 +1,11 @@
 # Secrets
 *.env
 *.key
+*.agekey
 *.pub
+keys.txt
+*.dec.yaml
+*.decrypted.yaml
 .agents
 .ansible
 .claude

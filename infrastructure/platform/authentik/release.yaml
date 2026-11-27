@@ -42,6 +42,12 @@ spec:
         - authentik-blueprints
     server:
       replicas: 2
+      # The internal liveness path can exceed the chart's 3s default during
+      # outpost refreshes; avoid kubelet-induced restart loops while readiness
+      # continues to remove unhealthy servers from Service endpoints.
+      livenessProbe:
+        timeoutSeconds: 10
+        failureThreshold: 6
       metrics:
         enabled: true
       pdb:
@@ -52,7 +58,7 @@ spec:
           cpu: "100m"
           memory: "512Mi"
         limits:
-          cpu: "500m"
+          cpu: "1000m"
           memory: "1Gi"
     worker:
       replicas: 2
@@ -68,7 +74,7 @@ spec:
           cpu: "100m"
           memory: "512Mi"
         limits:
-          cpu: "1000m"
+          cpu: "2000m"
           memory: "1Gi"
     postgresql:
       enabled: false

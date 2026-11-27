@@ -104,7 +104,7 @@ spec:
                   name: qui-postgres-app
                   key: dbname
             - name: QUI__DATABASE_SSL_MODE
-              value: "disable"
+              value: "require"
           ports:
             - name: http
               containerPort: 7476

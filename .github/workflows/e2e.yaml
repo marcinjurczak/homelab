@@ -24,22 +24,63 @@ jobs:
     timeout-minutes: 45
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - name: Setup yq
-        uses: frenck/action-setup-yq@v1
+        uses: frenck/action-setup-yq@c4b5be8b4a215c536a41d436757d9feb92836d4f # v1
         with:
           # renovate: datasource=github-releases depName=mikefarah/yq
           version: v4.54.3
 
       - name: Setup Flux
-        uses: fluxcd/flux2/action@v2.10.1
+        uses: fluxcd/flux2/action@23dcfe98fe672acdf44ecd9c60cbac41b57f5de8 # v2.10.1
         with:
           # renovate: datasource=github-releases depName=fluxcd/flux2
           version: "v2.10.1"
 
+      - name: Setup age and sops
+        env:
+          # renovate: datasource=github-releases depName=FiloSottile/age
+          AGE_VERSION: v1.3.2
+          # renovate: datasource=github-releases depName=getsops/sops
+          SOPS_VERSION: v3.13.3
+        run: |
+          case "${RUNNER_ARCH}" in
+            X64)
+              ARCH="amd64"
+              AGE_SHA256="cbe24006683f8eb669266162894b9a522a1af52f2665fbc63a4bb032ed26ac10"
+              SOPS_SHA256="e5bec3346a873ae91d871550f3e698c1aad962aff462a080e40f25fde17fef6b"
+              ;;
+            ARM64)
+              ARCH="arm64"
+              AGE_SHA256="6b8dc4333c53a5a57c9e5834e3a48f92605d7154014cd07269ff3327db5d37f4"
+              SOPS_SHA256="53b0abacd38ef1b12a66d6c100956691b9cefce018d91f81e73ddf7438b94d77"
+              ;;
+            *) echo "Unsupported architecture: ${RUNNER_ARCH}" >&2; exit 1 ;;
+          esac
+
+          BIN_DIR="${RUNNER_TEMP}/bin"
+          mkdir -p "${BIN_DIR}"
+
+          AGE_TAR="${RUNNER_TEMP}/age.tar.gz"
+          curl -fsSL \
+            "https://github.com/FiloSottile/age/releases/download/${AGE_VERSION}/age-${AGE_VERSION}-linux-${ARCH}.tar.gz" \
+            -o "${AGE_TAR}"
+          echo "${AGE_SHA256}  ${AGE_TAR}" | sha256sum -c -
+          tar -xz -f "${AGE_TAR}" --strip-components=1 -C "${BIN_DIR}" age/age age/age-keygen
+
+          curl -fsSL \
+            "https://github.com/getsops/sops/releases/download/${SOPS_VERSION}/sops-${SOPS_VERSION}.linux.${ARCH}" \
+            -o "${BIN_DIR}/sops"
+          echo "${SOPS_SHA256}  ${BIN_DIR}/sops" | sha256sum -c -
+
+          chmod +x "${BIN_DIR}/age" "${BIN_DIR}/age-keygen" "${BIN_DIR}/sops"
+          echo "${BIN_DIR}" >> "${GITHUB_PATH}"
+
       - name: Setup Kubernetes
-        uses: helm/kind-action@v1.15.2
+        uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
         with:
           cluster_name: flux
           config: .github/kind/e2e.yaml
@@ -60,16 +101,16 @@ jobs:
             --create-namespace \
             --wait
 
-      - name: Create SOPS age secret
-        env:
-          SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
+      - name: Create ephemeral SOPS age secret
         run: |
-          test -n "${SOPS_AGE_KEY}"
           mkdir -p "${RUNNER_TEMP}/sops"
           umask 077
-          printf '%s\n' "${SOPS_AGE_KEY}" > "${RUNNER_TEMP}/sops/age.agekey"
+          age-keygen -o "${RUNNER_TEMP}/sops/age.agekey"
+          AGE_PUBKEY="$(age-keygen -y "${RUNNER_TEMP}/sops/age.agekey")"
+          echo "AGE_PUBKEY=${AGE_PUBKEY}" >> "${GITHUB_ENV}"
           kubectl -n flux-system create secret generic sops-age \
             --from-file=age.agekey="${RUNNER_TEMP}/sops/age.agekey"
+          rm -f "${RUNNER_TEMP}/sops/age.agekey"
 
       - name: Apply all e2e patches
         env:
@@ -117,6 +158,61 @@ jobs:
             [ -n "${comp}" ] || continue
             find . -name "kustomization.yaml" -exec sed -i "/^[[:space:]]*- ${comp}[[:space:]]*$/d" {} +
           done <<< "${COMPONENTS_TO_REMOVE}"
+
+          # Replace retained secrets with synthetic dummy values encrypted with the ephemeral run Age key
+          yq -i '
+            del(.sops, .data) |
+            .stringData = {
+              "LETSENCRYPT_EMAIL": "e2e@example.com",
+              "CLOUDFLARE_EMAIL": "e2e@example.com",
+              "CLUSTER_DOMAIN": "e2e.local"
+            }
+          ' infrastructure/bootstrap/cluster-vars.yaml
+          yq -i '
+            del(.sops, .data) |
+            .stringData = {
+              "admin-user": "e2e-admin",
+              "admin-password": "e2e-dummy-password"
+            }
+          ' infrastructure/observability/kube-prometheus-stack/grafana-secret.yaml
+          yq -i '
+            del(.sops, .data) |
+            .stringData = {
+              "GRAFANA_AUTHENTIK_CLIENT_ID": "e2e-dummy-client-id",
+              "GRAFANA_AUTHENTIK_CLIENT_SECRET": "e2e-dummy-client-secret",
+              "GRAFANA_AUTHENTIK_BASE_URL": "https://auth.e2e.local"
+            }
+          ' infrastructure/observability/kube-prometheus-stack/grafana-authentik-secret.yaml
+          yq -i '
+            del(.sops, .data) |
+            .stringData = {
+              "RUSTFS_ACCESS_KEY": "e2e-dummy-access",
+              "RUSTFS_SECRET_KEY": "e2e-dummy-secret"
+            }
+          ' infrastructure/observability/logging/rustfs/rustfs-secret.yaml
+          yq -i '
+            del(.sops, .data) |
+            .stringData = {
+              "GRAFANA_TOKEN": "e2e-dummy-grafana-token",
+              "MCP_GRAFANA_SERVER_TOKEN": "e2e-dummy-mcp-token"
+            }
+          ' infrastructure/observability/grafana-mcp/grafana-mcp-secret.yaml
+          yq -i '
+            del(.sops, .data) |
+            .stringData = {
+              "token": "e2e-dummy-watchdog-token"
+            }
+          ' infrastructure/observability/kube-prometheus-stack/watchdog-secret.yaml
+
+          for secret_file in \
+            infrastructure/bootstrap/cluster-vars.yaml \
+            infrastructure/observability/kube-prometheus-stack/grafana-secret.yaml \
+            infrastructure/observability/kube-prometheus-stack/grafana-authentik-secret.yaml \
+            infrastructure/observability/kube-prometheus-stack/watchdog-secret.yaml \
+            infrastructure/observability/logging/rustfs/rustfs-secret.yaml \
+            infrastructure/observability/grafana-mcp/grafana-mcp-secret.yaml; do
+            sops --encrypt --age "${AGE_PUBKEY}" --encrypted-regex '^(data|stringData)$' --in-place "${secret_file}"
+          done
 
       - name: Push manifests to local OCI registry
         run: |

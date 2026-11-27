@@ -1,0 +1,19 @@
+# Exclude local secrets, tooling, and non-cluster files from Flux artifacts
+*.key
+*.agekey
+*.pem
+*.pub
+*.env
+.env
+keys.txt
+*.dec.yaml
+*.decrypted.yaml
+ansible/inventory.ini
+.git/
+.agents/
+.ansible/
+.claude/
+.codex/
+.devin/
+.trae/
+plans/

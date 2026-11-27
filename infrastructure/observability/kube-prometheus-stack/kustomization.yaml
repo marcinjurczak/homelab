@@ -6,6 +6,7 @@ resources:
   - grafana-secret.yaml
   - grafana-authentik-secret.yaml
   - alertmanager-secret.yaml
+  - watchdog-secret.yaml
   - postgres.yaml
   - release.yaml
   - kromgo/release.yaml

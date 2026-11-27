@@ -6,6 +6,7 @@ resources:
   - cert-manager-alerts.yaml
   - cnpg-alerts.yaml
   - flux-alerts.yaml
+  - observability-alerts.yaml
   - platform-alerts.yaml
   - traefik-alerts.yaml
   - dashboards

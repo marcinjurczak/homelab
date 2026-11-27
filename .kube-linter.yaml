@@ -2,3 +2,4 @@
 ignorePaths:
   - "**/*-secret.yaml"
   - "**/*.sops.yaml"
+  - "infrastructure/bootstrap/cluster-vars.yaml"

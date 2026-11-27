@@ -197,11 +197,18 @@ jobs:
               "MCP_GRAFANA_SERVER_TOKEN": "e2e-dummy-mcp-token"
             }
           ' infrastructure/observability/grafana-mcp/grafana-mcp-secret.yaml
+          yq -i '
+            del(.sops, .data) |
+            .stringData = {
+              "token": "e2e-dummy-watchdog-token"
+            }
+          ' infrastructure/observability/kube-prometheus-stack/watchdog-secret.yaml
 
           for secret_file in \
             infrastructure/bootstrap/cluster-vars.yaml \
             infrastructure/observability/kube-prometheus-stack/grafana-secret.yaml \
             infrastructure/observability/kube-prometheus-stack/grafana-authentik-secret.yaml \
+            infrastructure/observability/kube-prometheus-stack/watchdog-secret.yaml \
             infrastructure/observability/logging/rustfs/rustfs-secret.yaml \
             infrastructure/observability/grafana-mcp/grafana-mcp-secret.yaml; do
             sops --encrypt --age "${AGE_PUBKEY}" --encrypted-regex '^(data|stringData)$' --in-place "${secret_file}"

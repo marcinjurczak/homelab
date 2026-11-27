@@ -14,4 +14,7 @@ spec:
       services:
         - name: pgadmin-pgadmin4
           port: 80
-  tls: {}
+  tls:
+    store:
+      name: default
+      namespace: traefik

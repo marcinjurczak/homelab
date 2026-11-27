@@ -14,4 +14,7 @@ spec:
       services:
         - name: n8n-main
           port: 5678
-  tls: {}
+  tls:
+    store:
+      name: default
+      namespace: traefik

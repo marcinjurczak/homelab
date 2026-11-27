@@ -17,4 +17,7 @@ spec:
       services:
         - name: rustfs-svc
           port: 9001
-  tls: {}
+  tls:
+    store:
+      name: default
+      namespace: traefik

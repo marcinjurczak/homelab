@@ -382,7 +382,9 @@ spec:
           group: services
           url: http://authentik-server.authentik.svc.cluster.local/-/health/ready/
           <<: *default-endpoint
-          conditions: *http-300ms
+          conditions:
+            - "[STATUS] == 200"
+            - "[RESPONSE_TIME] < 1000ms"
 
         - name: pgadmin
           group: services
@@ -510,24 +512,73 @@ spec:
           group: external
           url: https://grafana.${CLUSTER_DOMAIN}/api/health
           <<: *default-endpoint
+          interval: 60s
           conditions: *https-tls-14d
 
         - name: authentik-https
           group: external
           url: https://authentik.${CLUSTER_DOMAIN}/-/health/ready/
           <<: *default-endpoint
-          conditions: *https-tls-14d
+          interval: 60s
+          conditions:
+            - "[STATUS] == 200"
+            - "[RESPONSE_TIME] < 1000ms"
+            - "[CERTIFICATE_EXPIRATION] > 336h"
 
         - name: immich-https
           group: external
           url: https://immich.${CLUSTER_DOMAIN}/api/server/ping
           <<: *default-endpoint
+          interval: 60s
           conditions: *https-tls-14d
 
         - name: jellyfin-https
           group: external
           url: https://jellyfin.${CLUSTER_DOMAIN}/health
           <<: *default-endpoint
+          interval: 60s
+          conditions: *https-tls-14d
+
+        - name: home-assistant-https
+          group: external
+          url: https://home.${CLUSTER_DOMAIN}/manifest.json
+          <<: *default-endpoint
+          interval: 60s
+          conditions: *https-tls-14d
+
+        - name: mealie-https
+          group: external
+          url: https://mealie.${CLUSTER_DOMAIN}/api/app/about
+          <<: *default-endpoint
+          interval: 60s
+          conditions: *https-tls-14d
+
+        - name: navidrome-https
+          group: external
+          url: https://navidrome.${CLUSTER_DOMAIN}/ping
+          <<: *default-endpoint
+          interval: 60s
+          conditions: *https-tls-14d
+
+        - name: n8n-https
+          group: external
+          url: https://n8n.${CLUSTER_DOMAIN}/healthz
+          <<: *default-endpoint
+          interval: 60s
+          conditions: *https-tls-14d
+
+        - name: gotify-https
+          group: external
+          url: https://gotify.${CLUSTER_DOMAIN}/health
+          <<: *default-endpoint
+          interval: 60s
+          conditions: *https-tls-14d
+
+        - name: kromgo-https
+          group: external
+          url: https://kromgo.${CLUSTER_DOMAIN}/readyz
+          <<: *default-endpoint
+          interval: 60s
           conditions: *https-tls-14d
 
       external-endpoints:

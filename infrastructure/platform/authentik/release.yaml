@@ -20,6 +20,15 @@ spec:
   releaseName: authentik
   values:
     global:
+      affinity:
+        podAntiAffinity: soft
+        nodeAffinity:
+          type: hard
+          matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: NotIn
+              values:
+                - rpi4-1
       env:
         - name: AUTHENTIK_POSTGRESQL__PASSWORD
           valueFrom:
@@ -61,10 +70,14 @@ spec:
           cpu: "1000m"
           memory: "1Gi"
     worker:
-      replicas: 2
+      # Serialize background tasks to avoid concurrent outpost_send_update
+      # deadlocks on guardian_role*permission tables in PostgreSQL.
+      replicas: 1
       pdb:
-        enabled: true
-        minAvailable: 1
+        enabled: false
+      env:
+        - name: AUTHENTIK_WORKER__THREADS
+          value: "1"
       envFrom:
         - secretRef:
             name: authentik-oidc-clients-secret
@@ -78,12 +91,3 @@ spec:
           memory: "1Gi"
     postgresql:
       enabled: false
-    redis:
-      enabled: true
-      resources:
-        requests:
-          cpu: "50m"
-          memory: "64Mi"
-        limits:
-          cpu: "200m"
-          memory: "128Mi"

@@ -140,6 +140,7 @@ jobs:
           find infrastructure -type f -name "*.yaml" -exec sed -i '/loadBalancerIP:/d' {} +
 
           yq -i '
+            .spec.values.alertmanager.config.route.receiver = "null" |
             del(.spec.values.alertmanager.config.route.routes[] | select(.receiver == "discord-receiver")) |
             del(.spec.values.alertmanager.config.receivers[] | select(.name == "discord-receiver")) |
             del(.spec.values.alertmanager.alertmanagerSpec.secrets[] | select(. == "alertmanager-discord-webhook-secret"))

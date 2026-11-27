@@ -37,12 +37,19 @@ spec:
           repeat_interval: 6h
           receiver: discord-receiver
           routes:
-            # Watchdog (always-firing deadman-switch probe) and InfoInhibitor
-            # (internal meta-alert that suppresses standalone info alerts) are
-            # not actionable notifications for Discord.
+            # InfoInhibitor (internal meta-alert that suppresses standalone info
+            # alerts) is not an actionable notification for Discord.
             - receiver: "null"
               matchers:
-                - alertname =~ "Watchdog|InfoInhibitor"
+                - alertname = "InfoInhibitor"
+            # Watchdog (always-firing deadman-switch alert) pushes a heartbeat
+            # every 5m to Gatus's prometheus-watchdog external endpoint (15m TTL).
+            - receiver: watchdog-gatus
+              matchers:
+                - alertname = "Watchdog"
+              group_wait: 10s
+              group_interval: 5m
+              repeat_interval: 5m
             - receiver: "null"
               matchers:
                 - severity = "info"
@@ -58,6 +65,14 @@ spec:
               repeat_interval: 6h
         receivers:
           - name: "null"
+          - name: watchdog-gatus
+            webhook_configs:
+              - url: http://gatus.gatus.svc.cluster.local/api/v1/endpoints/monitoring_prometheus-watchdog/external?success=true
+                send_resolved: false
+                http_config:
+                  authorization:
+                    type: Bearer
+                    credentials_file: /etc/alertmanager/secrets/alertmanager-watchdog-secret/token
           - name: discord-receiver
             discord_configs:
               - send_resolved: true
@@ -88,6 +103,7 @@ spec:
       alertmanagerSpec:
         secrets:
           - alertmanager-discord-webhook-secret
+          - alertmanager-watchdog-secret
         resources:
           requests:
             cpu: "10m"

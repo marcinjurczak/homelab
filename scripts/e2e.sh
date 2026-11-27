@@ -117,6 +117,7 @@ sync_and_patch_repo() {
     infrastructure/observability/logging/rustfs/release.yaml
 
   yq -i '
+    .spec.values.alertmanager.config.route.receiver = "null" |
     del(.spec.values.alertmanager.config.route.routes[] | select(.receiver == "discord-receiver")) |
     del(.spec.values.alertmanager.config.receivers[] | select(.name == "discord-receiver")) |
     del(.spec.values.alertmanager.alertmanagerSpec.secrets[] | select(. == "alertmanager-discord-webhook-secret"))

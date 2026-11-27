@@ -17,13 +17,17 @@ spec:
                 operator: NotIn
                 values:
                   - rpi4-1
+  postgresql:
+    parameters:
+      shared_buffers: "256MB"
+      work_mem: "8MB"
   resources:
     requests:
-      cpu: 50m
-      memory: 384Mi
+      cpu: 250m
+      memory: 512Mi
     limits:
-      cpu: 500m
-      memory: 1Gi
+      cpu: 2000m
+      memory: 1536Mi
   storage:
     size: 4Gi
   managed:

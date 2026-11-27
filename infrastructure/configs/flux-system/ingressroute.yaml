@@ -17,5 +17,4 @@ spec:
       services:
         - name: flux-operator
           port: 9080
-  tls:
-    secretName: homelab-tls
+  tls: {}

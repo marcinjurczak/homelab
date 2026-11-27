@@ -35,6 +35,9 @@ spec:
     spec:
       securityContext:
         fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      automountServiceAccountToken: false
       initContainers:
         - name: init-run-perms
           image: busybox:1.38.0
@@ -51,6 +54,12 @@ spec:
             runAsNonRoot: false
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+              add:
+                - CHOWN
+                - FOWNER
           volumeMounts:
             - name: run
               mountPath: /run
@@ -99,6 +108,9 @@ spec:
             runAsGroup: 1000
             readOnlyRootFilesystem: true
             allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
           volumeMounts:
             - name: qbitt-config
               mountPath: /config

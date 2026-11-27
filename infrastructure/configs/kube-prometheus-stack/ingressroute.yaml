@@ -20,5 +20,4 @@ spec:
               name: grafana
               secure: true
               sameSite: lax
-  tls:
-    secretName: homelab-tls
+  tls: {}

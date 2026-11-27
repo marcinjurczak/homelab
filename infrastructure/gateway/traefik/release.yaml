@@ -117,6 +117,8 @@ spec:
           name: default
           namespace: traefik
         spec:
+          certificates:
+            - secretName: homelab-tls
           defaultCertificate:
             secretName: homelab-tls
     service:

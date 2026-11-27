@@ -84,6 +84,7 @@ spec:
                 - ALL
               add:
                 - CHOWN
+                - DAC_OVERRIDE
                 - FOWNER
           volumeMounts:
             - name: app

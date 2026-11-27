@@ -1,0 +1,992 @@
+{
+  "name": "Alertmanager -> Colab Ollama Triage & Runbook",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "alertmanager-triage",
+        "authentication": "headerAuth",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "a1b2c3d4-0001-4000-8000-000000000001",
+      "name": "Alertmanager Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        200,
+        300
+      ],
+      "webhookId": "alertmanager-colab-triage",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_ALERTMANAGER_HEADER_CRED_ID",
+          "name": "Alertmanager Webhook Bearer"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const COOLDOWN_MS = 6 * 60 * 60 * 1000;\nconst DAILY_CAP = 10;\nconst MONTHLY_CAP = 150;\nconst IGNORED_ALERTS = new Set(['Watchdog', 'InfoInhibitor']);\n\nconst input = $input.first().json || {};\nconst payload = input.body && typeof input.body === 'object' ? input.body : input;\nconst rawAlerts = Array.isArray(payload.alerts) ? payload.alerts : [];\n\nconst firingAlerts = rawAlerts.filter((a) => {\n  if (!a || a.status !== 'firing') return false;\n  const labels = a.labels || {};\n  const alertname = String(labels.alertname || '');\n  const severity = String(labels.severity || '').toLowerCase();\n  if (IGNORED_ALERTS.has(alertname)) return false;\n  if (severity === 'info') return false;\n  return true;\n});\n\nif (firingAlerts.length === 0) {\n  return [];\n}\n\nconst sevRank = (sev) => {\n  const s = String(sev || '').toLowerCase();\n  if (s === 'critical') return 0;\n  if (s === 'warning') return 1;\n  return 2;\n};\n\nfiringAlerts.sort((a, b) => sevRank(a.labels?.severity) - sevRank(b.labels?.severity));\n\nconst staticData = $getWorkflowStaticData('global');\nstaticData.cooldowns = staticData.cooldowns || {};\nconst now = Date.now();\n\n// Prune expired cooldowns\nfor (const [k, ts] of Object.entries(staticData.cooldowns)) {\n  if (now - ts > COOLDOWN_MS) {\n    delete staticData.cooldowns[k];\n  }\n}\n\nconst unthrottled = firingAlerts.filter((a) => {\n  const alertname = a.labels?.alertname || 'UnknownAlert';\n  const namespace = a.labels?.namespace || 'cluster';\n  const key = `${alertname}::${namespace}`;\n  const lastSeen = staticData.cooldowns[key];\n  return !lastSeen || (now - lastSeen) >= COOLDOWN_MS;\n});\n\nif (unthrottled.length === 0) {\n  return [];\n}\n\nconst primary = unthrottled[0];\nconst alertname = String(primary.labels?.alertname || 'UnknownAlert');\nconst namespace = String(primary.labels?.namespace || 'default');\nconst severity = String(primary.labels?.severity || 'warning').toLowerCase();\nconst cooldownKey = `${alertname}::${namespace}`;\nstaticData.cooldowns[cooldownKey] = now;\n\nconst nowIso = new Date(now).toISOString();\nconst dayKey = nowIso.slice(0, 10);\nconst monthKey = nowIso.slice(0, 7);\n\nif (!staticData.daily || staticData.daily.date !== dayKey) {\n  staticData.daily = { date: dayKey, count: 0 };\n}\nif (!staticData.monthly || staticData.monthly.month !== monthKey) {\n  staticData.monthly = { month: monthKey, count: 0 };\n}\n\nconst budgetExceeded = staticData.daily.count >= DAILY_CAP || staticData.monthly.count >= MONTHLY_CAP;\nif (!budgetExceeded) {\n  staticData.daily.count += 1;\n  staticData.monthly.count += 1;\n}\n\nconst uuid = () => 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {\n  const r = Math.floor(Math.random() * 16);\n  const v = c === 'x' ? r : (r & 0x3) | 0x8;\n  return v.toString(16);\n});\n\nconst nowSec = Math.floor(now / 1000);\nconst safeNs = namespace.replace(/[^a-zA-Z0-9_-]/g, '');\nconst promAlertQuery = `ALERTS{alertstate=\"firing\",namespace=\"${safeNs}\"}`;\nconst promRestartQuery = `topk(10, sum by (pod, container) (increase(kube_pod_container_status_restarts_total{namespace=\"${safeNs}\"}[1h])) > 0)`;\nconst lokiQuery = `{namespace=\"${safeNs}\"} |~ \"(?i)(error|err|warn|fail|panic|fatal|oom|killed|backoff)\"`;\nconst lokiStartNs = String((now - 15 * 60 * 1000) * 1000000);\nconst lokiEndNs = String(now * 1000000);\n\nreturn [{\n  json: {\n    alertname,\n    namespace,\n    severity,\n    firedAtIso: nowIso,\n    firingCount: unthrottled.length,\n    primaryAlert: primary,\n    allAlertsSummary: unthrottled.slice(0, 10).map((a) => ({\n      labels: a.labels || {},\n      annotations: a.annotations || {},\n      startsAt: a.startsAt || null,\n    })),\n    commonLabels: payload.commonLabels || {},\n    commonAnnotations: payload.commonAnnotations || {},\n    externalURL: payload.externalURL || '',\n    budgetExceeded,\n    skipColab: budgetExceeded,\n    dailyRunCount: staticData.daily.count,\n    monthlyRunCount: staticData.monthly.count,\n    dailyCap: DAILY_CAP,\n    monthlyCap: MONTHLY_CAP,\n    runtimeIdBase: `homelab-triage-${nowSec}`,\n    requestIdL4: uuid(),\n    requestIdT4: uuid(),\n    executionId: uuid(),\n    promAlertQuery,\n    promRestartQuery,\n    lokiQuery,\n    lokiStartNs,\n    lokiEndNs,\n  },\n}];"
+      },
+      "id": "a1b2c3d4-0002-4000-8000-000000000002",
+      "name": "Filter & Budget Guard",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "http://prometheus-prometheus.monitoring.svc.cluster.local:9090/api/v1/query",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "query",
+              "value": "={{ $('Filter & Budget Guard').first().json.promAlertQuery }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "a1b2c3d4-0003-4000-8000-000000000003",
+      "name": "Query Prometheus Firing Alerts",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        680,
+        300
+      ],
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "http://prometheus-prometheus.monitoring.svc.cluster.local:9090/api/v1/query",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "query",
+              "value": "={{ $('Filter & Budget Guard').first().json.promRestartQuery }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "a1b2c3d4-0004-4000-8000-000000000004",
+      "name": "Query Prometheus Pod Restarts",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        920,
+        300
+      ],
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "http://loki.logging.svc.cluster.local:3100/loki/api/v1/query_range",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "query",
+              "value": "={{ $('Filter & Budget Guard').first().json.lokiQuery }}"
+            },
+            {
+              "name": "limit",
+              "value": "40"
+            },
+            {
+              "name": "start",
+              "value": "={{ $('Filter & Budget Guard').first().json.lokiStartNs }}"
+            },
+            {
+              "name": "end",
+              "value": "={{ $('Filter & Budget Guard').first().json.lokiEndNs }}"
+            },
+            {
+              "name": "direction",
+              "value": "BACKWARD"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Scope-OrgID",
+              "value": "1"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "a1b2c3d4-0005-4000-8000-000000000005",
+      "name": "Query Loki Recent Logs",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1160,
+        300
+      ],
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.github.com/repos/<GITHUB_OWNER>/<GITHUB_REPO>/contents/runbooks/README.md",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github.raw+json"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "a1b2c3d4-0006-4000-8000-000000000006",
+      "name": "Fetch Existing Runbooks Index",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1400,
+        300
+      ],
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const guard = $('Filter & Budget Guard').first().json;\n\nconst safeRead = (nodeName) => {\n  try {\n    return $(nodeName).first().json;\n  } catch (e) {\n    return { error: e.message };\n  }\n};\n\nconst promAlertsResp = safeRead('Query Prometheus Firing Alerts');\nconst promRestartsResp = safeRead('Query Prometheus Pod Restarts');\nconst lokiResp = safeRead('Query Loki Recent Logs');\nconst runbooksResp = safeRead('Fetch Existing Runbooks Index');\n\nconst promAlerts = (promAlertsResp?.data?.result || []).slice(0, 15).map((r) => ({\n  metric: r.metric || {},\n  value: r.value || null,\n}));\n\nconst promRestarts = (promRestartsResp?.data?.result || []).slice(0, 10).map((r) => ({\n  metric: r.metric || {},\n  value: r.value || null,\n}));\n\nconst lokiLines = [];\nconst streams = lokiResp?.data?.result || [];\nfor (const stream of streams) {\n  const pod = stream.stream?.pod || stream.stream?.app || stream.stream?.container || 'unknown';\n  const values = Array.isArray(stream.values) ? stream.values : [];\n  for (const [ts, line] of values) {\n    lokiLines.push(`[${pod}] ${String(line).slice(0, 300)}`);\n    if (lokiLines.join('\\n').length > 3800) break;\n  }\n  if (lokiLines.join('\\n').length > 3800) break;\n}\n\nlet runbooksIndex = '';\nif (typeof runbooksResp === 'string') {\n  runbooksIndex = runbooksResp.slice(0, 1500);\n} else if (typeof runbooksResp?.data === 'string') {\n  runbooksIndex = runbooksResp.data.slice(0, 1500);\n} else {\n  runbooksIndex = 'Existing runbooks index unavailable.';\n}\n\nconst evidence = {\n  alertname: guard.alertname,\n  namespace: guard.namespace,\n  severity: guard.severity,\n  fired_at: guard.firedAtIso,\n  firing_count: guard.firingCount,\n  primary_alert: guard.primaryAlert,\n  all_alerts_summary: guard.allAlertsSummary,\n  prometheus_firing_alerts: promAlerts,\n  prometheus_pod_restarts_1h: promRestarts,\n  loki_recent_error_logs: lokiLines,\n  existing_runbooks_index: runbooksIndex,\n};\n\nconst evidenceB64 = Buffer.from(JSON.stringify(evidence), 'utf8').toString('base64');\n\nconst buildRunnerScript = (modelName, gpuTier) => `import base64\nimport json\nimport os\nimport shutil\nimport subprocess\nimport time\nimport urllib.request\n\nMODEL_NAME = ${JSON.stringify(modelName)}\nGPU_TIER = ${JSON.stringify(gpuTier)}\nEVIDENCE_B64 = ${JSON.stringify(evidenceB64)}\nOLLAMA_HOST = \"127.0.0.1:11434\"\nOLLAMA_URL = f\"http://{OLLAMA_HOST}\"\nSTART_MARKER = \"<<<TRIAGE_JSON_START>>>\"\nEND_MARKER = \"<<<TRIAGE_JSON_END>>>\"\n\nSYSTEM_PROMPT = \"\"\"You are a senior Kubernetes, FluxCD, and Prometheus SRE triaging a firing homelab alert.\nFollow these strict rules:\n1. Base every claim strictly on the provided Alertmanager payload, Prometheus query output, Loki logs, and existing runbook index. Never invent pod names, node names, metrics, or log lines not present in the evidence.\n2. If evidence is missing or inconclusive, explicitly state what is missing and provide read-only commands to collect it.\n3. Recommend strictly read-only triage commands first, followed by safe mitigation steps (preferring GitOps/Flux commits over live cluster mutations) and verification commands.\n4. Output clean GitHub-flavored Markdown following this exact 5-section structure:\n\n# Runbook: <Alertname> (<Namespace>)\n\n## Alerts\n\n- \\`<Alertname>\\` (\\`severity=<severity>\\`)\n\n## Symptom\n\n<1-3 sentences summarizing the firing alert and observed evidence>\n\n## Triage (Read-Only)\n\n\\`\\`\\`bash\n<kubectl / flux / promql read-only checks>\n\\`\\`\\`\n\n## Mitigation\n\n1. **<Most likely cause>**: <safe step + rollback note>\n2. **<Secondary cause>**: <safe step>\n\n## Verification\n\n\\`\\`\\`bash\n<commands to confirm recovery and alert clearance>\n\\`\\`\\`\n\"\"\"\n\ndef wait_for_ollama(timeout_sec=30):\n    deadline = time.monotonic() + timeout_sec\n    last_err = \"unknown\"\n    while time.monotonic() < deadline:\n        try:\n            with urllib.request.urlopen(f\"{OLLAMA_URL}/api/tags\", timeout=2) as resp:\n                if resp.status == 200:\n                    return\n        except Exception as exc:\n            last_err = str(exc)\n        time.sleep(1)\n    raise RuntimeError(f\"Ollama failed to start in {timeout_sec}s: {last_err}\")\n\nt_start = time.monotonic()\ntimings = {}\nserver_proc = None\ntry:\n    evidence_obj = json.loads(base64.b64decode(EVIDENCE_B64.encode(\"utf-8\")).decode(\"utf-8\"))\n    t0 = time.monotonic()\n    if shutil.which(\"ollama\") is None:\n        subprocess.run(\"curl -fsSL https://ollama.com/install.sh | sh\", shell=True, check=True, timeout=180)\n    timings[\"ollama_install\"] = round(time.monotonic() - t0, 2)\n    env = os.environ.copy()\n    env[\"OLLAMA_HOST\"] = OLLAMA_HOST\n    server_proc = subprocess.Popen([\"ollama\", \"serve\"], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)\n    wait_for_ollama(30)\n    t1 = time.monotonic()\n    subprocess.run([\"ollama\", \"pull\", MODEL_NAME], env=env, check=True, timeout=240, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)\n    timings[\"model_pull\"] = round(time.monotonic() - t1, 2)\n    payload = {\n        \"model\": MODEL_NAME,\n        \"stream\": False,\n        \"options\": {\"temperature\": 0.2, \"num_ctx\": 8192},\n        \"messages\": [\n            {\"role\": \"system\", \"content\": SYSTEM_PROMPT},\n            {\"role\": \"user\", \"content\": \"Investigate this firing homelab alert and write a concise fix runbook.\\n\\n### Evidence Bundle (JSON)\\n\\`\\`\\`json\\n\" + json.dumps(evidence_obj, indent=2) + \"\\n\\`\\`\\`\"},\n        ],\n    }\n    t2 = time.monotonic()\n    req = urllib.request.Request(f\"{OLLAMA_URL}/api/chat\", data=json.dumps(payload).encode(\"utf-8\"), headers={\"Content-Type\": \"application/json\"}, method=\"POST\")\n    with urllib.request.urlopen(req, timeout=180) as resp:\n        chat_data = json.loads(resp.read().decode(\"utf-8\"))\n    timings[\"inference\"] = round(time.monotonic() - t2, 2)\n    timings[\"total\"] = round(time.monotonic() - t_start, 2)\n    runbook_md = chat_data.get(\"message\", {}).get(\"content\", \"\").strip()\n    if not runbook_md:\n        raise RuntimeError(\"Empty response from Ollama\")\n    first_lines = [line.strip() for line in runbook_md.splitlines() if line.strip() and not line.startswith(\"#\")]\n    summary = first_lines[0][:280] if first_lines else \"Runbook generated via ephemeral Colab Ollama.\"\n    out = {\"ok\": True, \"gpu_tier\": GPU_TIER, \"model\": MODEL_NAME, \"timings_sec\": timings, \"summary\": summary, \"runbook_markdown\": runbook_md}\nexcept Exception as exc:\n    timings[\"total\"] = round(time.monotonic() - t_start, 2)\n    out = {\"ok\": False, \"gpu_tier\": GPU_TIER, \"model\": MODEL_NAME, \"timings_sec\": timings, \"error\": str(exc)}\nfinally:\n    if server_proc is not None and server_proc.poll() is None:\n        server_proc.terminate()\n        try:\n            server_proc.wait(timeout=5)\n        except subprocess.TimeoutExpired:\n            server_proc.kill()\n\nprint(START_MARKER)\nprint(json.dumps(out))\nprint(END_MARKER)\n`;\n\nconst summaryAnnotation = guard.primaryAlert?.annotations?.summary || guard.primaryAlert?.annotations?.description || 'No alert annotation summary provided.';\nconst rawFallbackMarkdown = [\n  `# Runbook: ${guard.alertname} (${guard.namespace})`,\n  '',\n  '## Alerts',\n  '',\n  `- \\`${guard.alertname}\\` (\\`severity=${guard.severity}\\`, \\`namespace=${guard.namespace}\\`)`,\n  '',\n  '## Symptom',\n  '',\n  summaryAnnotation,\n  '',\n  '## Triage (Read-Only)',\n  '',\n  '```bash',\n  `kubectl -n ${guard.namespace} get pods -o wide`,\n  `kubectl -n ${guard.namespace} get events --sort-by='.lastTimestamp' | tail -n 30`,\n  'flux get all -A',\n  '```',\n  '',\n  '## Raw Evidence Snapshot',\n  '',\n  `- **Prometheus firing alerts in namespace**: ${promAlerts.length}`,\n  `- **Pods with 1h restarts**: ${promRestarts.length}`,\n  '- **Recent Loki error/warning lines**:',\n  '',\n  '```text',\n  lokiLines.length > 0 ? lokiLines.slice(0, 20).join('\\n') : 'No matching Loki error/warn log lines found in the last 15m.',\n  '```',\n  '',\n  '## Verification',\n  '',\n  '```bash',\n  `kubectl -n ${guard.namespace} get pods`,\n  '```',\n].join('\\n');\n\nreturn [{\n  json: {\n    ...guard,\n    evidence,\n    rawFallbackMarkdown,\n    pythonScriptL4: buildRunnerScript('qwen2.5:14b', 'L4'),\n    pythonScriptT4: buildRunnerScript('qwen2.5:7b', 'T4'),\n  },\n}];"
+      },
+      "id": "a1b2c3d4-0007-4000-8000-000000000007",
+      "name": "Prepare Colab Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1640,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-budget-allows",
+              "leftValue": "={{ $json.skipColab }}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-0008-4000-8000-000000000008",
+      "name": "Budget Allows Colab?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1880,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://colaboratory.googleapis.com/mcp",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleOAuth2Api",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json, text/event-stream"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ jsonrpc: '2.0', method: 'tools/call', params: { name: 'create_runtime', arguments: { runtime: { runtimeSpec: { variant: 'GPU', accelerator: 'L4', shape: 'Standard' } }, runtimeId: $json.runtimeIdBase, requestId: $json.requestIdL4 } }, id: 1 }) }}",
+        "options": {
+          "timeout": 300000
+        }
+      },
+      "id": "a1b2c3d4-0009-4000-8000-000000000009",
+      "name": "Create Colab Runtime (L4)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2140,
+        180
+      ],
+      "continueOnFail": true,
+      "credentials": {
+        "googleOAuth2Api": {
+          "id": "REPLACE_GOOGLE_COLAB_OAUTH_CRED_ID",
+          "name": "Google Colab OAuth2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const prep = $('Prepare Colab Payload').first().json;\nconst raw = $input.first().json;\n\nconst parseMcpResponse = (inputObj) => {\n  if (!inputObj || inputObj.error) {\n    return { ok: false, error: JSON.stringify(inputObj?.error || 'HTTP error') };\n  }\n  let rpc = inputObj;\n  if (typeof inputObj.data === 'string') {\n    const dataLines = inputObj.data\n      .split('\\n')\n      .filter((l) => l.startsWith('data:'))\n      .map((l) => l.slice(5).trim())\n      .filter(Boolean);\n    const candidate = dataLines.length > 0 ? dataLines[dataLines.length - 1] : inputObj.data;\n    try {\n      rpc = JSON.parse(candidate);\n    } catch (e) {\n      return { ok: false, error: `Unparsable SSE/JSON: ${e.message}` };\n    }\n  }\n  if (rpc.error) {\n    return { ok: false, error: JSON.stringify(rpc.error) };\n  }\n  const result = rpc.result || rpc;\n  if (result.isError) {\n    return { ok: false, error: JSON.stringify(result.content || result) };\n  }\n  if (result.structuredContent?.name) {\n    return { ok: true, runtimeName: result.structuredContent.name };\n  }\n  if (result.name) {\n    return { ok: true, runtimeName: result.name };\n  }\n  const textBlock = Array.isArray(result.content)\n    ? result.content.map((c) => c.text || '').join('\\n')\n    : JSON.stringify(result);\n  try {\n    const inner = JSON.parse(textBlock);\n    if (inner.name) return { ok: true, runtimeName: inner.name };\n  } catch (_) {\n    // Fallback regex search for runtimes/<id>\n  }\n  const match = textBlock.match(/runtimes\\/[a-zA-Z0-9_-]+/);\n  if (match) return { ok: true, runtimeName: match[0] };\n  return { ok: false, error: `Missing runtime name in response: ${textBlock.slice(0, 300)}` };\n};\n\nconst parsed = parseMcpResponse(raw);\nreturn [{\n  json: {\n    runtimeReady: parsed.ok,\n    runtimeName: parsed.runtimeName || `runtimes/${prep.runtimeIdBase}`,\n    gpuTier: 'L4',\n    model: 'qwen2.5:14b',\n    executionId: prep.executionId,\n    pythonScript: prep.pythonScriptL4,\n    l4Error: parsed.ok ? null : parsed.error,\n  },\n}];"
+      },
+      "id": "a1b2c3d4-0010-4000-8000-000000000010",
+      "name": "Parse L4 Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2380,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-l4-ready",
+              "leftValue": "={{ $json.runtimeReady }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-0011-4000-8000-000000000011",
+      "name": "IF L4 Ready?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2620,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://colaboratory.googleapis.com/mcp",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleOAuth2Api",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json, text/event-stream"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ jsonrpc: '2.0', method: 'tools/call', params: { name: 'create_runtime', arguments: { runtime: { runtimeSpec: { variant: 'GPU', accelerator: 'T4', shape: 'Standard' } }, runtimeId: $('Prepare Colab Payload').first().json.runtimeIdBase + '-t4', requestId: $('Prepare Colab Payload').first().json.requestIdT4 } }, id: 1 }) }}",
+        "options": {
+          "timeout": 300000
+        }
+      },
+      "id": "a1b2c3d4-0012-4000-8000-000000000012",
+      "name": "Create Colab Runtime (T4 Fallback)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2860,
+        320
+      ],
+      "continueOnFail": true,
+      "credentials": {
+        "googleOAuth2Api": {
+          "id": "REPLACE_GOOGLE_COLAB_OAUTH_CRED_ID",
+          "name": "Google Colab OAuth2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const prep = $('Prepare Colab Payload').first().json;\nconst raw = $input.first().json;\n\nconst parseMcpResponse = (inputObj) => {\n  if (!inputObj || inputObj.error) {\n    return { ok: false, error: JSON.stringify(inputObj?.error || 'HTTP error') };\n  }\n  let rpc = inputObj;\n  if (typeof inputObj.data === 'string') {\n    const dataLines = inputObj.data\n      .split('\\n')\n      .filter((l) => l.startsWith('data:'))\n      .map((l) => l.slice(5).trim())\n      .filter(Boolean);\n    const candidate = dataLines.length > 0 ? dataLines[dataLines.length - 1] : inputObj.data;\n    try {\n      rpc = JSON.parse(candidate);\n    } catch (e) {\n      return { ok: false, error: `Unparsable SSE/JSON: ${e.message}` };\n    }\n  }\n  if (rpc.error) {\n    return { ok: false, error: JSON.stringify(rpc.error) };\n  }\n  const result = rpc.result || rpc;\n  if (result.isError) {\n    return { ok: false, error: JSON.stringify(result.content || result) };\n  }\n  if (result.structuredContent?.name) {\n    return { ok: true, runtimeName: result.structuredContent.name };\n  }\n  if (result.name) {\n    return { ok: true, runtimeName: result.name };\n  }\n  const textBlock = Array.isArray(result.content)\n    ? result.content.map((c) => c.text || '').join('\\n')\n    : JSON.stringify(result);\n  try {\n    const inner = JSON.parse(textBlock);\n    if (inner.name) return { ok: true, runtimeName: inner.name };\n  } catch (_) {\n    // Fallback regex search for runtimes/<id>\n  }\n  const match = textBlock.match(/runtimes\\/[a-zA-Z0-9_-]+/);\n  if (match) return { ok: true, runtimeName: match[0] };\n  return { ok: false, error: `Missing runtime name in response: ${textBlock.slice(0, 300)}` };\n};\n\nconst parsed = parseMcpResponse(raw);\nreturn [{\n  json: {\n    runtimeReady: parsed.ok,\n    runtimeName: parsed.runtimeName || `runtimes/${prep.runtimeIdBase}-t4`,\n    gpuTier: 'T4',\n    model: 'qwen2.5:7b',\n    executionId: prep.executionId,\n    pythonScript: prep.pythonScriptT4,\n    t4Error: parsed.ok ? null : parsed.error,\n  },\n}];"
+      },
+      "id": "a1b2c3d4-0013-4000-8000-000000000013",
+      "name": "Parse T4 Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3100,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-t4-ready",
+              "leftValue": "={{ $json.runtimeReady }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-0014-4000-8000-000000000014",
+      "name": "IF T4 Ready?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3340,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all();"
+      },
+      "id": "a1b2c3d4-0015-4000-8000-000000000015",
+      "name": "Active Runtime Context",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3600,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://colaboratory.googleapis.com/mcp",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleOAuth2Api",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json, text/event-stream"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ jsonrpc: '2.0', method: 'tools/call', params: { name: 'create_session', arguments: { parent: $('Active Runtime Context').first().json.runtimeName, sessionId: 'triage', session: {} } }, id: 2 }) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "a1b2c3d4-0016-4000-8000-000000000016",
+      "name": "Create Colab Session",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3840,
+        180
+      ],
+      "continueOnFail": true,
+      "credentials": {
+        "googleOAuth2Api": {
+          "id": "REPLACE_GOOGLE_COLAB_OAUTH_CRED_ID",
+          "name": "Google Colab OAuth2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://colaboratory.googleapis.com/mcp",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleOAuth2Api",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json, text/event-stream"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ jsonrpc: '2.0', method: 'tools/call', params: { name: 'execute_code', arguments: { name: $('Active Runtime Context').first().json.runtimeName + '/sessions/triage', code: $('Active Runtime Context').first().json.pythonScript, executionId: $('Active Runtime Context').first().json.executionId } }, id: 3 }) }}",
+        "options": {
+          "timeout": 480000
+        }
+      },
+      "id": "a1b2c3d4-0017-4000-8000-000000000017",
+      "name": "Execute Ollama Triage on Colab",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4080,
+        180
+      ],
+      "continueOnFail": true,
+      "credentials": {
+        "googleOAuth2Api": {
+          "id": "REPLACE_GOOGLE_COLAB_OAUTH_CRED_ID",
+          "name": "Google Colab OAuth2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://colaboratory.googleapis.com/mcp",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleOAuth2Api",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json, text/event-stream"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ jsonrpc: '2.0', method: 'tools/call', params: { name: 'delete_runtime', arguments: { name: $('Active Runtime Context').first().json.runtimeName, allowMissing: true } }, id: 4 }) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "a1b2c3d4-0018-4000-8000-000000000018",
+      "name": "Delete Colab Runtime (Guaranteed Cleanup)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4320,
+        180
+      ],
+      "continueOnFail": true,
+      "credentials": {
+        "googleOAuth2Api": {
+          "id": "REPLACE_GOOGLE_COLAB_OAUTH_CRED_ID",
+          "name": "Google Colab OAuth2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const prep = $('Prepare Colab Payload').first().json;\n\nconst safeRead = (nodeName) => {\n  try {\n    return $(nodeName).first().json;\n  } catch (_) {\n    return null;\n  }\n};\n\nconst ctx = safeRead('Active Runtime Context');\nconst execResp = safeRead('Execute Ollama Triage on Colab');\nconst delResp = safeRead('Delete Colab Runtime (Guaranteed Cleanup)');\n\nconst extractStdout = (inputObj) => {\n  if (!inputObj || inputObj.error) return '';\n  let rpc = inputObj;\n  if (typeof inputObj.data === 'string') {\n    const dataLines = inputObj.data\n      .split('\\n')\n      .filter((l) => l.startsWith('data:'))\n      .map((l) => l.slice(5).trim())\n      .filter(Boolean);\n    const candidate = dataLines.length > 0 ? dataLines[dataLines.length - 1] : inputObj.data;\n    try {\n      rpc = JSON.parse(candidate);\n    } catch (_) {\n      return inputObj.data;\n    }\n  }\n  const result = rpc?.result || rpc;\n  const chunks = [];\n  if (typeof result?.stdout === 'string') chunks.push(result.stdout);\n  if (typeof result?.structuredContent?.stdout === 'string') chunks.push(result.structuredContent.stdout);\n  if (Array.isArray(result?.content)) {\n    for (const c of result.content) {\n      if (typeof c?.text === 'string') chunks.push(c.text);\n    }\n  }\n  return chunks.join('\\n');\n};\n\nlet mode = 'raw_telemetry_fallback';\nlet gpuTier = 'none';\nlet model = 'none';\nlet timingsSec = {};\nlet summary = prep.primaryAlert?.annotations?.summary || 'Raw telemetry snapshot (Colab LLM did not execute).';\nlet runbookBody = prep.rawFallbackMarkdown;\nlet colabError = null;\n\nif (prep.budgetExceeded) {\n  mode = 'raw_telemetry_budget_cap';\n  colabError = `Credit guard active (daily ${prep.dailyRunCount}/${prep.dailyCap}, monthly ${prep.monthlyRunCount}/${prep.monthlyCap}).`;\n} else if (!ctx) {\n  mode = 'raw_telemetry_colab_unavailable';\n  const l4 = safeRead('Parse L4 Result');\n  const t4 = safeRead('Parse T4 Result');\n  colabError = `L4=${l4?.l4Error || 'unknown'} | T4=${t4?.t4Error || 'unknown'}`;\n} else {\n  gpuTier = ctx.gpuTier || 'unknown';\n  model = ctx.model || 'unknown';\n  const stdoutText = extractStdout(execResp);\n  const m = stdoutText.match(/<<<TRIAGE_JSON_START>>>\\s*([\\s\\S]*?)\\s*<<<TRIAGE_JSON_END>>>/);\n  if (m) {\n    try {\n      const parsed = JSON.parse(m[1]);\n      if (parsed.ok && parsed.runbook_markdown) {\n        mode = 'colab_ollama';\n        timingsSec = parsed.timings_sec || {};\n        summary = parsed.summary || summary;\n        runbookBody = parsed.runbook_markdown;\n      } else {\n        mode = 'raw_telemetry_colab_error';\n        colabError = parsed.error || 'Colab runner returned ok=false';\n      }\n    } catch (e) {\n      mode = 'raw_telemetry_parse_error';\n      colabError = e.message;\n    }\n  } else {\n    mode = 'raw_telemetry_no_marker';\n    colabError = execResp?.error ? JSON.stringify(execResp.error) : 'No sentinel markers found in execute_code stdout.';\n  }\n}\n\nconst runtimeDeleted = ctx ? !(delResp?.error) : true;\nconst metadataBlock = [\n  `> **Mode:** \\`${mode}\\` | **GPU:** \\`${gpuTier}\\` | **Model:** \\`${model}\\` | **Runtime Teardown:** \\`${runtimeDeleted ? 'deleted' : 'check-reaper'}\\``,  timingsSec.total ? `> **Timings (s):** install=${timingsSec.ollama_install ?? '?'}, pull=${timingsSec.model_pull ?? '?'}, inference=${timingsSec.inference ?? '?'}, total=${timingsSec.total}` : null,\n  colabError ? `> **Fallback Reason:** ${colabError}` : null,\n  '',\n].filter(Boolean).join('\\n');\n\nconst runbookMarkdown = `${metadataBlock}\\n${runbookBody}`;\nconst issueTitle = `[Alert Triage] ${prep.severity}: ${prep.alertname} (${prep.namespace})`;\n\nconst d = new Date(prep.firedAtIso);\nconst pad = (n) => String(n).padStart(2, '0');\nconst stamp = `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())} ${pad(d.getUTCHours())}-${pad(d.getUTCMinutes())}`;\nconst safeSlug = prep.alertname.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50) || 'alert';\nconst obsidianFilename = `${stamp} - ${safeSlug}.md`;\n\nconst obsidianContent = [\n  '---',\n  'tags: [homelab, alert-triage, runbook]',\n  `alertname: ${prep.alertname}`,\n  `namespace: ${prep.namespace}`,\n  `severity: ${prep.severity}`,\n  `created: ${prep.firedAtIso}`,\n  `mode: ${mode}`,\n  `gpu_tier: ${gpuTier}`,\n  `model: ${model}`,\n  '---',\n  '',\n  runbookMarkdown,\n].join('\\n');\n\nconst discordBase = [\n  `**[${prep.severity.toUpperCase()}] ${prep.alertname}** in \\`${prep.namespace}\\``,\n  `Mode: \\`${mode}\\` | GPU: \\`${gpuTier}\\` | Model: \\`${model}\\``,\n  '',\n  summary,\n  '',\n  runbookBody.slice(0, 1200),\n].join('\\n').slice(0, 1750);\n\nconst gotifyTitle = `[${prep.severity.toUpperCase()}] ${prep.alertname} (${prep.namespace})`;\nconst gotifyMessageBase = `Mode: ${mode} (${gpuTier}/${model})\\n\\n${summary}`.slice(0, 650);\nconst gotifyPriority = prep.severity === 'critical' ? 7 : 5;\n\nreturn [{\n  json: {\n    alertname: prep.alertname,\n    namespace: prep.namespace,\n    severity: prep.severity,\n    mode,\n    gpuTier,\n    model,\n    issueTitle,\n    runbookMarkdown,\n    obsidianFilename,\n    obsidianContent,\n    discordBase,\n    gotifyTitle,\n    gotifyMessageBase,\n    gotifyPriority,\n  },\n}];"
+      },
+      "id": "a1b2c3d4-0019-4000-8000-000000000019",
+      "name": "Format Final Outputs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4580,
+        360
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.github.com/repos/<GITHUB_OWNER>/<GITHUB_REPO>/issues",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-GitHub-Api-Version",
+              "value": "2022-11-28"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ title: $json.issueTitle, body: $json.runbookMarkdown, labels: ['alert-triage', $json.severity] }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "a1b2c3d4-0020-4000-8000-000000000020",
+      "name": "Create GitHub Issue",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4820,
+        360
+      ],
+      "continueOnFail": true,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_GITHUB_PAT_HEADER_CRED_ID",
+          "name": "GitHub Issues Bearer"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "<DISCORD_WEBHOOK_URL>",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ content: $('Format Final Outputs').first().json.discordBase + ($json.html_url ? '\\n\\nRunbook Issue: ' + $json.html_url : '') }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "a1b2c3d4-0021-4000-8000-000000000021",
+      "name": "Notify Discord",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        5080,
+        200
+      ],
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://gotify-headless.gotify.svc.cluster.local/message",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ title: $('Format Final Outputs').first().json.gotifyTitle, message: $('Format Final Outputs').first().json.gotifyMessageBase + ($json.html_url ? '\\n\\nRunbook: ' + $json.html_url : ''), priority: $('Format Final Outputs').first().json.gotifyPriority }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "a1b2c3d4-0022-4000-8000-000000000022",
+      "name": "Notify Gotify",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        5080,
+        360
+      ],
+      "continueOnFail": true,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_GOTIFY_HEADER_CRED_ID",
+          "name": "Gotify App Token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const formatted = $('Format Final Outputs').first().json;\nconst binaryData = await this.helpers.prepareBinaryData(\n  Buffer.from(formatted.obsidianContent, 'utf8'),\n  formatted.obsidianFilename,\n  'text/markdown'\n);\nreturn [{\n  json: {\n    obsidianFilename: formatted.obsidianFilename,\n    obsidianContent: formatted.obsidianContent,\n  },\n  binary: {\n    data: binaryData,\n  },\n}];"
+      },
+      "id": "a1b2c3d4-0023-4000-8000-000000000023",
+      "name": "Build Obsidian Binary File",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5080,
+        520
+      ],
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "=/home/node/.n8n-files/obsidian-runbooks/{{ $json.obsidianFilename }}",
+        "dataPropertyName": "data",
+        "options": {}
+      },
+      "id": "a1b2c3d4-0024-4000-8000-000000000024",
+      "name": "Write Obsidian Markdown File",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        5320,
+        520
+      ],
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "=https://<OBSIDIAN_REST_HOST>/vault/Homelab/Runbooks/{{ $json.obsidianFilename }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer <OBSIDIAN_REST_TOKEN>"
+            },
+            {
+              "name": "Content-Type",
+              "value": "text/markdown"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "text/markdown",
+        "body": "={{ $('Build Obsidian Binary File').first().json.obsidianContent }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "a1b2c3d4-0025-4000-8000-000000000025",
+      "name": "Obsidian Webhook (Optional)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        5560,
+        520
+      ],
+      "disabled": true,
+      "continueOnFail": true
+    }
+  ],
+  "connections": {
+    "Alertmanager Webhook": {
+      "main": [
+        [
+          {
+            "node": "Filter & Budget Guard",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter & Budget Guard": {
+      "main": [
+        [
+          {
+            "node": "Query Prometheus Firing Alerts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Query Prometheus Firing Alerts": {
+      "main": [
+        [
+          {
+            "node": "Query Prometheus Pod Restarts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Query Prometheus Pod Restarts": {
+      "main": [
+        [
+          {
+            "node": "Query Loki Recent Logs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Query Loki Recent Logs": {
+      "main": [
+        [
+          {
+            "node": "Fetch Existing Runbooks Index",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Existing Runbooks Index": {
+      "main": [
+        [
+          {
+            "node": "Prepare Colab Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Colab Payload": {
+      "main": [
+        [
+          {
+            "node": "Budget Allows Colab?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Budget Allows Colab?": {
+      "main": [
+        [
+          {
+            "node": "Create Colab Runtime (L4)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Format Final Outputs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Colab Runtime (L4)": {
+      "main": [
+        [
+          {
+            "node": "Parse L4 Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse L4 Result": {
+      "main": [
+        [
+          {
+            "node": "IF L4 Ready?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF L4 Ready?": {
+      "main": [
+        [
+          {
+            "node": "Active Runtime Context",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create Colab Runtime (T4 Fallback)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Colab Runtime (T4 Fallback)": {
+      "main": [
+        [
+          {
+            "node": "Parse T4 Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse T4 Result": {
+      "main": [
+        [
+          {
+            "node": "IF T4 Ready?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF T4 Ready?": {
+      "main": [
+        [
+          {
+            "node": "Active Runtime Context",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Format Final Outputs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Active Runtime Context": {
+      "main": [
+        [
+          {
+            "node": "Create Colab Session",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Colab Session": {
+      "main": [
+        [
+          {
+            "node": "Execute Ollama Triage on Colab",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute Ollama Triage on Colab": {
+      "main": [
+        [
+          {
+            "node": "Delete Colab Runtime (Guaranteed Cleanup)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete Colab Runtime (Guaranteed Cleanup)": {
+      "main": [
+        [
+          {
+            "node": "Format Final Outputs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Final Outputs": {
+      "main": [
+        [
+          {
+            "node": "Create GitHub Issue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create GitHub Issue": {
+      "main": [
+        [
+          {
+            "node": "Notify Discord",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Notify Gotify",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Build Obsidian Binary File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Obsidian Binary File": {
+      "main": [
+        [
+          {
+            "node": "Write Obsidian Markdown File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write Obsidian Markdown File": {
+      "main": [
+        [
+          {
+            "node": "Obsidian Webhook (Optional)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "11111111-1111-4111-8111-111111111111",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

@@ -1,0 +1,205 @@
+{
+  "name": "Colab Runtime Reaper (15m TTL Watchdog)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 15
+            }
+          ]
+        }
+      },
+      "id": "b1b2c3d4-0001-4000-8000-000000000001",
+      "name": "Every 15 Minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        200,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://colaboratory.googleapis.com/mcp",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleOAuth2Api",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json, text/event-stream"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ jsonrpc: '2.0', method: 'tools/call', params: { name: 'list_runtimes', arguments: {} }, id: 1 }) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "b1b2c3d4-0002-4000-8000-000000000002",
+      "name": "List Colab Runtimes",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        300
+      ],
+      "credentials": {
+        "googleOAuth2Api": {
+          "id": "REPLACE_GOOGLE_COLAB_OAUTH_CRED_ID",
+          "name": "Google Colab OAuth2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const MAX_AGE_SEC = 900;\nconst raw = $input.first().json;\n\nlet rpc = raw;\nif (typeof raw?.data === 'string') {\n  const dataLines = raw.data\n    .split('\\n')\n    .filter((l) => l.startsWith('data:'))\n    .map((l) => l.slice(5).trim())\n    .filter(Boolean);\n  const candidate = dataLines.length > 0 ? dataLines[dataLines.length - 1] : raw.data;\n  rpc = JSON.parse(candidate);\n}\n\nconst result = rpc?.result || rpc || {};\nlet runtimes = [];\nif (Array.isArray(result.structuredContent?.runtimes)) {\n  runtimes = result.structuredContent.runtimes;\n} else if (Array.isArray(result.runtimes)) {\n  runtimes = result.runtimes;\n} else if (Array.isArray(result.content)) {\n  const joined = result.content.map((c) => c.text || '').join('\\n');\n  try {\n    const parsed = JSON.parse(joined);\n    if (Array.isArray(parsed.runtimes)) runtimes = parsed.runtimes;\n  } catch (_) {\n    const matches = joined.match(/runtimes\\/homelab-triage-\\d+(?:-t4)?/g) || [];\n    runtimes = [...new Set(matches)].map((name) => ({ name }));\n  }\n}\n\nconst nowSec = Math.floor(Date.now() / 1000);\nconst stale = [];\n\nfor (const rt of runtimes) {\n  const name = String(rt?.name || '');\n  const m = name.match(/^runtimes\\/homelab-triage-(\\d+)(?:-t4)?$/);\n  if (!m) continue;\n  const createdSec = parseInt(m[1], 10);\n  const ageSec = nowSec - createdSec;\n  if (ageSec > MAX_AGE_SEC) {\n    stale.push({\n      json: {\n        runtimeName: name,\n        ageMinutes: Math.round(ageSec / 60),\n      },\n    });\n  }\n}\n\nreturn stale;"
+      },
+      "id": "b1b2c3d4-0003-4000-8000-000000000003",
+      "name": "Find Stale Homelab Runtimes",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        680,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://colaboratory.googleapis.com/mcp",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleOAuth2Api",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json, text/event-stream"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ jsonrpc: '2.0', method: 'tools/call', params: { name: 'delete_runtime', arguments: { name: $json.runtimeName, allowMissing: true } }, id: 2 }) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "b1b2c3d4-0004-4000-8000-000000000004",
+      "name": "Delete Stale Runtime",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        920,
+        300
+      ],
+      "continueOnFail": true,
+      "credentials": {
+        "googleOAuth2Api": {
+          "id": "REPLACE_GOOGLE_COLAB_OAUTH_CRED_ID",
+          "name": "Google Colab OAuth2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://gotify-headless.gotify.svc.cluster.local/message",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ title: '[Colab Reaper] Reaped orphaned GPU runtime', message: 'Deleted stale runtime ' + $('Find Stale Homelab Runtimes').item.json.runtimeName + ' (age ~' + $('Find Stale Homelab Runtimes').item.json.ageMinutes + 'm).', priority: 6 }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "b1b2c3d4-0005-4000-8000-000000000005",
+      "name": "Alert on Reaped Runtime",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1160,
+        300
+      ],
+      "continueOnFail": true,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_GOTIFY_HEADER_CRED_ID",
+          "name": "Gotify App Token"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Every 15 Minutes": {
+      "main": [
+        [
+          {
+            "node": "List Colab Runtimes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List Colab Runtimes": {
+      "main": [
+        [
+          {
+            "node": "Find Stale Homelab Runtimes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Stale Homelab Runtimes": {
+      "main": [
+        [
+          {
+            "node": "Delete Stale Runtime",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete Stale Runtime": {
+      "main": [
+        [
+          {
+            "node": "Alert on Reaped Runtime",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "22222222-2222-4222-8222-222222222222",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

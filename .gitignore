@@ -16,3 +16,5 @@ ansible/inventory.ini
 CLAUDE.md'
 plans/
 investigations/
+__pycache__/
+*.py[cod]

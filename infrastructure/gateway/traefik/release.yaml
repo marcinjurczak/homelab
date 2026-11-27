@@ -80,6 +80,7 @@ spec:
         ingressClass: traefik-external
         allowExternalNameServices: false
         allowCrossNamespace: true
+        defaultTLSResourcesNamespace: traefik
       kubernetesIngress:
         enabled: true
         allowExternalNameServices: false
@@ -87,6 +88,37 @@ spec:
           enabled: false
     rbac:
       enabled: true
+    extraObjects:
+      - apiVersion: traefik.io/v1alpha1
+        kind: Middleware
+        metadata:
+          name: default-headers
+          namespace: traefik
+        spec:
+          headers:
+            contentTypeNosniff: true
+            forceSTSHeader: true
+            stsIncludeSubdomains: true
+            stsPreload: true
+            stsSeconds: 15552000
+            referrerPolicy: strict-origin-when-cross-origin
+            customFrameOptionsValue: SAMEORIGIN
+      - apiVersion: traefik.io/v1alpha1
+        kind: TLSOption
+        metadata:
+          name: default
+          namespace: traefik
+        spec:
+          minVersion: VersionTLS12
+          sniStrict: true
+      - apiVersion: traefik.io/v1alpha1
+        kind: TLSStore
+        metadata:
+          name: default
+          namespace: traefik
+        spec:
+          defaultCertificate:
+            secretName: homelab-tls
     service:
       enabled: true
       labels: {}

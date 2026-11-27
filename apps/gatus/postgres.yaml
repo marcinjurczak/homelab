@@ -38,3 +38,5 @@ spec:
       - pg_stat_statements
   storage:
     size: 1Gi
+  monitoring:
+    enablePodMonitor: true

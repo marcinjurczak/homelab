@@ -1,0 +1,92 @@
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: platform-alerts
+  namespace: monitoring
+  labels:
+    release: prometheus
+spec:
+  groups:
+    - name: longhorn-storage
+      rules:
+        - alert: LonghornVolumeFaulted
+          # Symptom: volume is unavailable/data-loss risk; 2m avoids single-scrape transient glitches
+          expr: max by (pvc_namespace, pvc, volume) (longhorn_volume_robustness{state="faulted"}) == 1
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: Longhorn volume {{ $labels.pvc_namespace }}/{{ $labels.pvc }} is FAULTED
+            description: >-
+              Longhorn volume {{ $labels.volume }} ({{ $labels.pvc_namespace }}/{{ $labels.pvc }})
+              has been in faulted state for 2m. Workloads using this PVC will fail I/O.
+            runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/longhorn-degraded-volume.md
+
+        - alert: LonghornVolumeDegraded
+          # Symptom: replica redundancy lost; 15m allows normal rolling-node replica rebuilds to finish
+          expr: max by (pvc_namespace, pvc, volume) (longhorn_volume_robustness{state="degraded"}) == 1
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: Longhorn volume {{ $labels.pvc_namespace }}/{{ $labels.pvc }} is degraded
+            description: >-
+              Longhorn volume {{ $labels.volume }} ({{ $labels.pvc_namespace }}/{{ $labels.pvc }})
+              has stayed degraded for 15m (missing replicas).
+            runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/longhorn-degraded-volume.md
+
+        - alert: LonghornNodeStorageHigh
+          # Symptom: >85% disk used on a Longhorn storage node prevents new replica scheduling
+          expr: >-
+            (max by (node) (longhorn_node_storage_usage_bytes)
+            / clamp_min(max by (node) (longhorn_node_storage_capacity_bytes), 1)) > 0.85
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: Longhorn node {{ $labels.node }} storage usage above 85%
+            description: >-
+              Longhorn storage on node {{ $labels.node }} is at {{ $value | humanizePercentage }}.
+            runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/longhorn-degraded-volume.md
+
+    - name: dns-health
+      rules:
+        - alert: CoreDNSHighServfailRate
+          # Symptom: >5% SERVFAIL responses with real traffic (>0.5 req/s) indicates cluster DNS resolution failures
+          expr: >-
+            (sum(rate(coredns_dns_responses_total{rcode="SERVFAIL"}[5m]))
+            / clamp_min(sum(rate(coredns_dns_responses_total[5m])), 0.001)) > 0.05
+            and sum(rate(coredns_dns_responses_total[5m])) > 0.5
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: CoreDNS SERVFAIL rate above 5%
+            description: >-
+              CoreDNS is returning SERVFAIL on {{ $value | humanizePercentage }} of cluster DNS queries for 5m.
+            runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/dns-degraded.md
+
+        - alert: BlockyListRefreshStale
+          # Symptom: ad-block lists not refreshed in >48h (normal refresh is 4h-24h)
+          expr: (time() - max(blocky_last_list_group_refresh_timestamp_seconds)) > 172800
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: Blocky denylist refresh is older than 48h
+            description: >-
+              Newest Blocky list refresh is {{ $value | humanizeDuration }} old; upstream list downloads may be failing.
+            runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/dns-degraded.md
+
+        - alert: BlockyHighErrorRate
+          # Symptom: Blocky DNS errors indicate LAN clients are failing DNS lookups
+          expr: sum(rate(blocky_error_total[5m])) > 0.1
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: Blocky DNS proxy experiencing elevated errors
+            description: >-
+              Blocky is logging {{ $value | printf "%.2f" }} DNS errors/sec over the last 5m.
+            runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/dns-degraded.md

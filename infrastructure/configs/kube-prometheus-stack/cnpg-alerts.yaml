@@ -1,0 +1,61 @@
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: cnpg-alerts
+  namespace: monitoring
+  labels:
+    release: prometheus
+spec:
+  groups:
+    - name: cnpg-postgresql
+      rules:
+        - alert: CNPGClusterDown
+          # Symptom: PostgreSQL metrics collector cannot reach local Postgres instance (DB unavailable)
+          expr: cnpg_collector_up == 0
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: PostgreSQL instance {{ $labels.namespace }}/{{ $labels.pod }} is down
+            description: >-
+              CloudNativePG exporter on {{ $labels.namespace }}/{{ $labels.pod }} reports cnpg_collector_up == 0 for 2m.
+            runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/cnpg-database-unhealthy.md
+
+        - alert: CNPGHighConnectionUsage
+          # Symptom: >85% of max_connections consumed risks refusing new app connections
+          expr: >-
+            (sum by (namespace, pod) (cnpg_backends_total)
+            / clamp_min(max by (namespace, pod) (cnpg_pg_settings_setting{name="max_connections"}), 1)) > 0.85
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: PostgreSQL {{ $labels.namespace }}/{{ $labels.pod }} connection usage >85%
+            description: >-
+              {{ $labels.namespace }}/{{ $labels.pod }} is using {{ $value | humanizePercentage }} of max_connections.
+            runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/cnpg-database-unhealthy.md
+
+        - alert: CNPGDeadlocksDetected
+          # Symptom: database deadlocks directly cause failed app transactions
+          expr: sum by (namespace, pod, datname) (increase(cnpg_pg_stat_database_deadlocks[15m])) > 0
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: PostgreSQL deadlocks on {{ $labels.namespace }}/{{ $labels.pod }} ({{ $labels.datname }})
+            description: >-
+              Detected {{ $value | printf "%.0f" }} deadlock(s) over 15m in database {{ $labels.datname }}.
+            runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/cnpg-database-unhealthy.md
+
+        - alert: CNPGHighLongRunningTransactions
+          # Symptom: transactions open >5m block autovacuum and cause bloat/lock contention
+          expr: max by (namespace, pod) (cnpg_backends_max_tx_duration_seconds) > 300
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: Long-running PostgreSQL transaction (>5m) on {{ $labels.namespace }}/{{ $labels.pod }}
+            description: >-
+              Longest active transaction on {{ $labels.namespace }}/{{ $labels.pod }} has run for {{ $value | humanizeDuration }}.
+            runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/cnpg-database-unhealthy.md

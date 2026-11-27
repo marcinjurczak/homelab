@@ -33,3 +33,5 @@ spec:
   storage:
     size: 4Gi
     storageClass: longhorn
+  monitoring:
+    enablePodMonitor: true

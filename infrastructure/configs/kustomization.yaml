@@ -4,6 +4,8 @@ kind: Kustomization
 resources:
   - authentik
   - blocky
+  - cert-manager
+  - cnpg
   - flux-system
   - github-webhook
   - grafana-mcp

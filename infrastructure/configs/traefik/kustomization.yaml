@@ -5,3 +5,4 @@ resources:
   - headers.yaml
   - middleware.yaml
   - ingressroute.yaml
+  - servicemonitor.yaml

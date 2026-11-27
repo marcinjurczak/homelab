@@ -1396,7 +1396,7 @@ data:
                           "kind": "DataQuery",
                           "spec": {
                             "editorMode": "code",
-                            "expr": "count(longhorn_volume_robustness >= 2) or (0 * count(longhorn_volume_robustness))",
+                            "expr": "count(longhorn_volume_robustness{state=~\"degraded|faulted\"} == 1) or vector(0)",
                             "format": "time_series",
                             "instant": true,
                             "legendFormat": "",
@@ -3103,7 +3103,7 @@ data:
                           "kind": "DataQuery",
                           "spec": {
                             "editorMode": "code",
-                            "expr": "histogram_quantile(0.99, sum by (le, verb) (rate(apiserver_request_duration_seconds_bucket{verb!~\"WATCH|CONNECT\"}[$__rate_interval])))",
+                            "expr": "histogram_quantile(0.99, sum by (le, verb) (rate(apiserver_request_duration_seconds_bucket{job=\"apiserver\", verb!~\"WATCH|CONNECT\"}[$__rate_interval])))",
                             "instant": false,
                             "legendFormat": "{{verb}}",
                             "range": true

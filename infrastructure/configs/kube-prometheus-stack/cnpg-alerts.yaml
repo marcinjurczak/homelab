@@ -37,8 +37,9 @@ spec:
             runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/cnpg-database-unhealthy.md
 
         - alert: CNPGDeadlocksDetected
-          # Symptom: database deadlocks directly cause failed app transactions
-          expr: sum by (namespace, pod, datname) (increase(cnpg_pg_stat_database_deadlocks[15m])) > 0
+          # Symptom: recurring database deadlocks cause sustained failed app transactions
+          # Threshold >= 3 ignores isolated, self-retried rollout deadlocks (e.g. Authentik startup)
+          expr: sum by (namespace, pod, datname) (increase(cnpg_pg_stat_database_deadlocks[15m])) >= 3
           for: 5m
           labels:
             severity: warning

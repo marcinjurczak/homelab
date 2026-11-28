@@ -19,3 +19,5 @@ configMapGenerator:
       - workflows/colab-runtime-reaper.json
     options:
       disableNameSuffixHash: true
+      annotations:
+        kustomize.toolkit.fluxcd.io/substitute: disabled

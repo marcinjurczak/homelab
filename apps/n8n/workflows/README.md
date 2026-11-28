@@ -9,9 +9,11 @@ flowchart LR
     AM["Alertmanager (critical/warning firing)"] -->|"POST /webhook/alertmanager-triage"| N8N["n8n Filter, 6h Dedup & Budget Guard"]
     N8N -->|"Read-only PromQL"| PROM["Prometheus :9090"]
     N8N -->|"Read-only LogQL"| LOKI["Loki :3100"]
-    N8N -->|"Budget OK"| L4["Colab MCP: create_runtime (L4, qwen2.5:14b)"]
-    L4 -->|"FAILED_PRECONDITION / Error"| T4["Colab MCP: create_runtime (T4, qwen2.5:7b)"]
-    L4 -->|"Ready"| EXEC["create_session -> execute_code (127.0.0.1 Ollama) -> delete_runtime"]
+    N8N -->|"Budget OK"| A100["Colab MCP: create_runtime (A100, qwen3-coder:30b)"]
+    A100 -->|"FAILED_PRECONDITION / Error"| L4["Colab MCP: create_runtime (L4, qwen3-coder:30b)"]
+    L4 -->|"FAILED_PRECONDITION / Error"| T4["Colab MCP: create_runtime (T4, qwen3:8b)"]
+    A100 -->|"Ready"| EXEC["create_session -> execute_code (127.0.0.1 Ollama) -> delete_runtime"]
+    L4 -->|"Ready"| EXEC
     T4 -->|"Ready"| EXEC
     T4 -->|"Unavailable"| FALLBACK["Raw Telemetry Fallback"]
     N8N -->|"Budget Cap Exceeded"| FALLBACK
@@ -28,7 +30,7 @@ flowchart LR
 
 | File | Purpose |
 | --- | --- |
-| `alertmanager-colab-triage.json` | Main n8n workflow (webhook, dedup/budget guard, Prom/Loki fetch, L4->T4->raw fallback, guaranteed teardown, 4-channel delivery) |
+| `alertmanager-colab-triage.json` | Main n8n workflow (webhook, dedup/budget guard, Prom/Loki fetch, A100->L4->T4->raw fallback, guaranteed teardown, 4-channel delivery) |
 | `colab-runtime-reaper.json` | 15-minute watchdog cron that deletes any orphaned `homelab-triage-*` Colab runtimes older than 15 minutes |
 | `colab_triage_runner.py` | Reference Python script matching the payload executed inside Colab via MCP `execute_code` |
 

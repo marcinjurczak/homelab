@@ -46,9 +46,25 @@ spec:
           items:
             - key: N8N_ENCRYPTION_KEY
               path: N8N_ENCRYPTION_KEY
+      - name: n8n-discord-webhook
+        secret:
+          secretName: n8n-discord-webhook
+          defaultMode: 256
+          items:
+            - key: webhook-url
+              path: webhook-url
+      - name: n8n-workflows
+        configMap:
+          name: n8n-workflows
     extraVolumeMounts:
       - name: n8n-secret
         mountPath: /run/secrets/n8n
+        readOnly: true
+      - name: n8n-discord-webhook
+        mountPath: /run/secrets/discord
+        readOnly: true
+      - name: n8n-workflows
+        mountPath: /workflows
         readOnly: true
     webhook:
       url: "https://n8n.${CLUSTER_DOMAIN}"
@@ -76,3 +92,45 @@ spec:
         existingSecret:
           name: n8n-postgres-ca
           caKey: ca.crt
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              version: v1
+              kind: Deployment
+              name: n8n-main
+            patch: |
+              - op: add
+                path: /spec/template/spec/containers/0/command
+                value:
+                  - tini
+                  - --
+                  - /bin/sh
+                  - -c
+              - op: add
+                path: /spec/template/spec/containers/0/args
+                value:
+                  - |
+                    set -e
+                    mkdir -p /home/node/.n8n-files/obsidian-runbooks
+                    if [ -s /run/secrets/discord/webhook-url ]; then
+                      node -e '
+                        const fs = require("fs");
+                        const u = fs.readFileSync("/run/secrets/discord/webhook-url", "utf8").trim();
+                        const cred = [{
+                          id: "discordWebhookHomelab1",
+                          name: "Homelab Discord Webhook",
+                          type: "discordWebhookApi",
+                          data: { webhookUri: u }
+                        }];
+                        fs.writeFileSync("/tmp/discord-cred.json", JSON.stringify(cred), { mode: 0o600 });
+                      '
+                      n8n import:credentials --input=/tmp/discord-cred.json --projectId=TzQvJYm0TlTgJNPS || true
+                      rm -f /tmp/discord-cred.json
+                    fi
+                    if [ -d /workflows ]; then
+                      n8n import:workflow --separate --input=/workflows --projectId=TzQvJYm0TlTgJNPS --activeState=fromJson || true
+                      n8n publish:workflow --id=s22MEFbgiatmoXtm || true
+                      n8n publish:workflow --id=NMv2Ia87afrZeDcv || true
+                    fi
+                    exec /docker-entrypoint.sh

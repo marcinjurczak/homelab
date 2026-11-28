@@ -1,4 +1,5 @@
 {
+  "id": "NMv2Ia87afrZeDcv",
   "name": "Colab Runtime Reaper (15m TTL Watchdog)",
   "nodes": [
     {
@@ -57,14 +58,14 @@
       ],
       "credentials": {
         "googleOAuth2Api": {
-          "id": "REPLACE_GOOGLE_COLAB_OAUTH_CRED_ID",
+          "id": "9YxF0xrOTj9LlxnO",
           "name": "Google Colab OAuth2"
         }
       }
     },
     {
       "parameters": {
-        "jsCode": "const MAX_AGE_SEC = 900;\nconst raw = $input.first().json;\n\nlet rpc = raw;\nif (typeof raw?.data === 'string') {\n  const dataLines = raw.data\n    .split('\\n')\n    .filter((l) => l.startsWith('data:'))\n    .map((l) => l.slice(5).trim())\n    .filter(Boolean);\n  const candidate = dataLines.length > 0 ? dataLines[dataLines.length - 1] : raw.data;\n  rpc = JSON.parse(candidate);\n}\n\nconst result = rpc?.result || rpc || {};\nlet runtimes = [];\nif (Array.isArray(result.structuredContent?.runtimes)) {\n  runtimes = result.structuredContent.runtimes;\n} else if (Array.isArray(result.runtimes)) {\n  runtimes = result.runtimes;\n} else if (Array.isArray(result.content)) {\n  const joined = result.content.map((c) => c.text || '').join('\\n');\n  try {\n    const parsed = JSON.parse(joined);\n    if (Array.isArray(parsed.runtimes)) runtimes = parsed.runtimes;\n  } catch (_) {\n    const matches = joined.match(/runtimes\\/homelab-triage-\\d+(?:-t4)?/g) || [];\n    runtimes = [...new Set(matches)].map((name) => ({ name }));\n  }\n}\n\nconst nowSec = Math.floor(Date.now() / 1000);\nconst stale = [];\n\nfor (const rt of runtimes) {\n  const name = String(rt?.name || '');\n  const m = name.match(/^runtimes\\/homelab-triage-(\\d+)(?:-t4)?$/);\n  if (!m) continue;\n  const createdSec = parseInt(m[1], 10);\n  const ageSec = nowSec - createdSec;\n  if (ageSec > MAX_AGE_SEC) {\n    stale.push({\n      json: {\n        runtimeName: name,\n        ageMinutes: Math.round(ageSec / 60),\n      },\n    });\n  }\n}\n\nreturn stale;"
+        "jsCode": "const MAX_AGE_SEC = 900;\nconst raw = $input.first().json;\n\nlet rpc = raw;\nif (typeof raw?.data === 'string') {\n  const dataLines = raw.data\n    .split('\\n')\n    .filter((l) => l.startsWith('data:'))\n    .map((l) => l.slice(5).trim())\n    .filter(Boolean);\n  const candidate = dataLines.length > 0 ? dataLines[dataLines.length - 1] : raw.data;\n  rpc = JSON.parse(candidate);\n}\n\nconst result = rpc?.result || rpc || {};\nlet runtimes = [];\nif (Array.isArray(result.structuredContent?.runtimes)) {\n  runtimes = result.structuredContent.runtimes;\n} else if (Array.isArray(result.runtimes)) {\n  runtimes = result.runtimes;\n} else if (Array.isArray(result.content)) {\n  const joined = result.content.map((c) => c.text || '').join('\\n');\n  try {\n    const parsed = JSON.parse(joined);\n    if (Array.isArray(parsed.runtimes)) runtimes = parsed.runtimes;\n  } catch (_) {\n    const matches = joined.match(/runtimes\\/homelab-triage-\\d+(?:-(?:a100|l4|t4))?/g) || [];\n    runtimes = [...new Set(matches)].map((name) => ({ name }));\n  }\n}\n\nconst nowSec = Math.floor(Date.now() / 1000);\nconst stale = [];\n\nfor (const rt of runtimes) {\n  const name = String(rt?.name || '');\n  const m = name.match(/^runtimes\\/homelab-triage-(\\d+)(?:-(?:a100|l4|t4))?$/);\n  if (!m) continue;\n  const createdSec = parseInt(m[1], 10);\n  const ageSec = nowSec - createdSec;\n  if (ageSec > MAX_AGE_SEC) {\n    stale.push({\n      json: {\n        runtimeName: name,\n        ageMinutes: Math.round(ageSec / 60),\n      },\n    });\n  }\n}\n\nreturn stale;"
       },
       "id": "b1b2c3d4-0003-4000-8000-000000000003",
       "name": "Find Stale Homelab Runtimes",
@@ -112,7 +113,7 @@
       "continueOnFail": true,
       "credentials": {
         "googleOAuth2Api": {
-          "id": "REPLACE_GOOGLE_COLAB_OAUTH_CRED_ID",
+          "id": "9YxF0xrOTj9LlxnO",
           "name": "Google Colab OAuth2"
         }
       }
@@ -141,7 +142,7 @@
       "continueOnFail": true,
       "credentials": {
         "httpHeaderAuth": {
-          "id": "REPLACE_GOTIFY_HEADER_CRED_ID",
+          "id": "qpTTF1hQq78Ydrhj",
           "name": "Gotify App Token"
         }
       }
@@ -193,7 +194,7 @@
       ]
     }
   },
-  "active": false,
+  "active": true,
   "settings": {
     "executionOrder": "v1"
   },

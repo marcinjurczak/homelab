@@ -4,9 +4,18 @@ kind: Kustomization
 resources:
   - namespace.yaml
   - n8n-secret.yaml
+  - n8n-discord-secret.yaml
   - postgres.yaml
   - pvc.yaml
   - release.yaml
   - ingressroute.yaml
   - networkpolicy.yaml
   - servicemonitor.yaml
+configMapGenerator:
+  - name: n8n-workflows
+    namespace: n8n
+    files:
+      - workflows/alertmanager-colab-triage.json
+      - workflows/colab-runtime-reaper.json
+    options:
+      disableNameSuffixHash: true

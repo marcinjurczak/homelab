@@ -11,6 +11,8 @@ resources:
   - ingressroute.yaml
   - networkpolicy.yaml
   - servicemonitor.yaml
+configurations:
+  - kustomizeconfig.yaml
 configMapGenerator:
   - name: n8n-workflows
     namespace: n8n
@@ -18,6 +20,5 @@ configMapGenerator:
       - workflows/alertmanager-colab-triage.json
       - workflows/colab-runtime-reaper.json
     options:
-      disableNameSuffixHash: true
       annotations:
         kustomize.toolkit.fluxcd.io/substitute: disabled

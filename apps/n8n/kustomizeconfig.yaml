@@ -1,0 +1,9 @@
+---
+# Lets Kustomize rewrite hashed ConfigMap names inside the HelmRelease values,
+# so any workflow JSON change produces a new ConfigMap name and rolls n8n.
+nameReference:
+  - kind: ConfigMap
+    version: v1
+    fieldSpecs:
+      - kind: HelmRelease
+        path: spec/values/extraVolumes/configMap/name

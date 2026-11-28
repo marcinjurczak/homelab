@@ -129,7 +129,7 @@ spec:
                       rm -f /tmp/discord-cred.json
                     fi
                     if [ -d /workflows ]; then
-                      n8n import:workflow --separate --input=/workflows --projectId=TzQvJYm0TlTgJNPS --activeState=fromJson || true
+                      n8n import:workflow --separate --input=/workflows --projectId=TzQvJYm0TlTgJNPS || true
                       n8n publish:workflow --id=s22MEFbgiatmoXtm || true
                       n8n publish:workflow --id=NMv2Ia87afrZeDcv || true
                     fi

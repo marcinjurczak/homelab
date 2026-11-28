@@ -91,10 +91,10 @@ def run_triage(model_name: str, gpu_tier: str, evidence_b64: str) -> dict:
         t0 = time.monotonic()
         if shutil.which("ollama") is None:
             subprocess.run(
-                "curl -fsSL https://ollama.com/install.sh | sh",
+                "apt-get update -qq && apt-get install -y -qq zstd pciutils && curl -fsSL https://ollama.com/install.sh | sh",
                 shell=True,
                 check=True,
-                timeout=180,
+                timeout=240,
             )
         timings["ollama_install"] = round(time.monotonic() - t0, 2)
 

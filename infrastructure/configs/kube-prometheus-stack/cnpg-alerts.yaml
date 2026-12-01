@@ -51,12 +51,17 @@ spec:
 
         - alert: CNPGHighLongRunningTransactions
           # Symptom: transactions open >5m block autovacuum and cause bloat/lock contention
-          expr: max by (namespace, pod) (cnpg_backends_max_tx_duration_seconds) > 300
+          # Immich's IntegrityService streams assets in a read-only cursor tx during scheduled
+          # checksum scans (capped at 1h), so immich uses a 70m (4200s) threshold.
+          expr: >-
+            (max by (namespace, pod) (cnpg_backends_max_tx_duration_seconds{namespace!="immich"}) > 300)
+            or
+            (max by (namespace, pod) (cnpg_backends_max_tx_duration_seconds{namespace="immich"}) > 4200)
           for: 5m
           labels:
             severity: warning
           annotations:
-            summary: Long-running PostgreSQL transaction (>5m) on {{ $labels.namespace }}/{{ $labels.pod }}
+            summary: Long-running PostgreSQL transaction on {{ $labels.namespace }}/{{ $labels.pod }}
             description: >-
               Longest active transaction on {{ $labels.namespace }}/{{ $labels.pod }} has run for {{ $value | humanizeDuration }}.
             runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/cnpg-database-unhealthy.md

@@ -24,6 +24,8 @@ data:
           - tcp-tls:9.9.9.9:853
           - https://cloudflare-dns.com/dns-query
 
+    connectIPVersion: v4
+
     customDNS:
       customTTL: 1h
       filterUnmappedTypes: true

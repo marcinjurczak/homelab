@@ -89,6 +89,14 @@ data:
                 "spec": {
                   "fieldConfig": {
                     "defaults": {
+                      "links": [
+                        {
+                          "oneClick": true,
+                          "targetBlank": false,
+                          "title": "Open Nodes Overview",
+                          "url": "/d/058020e04168bfdea0c52269cb699df2/kubernetes-compute-resources-nodes-overview?${__url_time_range}&${datasource:queryparam}"
+                        }
+                      ],
                       "thresholds": {
                         "mode": "absolute",
                         "steps": [
@@ -1338,6 +1346,14 @@ data:
                 "spec": {
                   "fieldConfig": {
                     "defaults": {
+                      "links": [
+                        {
+                          "oneClick": true,
+                          "targetBlank": false,
+                          "title": "View Node Ready",
+                          "url": "/d/homelab-monitoring/homelab-monitoring?viewPanel=panel-9&${__url_time_range}&${__all_variables}"
+                        }
+                      ],
                       "thresholds": {
                         "mode": "absolute",
                         "steps": [
@@ -1423,6 +1439,14 @@ data:
                   "fieldConfig": {
                     "defaults": {
                       "decimals": 0,
+                      "links": [
+                        {
+                          "oneClick": true,
+                          "targetBlank": false,
+                          "title": "Inspect Degraded/Faulted Longhorn Volumes in Explore",
+                          "url": "/explore?panes=%7B%22a%22%3A%7B%22datasource%22%3A%22${datasource}%22%2C%22queries%22%3A%5B%7B%22datasource%22%3A%7B%22uid%22%3A%22${datasource}%22%7D%2C%22expr%22%3A%22longhorn_volume_robustness%7Bstate%3D~%5C%22degraded%7Cfaulted%5C%22%7D%20%3D%3D%201%22%2C%22instant%22%3Atrue%2C%22range%22%3Atrue%2C%22refId%22%3A%22A%22%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D&schemaVersion=1"
+                        }
+                      ],
                       "thresholds": {
                         "mode": "absolute",
                         "steps": [
@@ -2169,6 +2193,14 @@ data:
                   "fieldConfig": {
                     "defaults": {
                       "decimals": 0,
+                      "links": [
+                        {
+                          "oneClick": true,
+                          "targetBlank": false,
+                          "title": "Inspect Down Targets in Explore",
+                          "url": "/explore?panes=%7B%22a%22%3A%7B%22datasource%22%3A%22${datasource}%22%2C%22queries%22%3A%5B%7B%22datasource%22%3A%7B%22uid%22%3A%22${datasource}%22%7D%2C%22expr%22%3A%22up%20%3D%3D%200%22%2C%22instant%22%3Atrue%2C%22range%22%3Atrue%2C%22refId%22%3A%22A%22%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D&schemaVersion=1"
+                        }
+                      ],
                       "thresholds": {
                         "mode": "absolute",
                         "steps": [
@@ -2254,6 +2286,14 @@ data:
                   "fieldConfig": {
                     "defaults": {
                       "decimals": 0,
+                      "links": [
+                        {
+                          "oneClick": true,
+                          "targetBlank": false,
+                          "title": "View OOMKilled Pods",
+                          "url": "/d/homelab-monitoring/homelab-monitoring?viewPanel=panel-40&${__url_time_range}&${__all_variables}"
+                        }
+                      ],
                       "noValue": "N/A",
                       "thresholds": {
                         "mode": "absolute",
@@ -2344,6 +2384,14 @@ data:
                   "fieldConfig": {
                     "defaults": {
                       "decimals": 1,
+                      "links": [
+                        {
+                          "oneClick": true,
+                          "targetBlank": false,
+                          "title": "View PVC Usage (Top 10)",
+                          "url": "/d/homelab-monitoring/homelab-monitoring?viewPanel=panel-32&${__url_time_range}&${__all_variables}"
+                        }
+                      ],
                       "noValue": "N/A",
                       "thresholds": {
                         "mode": "absolute",
@@ -2429,7 +2477,13 @@ data:
               },
               "description": "Firing Prometheus alerts, excluding Watchdog and InfoInhibitor.",
               "id": 3,
-              "links": [],
+              "links": [
+                {
+                  "targetBlank": false,
+                  "title": "View Firing Alert Rules",
+                  "url": "/alerting/list?search=state:firing"
+                }
+              ],
               "title": "Firing Alerts",
               "vizConfig": {
                 "group": "stat",
@@ -2437,6 +2491,14 @@ data:
                 "spec": {
                   "fieldConfig": {
                     "defaults": {
+                      "links": [
+                        {
+                          "oneClick": true,
+                          "targetBlank": false,
+                          "title": "Open Alertmanager Firing Alerts",
+                          "url": "/alerting/groups?alertmanager=Alertmanager&alertState=active"
+                        }
+                      ],
                       "thresholds": {
                         "mode": "absolute",
                         "steps": [
@@ -3713,6 +3775,14 @@ data:
                 "spec": {
                   "fieldConfig": {
                     "defaults": {
+                      "links": [
+                        {
+                          "oneClick": true,
+                          "targetBlank": false,
+                          "title": "Inspect Pending/Failed Pods in Explore",
+                          "url": "/explore?panes=%7B%22a%22%3A%7B%22datasource%22%3A%22${datasource}%22%2C%22queries%22%3A%5B%7B%22datasource%22%3A%7B%22uid%22%3A%22${datasource}%22%7D%2C%22expr%22%3A%22kube_pod_status_phase%7Bphase%3D~%5C%22Pending%7CFailed%7CUnknown%5C%22%7D%20%3E%200%22%2C%22instant%22%3Atrue%2C%22range%22%3Atrue%2C%22refId%22%3A%22A%22%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D&schemaVersion=1"
+                        }
+                      ],
                       "thresholds": {
                         "mode": "absolute",
                         "steps": [
@@ -4273,6 +4343,14 @@ data:
                   "fieldConfig": {
                     "defaults": {
                       "decimals": 0,
+                      "links": [
+                        {
+                          "oneClick": true,
+                          "targetBlank": false,
+                          "title": "View Pod Restarts",
+                          "url": "/d/homelab-monitoring/homelab-monitoring?viewPanel=panel-39&${__url_time_range}&${__all_variables}"
+                        }
+                      ],
                       "thresholds": {
                         "mode": "absolute",
                         "steps": [
@@ -4362,6 +4440,14 @@ data:
                   "fieldConfig": {
                     "defaults": {
                       "decimals": 0,
+                      "links": [
+                        {
+                          "oneClick": true,
+                          "targetBlank": false,
+                          "title": "View etcd Leader Changes & Slow Applies",
+                          "url": "/d/homelab-monitoring/homelab-monitoring?viewPanel=panel-23&${__url_time_range}&${__all_variables}"
+                        }
+                      ],
                       "noValue": "N/A",
                       "thresholds": {
                         "mode": "absolute",
@@ -4451,6 +4537,14 @@ data:
                 "spec": {
                   "fieldConfig": {
                     "defaults": {
+                      "links": [
+                        {
+                          "oneClick": true,
+                          "targetBlank": false,
+                          "title": "View CPU Usage",
+                          "url": "/d/homelab-monitoring/homelab-monitoring?viewPanel=panel-10&${__url_time_range}&${__all_variables}"
+                        }
+                      ],
                       "thresholds": {
                         "mode": "absolute",
                         "steps": [
@@ -4532,6 +4626,14 @@ data:
                   "fieldConfig": {
                     "defaults": {
                       "decimals": 1,
+                      "links": [
+                        {
+                          "oneClick": true,
+                          "targetBlank": false,
+                          "title": "View RAM Used",
+                          "url": "/d/homelab-monitoring/homelab-monitoring?viewPanel=panel-11&${__url_time_range}&${__all_variables}"
+                        }
+                      ],
                       "thresholds": {
                         "mode": "absolute",
                         "steps": [

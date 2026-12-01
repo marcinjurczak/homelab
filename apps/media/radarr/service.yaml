@@ -4,6 +4,8 @@ kind: Service
 metadata:
   name: radarr
   namespace: media
+  annotations:
+    tailscale.com/expose: "true"
 spec:
   type: ClusterIP
   ports:

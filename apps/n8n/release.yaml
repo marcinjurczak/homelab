@@ -76,6 +76,8 @@ spec:
         readOnly: true
     webhook:
       url: "https://n8n.${CLUSTER_DOMAIN}"
+    executions:
+      timeoutMax: 7200
     config:
       timezone: Europe/Warsaw
       extraEnv:
@@ -85,8 +87,6 @@ spec:
           value: "1"
         - name: N8N_METRICS
           value: "true"
-        - name: EXECUTIONS_TIMEOUT_MAX
-          value: "7200"
     secretRefs:
       env:
         N8N_ENCRYPTION_KEY_FILE: /run/secrets/n8n/N8N_ENCRYPTION_KEY

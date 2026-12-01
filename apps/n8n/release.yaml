@@ -53,6 +53,11 @@ spec:
           items:
             - key: webhook-url
               path: webhook-url
+      - name: n8n-triage-credentials
+        secret:
+          secretName: n8n-triage-credentials
+          defaultMode: 256
+          optional: true
       - name: n8n-workflows
         configMap:
           name: n8n-workflows
@@ -62,6 +67,9 @@ spec:
         readOnly: true
       - name: n8n-discord-webhook
         mountPath: /run/secrets/discord
+        readOnly: true
+      - name: n8n-triage-credentials
+        mountPath: /run/secrets/triage
         readOnly: true
       - name: n8n-workflows
         mountPath: /workflows
@@ -113,24 +121,169 @@ spec:
                   - |
                     set -e
                     mkdir -p /home/node/.n8n-files/obsidian-runbooks
-                    if [ -s /run/secrets/discord/webhook-url ]; then
-                      node -e '
-                        const fs = require("fs");
-                        const u = fs.readFileSync("/run/secrets/discord/webhook-url", "utf8").trim();
-                        const cred = [{
+
+                    # Dynamically resolve the owner personal projectId from n8n Postgres
+                    # (avoids hardcoding an instance-specific projectId across DR rebuilds).
+                    PROJECT_ID=$(node -e '
+                      const fs = require("fs");
+                      const path = require("path");
+                      function loadPg() {
+                        const roots = [
+                          "/usr/local/lib/node_modules/n8n/node_modules",
+                          "/usr/local/lib/node_modules",
+                        ];
+                        for (const r of roots) {
+                          try { return require(require.resolve("pg", { paths: [r] })); } catch (_) {}
+                          const pnpm = path.join(r, ".pnpm");
+                          if (fs.existsSync(pnpm)) {
+                            for (const e of fs.readdirSync(pnpm)) {
+                              if (e.startsWith("pg@")) {
+                                try { return require(path.join(pnpm, e, "node_modules/pg")); } catch (_) {}
+                              }
+                            }
+                          }
+                        }
+                        return null;
+                      }
+                      (async () => {
+                        const pg = loadPg();
+                        if (!pg || !process.env.DB_POSTGRESDB_HOST) return;
+                        let password = process.env.DB_POSTGRESDB_PASSWORD || "";
+                        if (!password && process.env.DB_POSTGRESDB_PASSWORD_FILE && fs.existsSync(process.env.DB_POSTGRESDB_PASSWORD_FILE)) {
+                          password = fs.readFileSync(process.env.DB_POSTGRESDB_PASSWORD_FILE, "utf8").trim();
+                        }
+                        const caFile = process.env.DB_POSTGRESDB_SSL_CA_FILE || process.env.DB_POSTGRESDB_SSL_CA || "";
+                        const ssl = caFile && fs.existsSync(caFile)
+                          ? { ca: fs.readFileSync(caFile, "utf8") }
+                          : (process.env.DB_POSTGRESDB_SSL_ENABLED === "true" ? true : false);
+                        const client = new pg.Client({
+                          host: process.env.DB_POSTGRESDB_HOST,
+                          port: Number(process.env.DB_POSTGRESDB_PORT || 5432),
+                          database: process.env.DB_POSTGRESDB_DATABASE || "n8n",
+                          user: process.env.DB_POSTGRESDB_USER || "n8n",
+                          password,
+                          ssl,
+                          connectionTimeoutMillis: 5000,
+                        });
+                        try {
+                          await client.connect();
+                          const res = await client.query("SELECT id FROM project WHERE type = '\''personal'\'' ORDER BY \"createdAt\" ASC LIMIT 1");
+                          if (res.rows[0] && res.rows[0].id) process.stdout.write(String(res.rows[0].id));
+                        } catch (_) {
+                        } finally {
+                          await client.end().catch(() => {});
+                        }
+                      })();
+                    ' 2>/dev/null || true)
+
+                    PROJECT_ARG=""
+                    if [ -n "$PROJECT_ID" ]; then
+                      PROJECT_ARG="--projectId=$PROJECT_ID"
+                    fi
+
+                    # Check whether Google Colab OAuth2 already exists so restarts do not wipe a live token
+                    COLAB_CRED_EXISTS="0"
+                    if n8n export:credentials --id=9YxF0xrOTj9LlxnO --output=/tmp/colab-check.json >/dev/null 2>&1; then
+                      if [ -s /tmp/colab-check.json ] && grep -q '"9YxF0xrOTj9LlxnO"' /tmp/colab-check.json; then
+                        COLAB_CRED_EXISTS="1"
+                      fi
+                    fi
+                    rm -f /tmp/colab-check.json
+
+                    COLAB_CRED_EXISTS="$COLAB_CRED_EXISTS" node -e '
+                      const fs = require("fs");
+                      const readSecret = (p) => {
+                        if (!fs.existsSync(p)) return null;
+                        const v = fs.readFileSync(p, "utf8").trim();
+                        if (!v || v.startsWith("REPLACE_ME") || v.startsWith("<")) return null;
+                        return v;
+                      };
+                      const ensureBearer = (v) => (/^Bearer\s+/i.test(v) ? v : "Bearer " + v);
+                      const creds = [];
+
+                      const discordUrl = readSecret("/run/secrets/discord/webhook-url");
+                      if (discordUrl) {
+                        creds.push({
                           id: "discordWebhookHomelab1",
                           name: "Homelab Discord Webhook",
                           type: "discordWebhookApi",
-                          data: { webhookUri: u }
-                        }];
-                        fs.writeFileSync("/tmp/discord-cred.json", JSON.stringify(cred), { mode: 0o600 });
-                      '
-                      n8n import:credentials --input=/tmp/discord-cred.json --projectId=TzQvJYm0TlTgJNPS || true
-                      rm -f /tmp/discord-cred.json
+                          data: { webhookUri: discordUrl },
+                        });
+                      }
+
+                      const amToken = readSecret("/run/secrets/triage/alertmanager-bearer-token");
+                      if (amToken) {
+                        creds.push({
+                          id: "eoNw1YngbA5Q4CES",
+                          name: "Alertmanager Webhook Bearer",
+                          type: "httpHeaderAuth",
+                          data: { name: "Authorization", value: ensureBearer(amToken) },
+                        });
+                      }
+
+                      const ghToken = readSecret("/run/secrets/triage/github-issues-token");
+                      if (ghToken) {
+                        creds.push({
+                          id: "H9FcoSc4AHNTrbSN",
+                          name: "GitHub Issues Bearer",
+                          type: "httpHeaderAuth",
+                          data: { name: "Authorization", value: ensureBearer(ghToken) },
+                        });
+                      }
+
+                      const gotifyToken = readSecret("/run/secrets/triage/gotify-app-token");
+                      if (gotifyToken) {
+                        creds.push({
+                          id: "qpTTF1hQq78Ydrhj",
+                          name: "Gotify App Token",
+                          type: "httpHeaderAuth",
+                          data: { name: "X-Gotify-Key", value: gotifyToken },
+                        });
+                      }
+
+                      const colabId = readSecret("/run/secrets/triage/colab-client-id");
+                      const colabSecret = readSecret("/run/secrets/triage/colab-client-secret");
+                      const colabRefresh = readSecret("/run/secrets/triage/colab-refresh-token");
+                      if (colabId && colabSecret && (colabRefresh || process.env.COLAB_CRED_EXISTS !== "1")) {
+                        const data = {
+                          grantType: "authorizationCode",
+                          authUrl: "https://accounts.google.com/o/oauth2/v2/auth",
+                          accessTokenUrl: "https://oauth2.googleapis.com/token",
+                          clientId: colabId,
+                          clientSecret: colabSecret,
+                          scope: "https://www.googleapis.com/auth/colaboratory",
+                          authQueryParameters: "access_type=offline&prompt=consent",
+                          authentication: "body",
+                        };
+                        if (colabRefresh) {
+                          data.oauthTokenData = { refresh_token: colabRefresh, token_type: "Bearer" };
+                        }
+                        creds.push({
+                          id: "9YxF0xrOTj9LlxnO",
+                          name: "Google Colab OAuth2",
+                          type: "googleOAuth2Api",
+                          data,
+                        });
+                      }
+
+                      if (creds.length > 0) {
+                        fs.writeFileSync("/tmp/n8n-iac-creds.json", JSON.stringify(creds), { mode: 0o600 });
+                      }
+                    '
+
+                    if [ -s /tmp/n8n-iac-creds.json ]; then
+                      n8n import:credentials --input=/tmp/n8n-iac-creds.json $PROJECT_ARG \
+                        || echo "[n8n-iac] WARN: credential import failed" >&2
+                      rm -f /tmp/n8n-iac-creds.json
                     fi
+
                     if [ -d /workflows ]; then
-                      n8n import:workflow --separate --input=/workflows --projectId=TzQvJYm0TlTgJNPS || true
-                      n8n publish:workflow --id=s22MEFbgiatmoXtm || true
-                      n8n publish:workflow --id=NMv2Ia87afrZeDcv || true
+                      n8n import:workflow --separate --input=/workflows $PROJECT_ARG \
+                        || echo "[n8n-iac] WARN: workflow import failed" >&2
+                      n8n publish:workflow --id=s22MEFbgiatmoXtm \
+                        || echo "[n8n-iac] WARN: failed to publish triage workflow" >&2
+                      n8n publish:workflow --id=NMv2Ia87afrZeDcv \
+                        || echo "[n8n-iac] WARN: failed to publish reaper workflow" >&2
                     fi
+
                     exec /docker-entrypoint.sh

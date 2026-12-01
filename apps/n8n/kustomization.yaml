@@ -5,6 +5,7 @@ resources:
   - namespace.yaml
   - n8n-secret.yaml
   - n8n-discord-secret.yaml
+  - n8n-triage-credentials-secret.yaml
   - postgres.yaml
   - pvc.yaml
   - release.yaml

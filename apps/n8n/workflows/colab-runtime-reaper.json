@@ -1,6 +1,7 @@
 {
   "id": "NMv2Ia87afrZeDcv",
   "name": "Colab Runtime Reaper (15m TTL Watchdog)",
+  "description": "Runs every 5 minutes to reap any orphaned homelab-triage-* Colab GPU runtimes older than 15 minutes and alerts Gotify on reaped runtimes, deletion failures, or Colab OAuth/MCP list errors.",
   "nodes": [
     {
       "parameters": {
@@ -8,13 +9,13 @@
           "interval": [
             {
               "field": "minutes",
-              "minutesInterval": 15
+              "minutesInterval": 5
             }
           ]
         }
       },
       "id": "b1b2c3d4-0001-4000-8000-000000000001",
-      "name": "Every 15 Minutes",
+      "name": "Every 5 Minutes",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
       "position": [
@@ -56,6 +57,10 @@
         440,
         300
       ],
+      "continueOnFail": true,
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000,
       "credentials": {
         "googleOAuth2Api": {
           "id": "9YxF0xrOTj9LlxnO",
@@ -65,7 +70,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const MAX_AGE_SEC = 900;\nconst raw = $input.first().json;\n\nlet rpc = raw;\nif (typeof raw?.data === 'string') {\n  const dataLines = raw.data\n    .split('\\n')\n    .filter((l) => l.startsWith('data:'))\n    .map((l) => l.slice(5).trim())\n    .filter(Boolean);\n  const candidate = dataLines.length > 0 ? dataLines[dataLines.length - 1] : raw.data;\n  rpc = JSON.parse(candidate);\n}\n\nconst result = rpc?.result || rpc || {};\nlet runtimes = [];\nif (Array.isArray(result.structuredContent?.runtimes)) {\n  runtimes = result.structuredContent.runtimes;\n} else if (Array.isArray(result.runtimes)) {\n  runtimes = result.runtimes;\n} else if (Array.isArray(result.content)) {\n  const joined = result.content.map((c) => c.text || '').join('\\n');\n  try {\n    const parsed = JSON.parse(joined);\n    if (Array.isArray(parsed.runtimes)) runtimes = parsed.runtimes;\n  } catch (_) {\n    const matches = joined.match(/runtimes\\/homelab-triage-\\d+(?:-(?:a100|l4|t4))?/g) || [];\n    runtimes = [...new Set(matches)].map((name) => ({ name }));\n  }\n}\n\nconst nowSec = Math.floor(Date.now() / 1000);\nconst stale = [];\n\nfor (const rt of runtimes) {\n  const name = String(rt?.name || '');\n  const m = name.match(/^runtimes\\/homelab-triage-(\\d+)(?:-(?:a100|l4|t4))?$/);\n  if (!m) continue;\n  const createdSec = parseInt(m[1], 10);\n  const ageSec = nowSec - createdSec;\n  if (ageSec > MAX_AGE_SEC) {\n    stale.push({\n      json: {\n        runtimeName: name,\n        ageMinutes: Math.round(ageSec / 60),\n      },\n    });\n  }\n}\n\nreturn stale;"
+        "jsCode": "const MAX_AGE_SEC = 900;\nconst LIST_ERR_COOLDOWN_MS = 6 * 60 * 60 * 1000;\nconst raw = $input.first().json;\n\nconst emitListError = (msg) => {\n  const staticData = $getWorkflowStaticData('global');\n  const now = Date.now();\n  const lastAlert = staticData.lastListErrorAlert || 0;\n  if (now - lastAlert < LIST_ERR_COOLDOWN_MS) {\n    return [];\n  }\n  staticData.lastListErrorAlert = now;\n  return [{\n    json: {\n      kind: 'list_error',\n      error: String(msg).slice(0, 400),\n    },\n  }];\n};\n\nif (!raw || raw.error) {\n  return emitListError(JSON.stringify(raw?.error || 'Empty HTTP response from list_runtimes'));\n}\n\nlet rpc = raw;\nif (typeof raw.data === 'string') {\n  const dataLines = raw.data\n    .split('\\n')\n    .filter((l) => l.startsWith('data:'))\n    .map((l) => l.slice(5).trim())\n    .filter(Boolean);\n  const candidate = dataLines.length > 0 ? dataLines[dataLines.length - 1] : raw.data;\n  try {\n    rpc = JSON.parse(candidate);\n  } catch (e) {\n    return emitListError(`Unparsable SSE/JSON from list_runtimes: ${e.message}`);\n  }\n}\n\nif (rpc?.error) {\n  return emitListError(JSON.stringify(rpc.error));\n}\n\nconst result = rpc?.result || rpc || {};\nif (result.isError) {\n  return emitListError(JSON.stringify(result.content || result));\n}\n\nlet runtimes = [];\nif (Array.isArray(result.structuredContent?.runtimes)) {\n  runtimes = result.structuredContent.runtimes;\n} else if (Array.isArray(result.runtimes)) {\n  runtimes = result.runtimes;\n} else if (Array.isArray(result.content)) {\n  const joined = result.content.map((c) => c.text || '').join('\\n');\n  try {\n    const parsed = JSON.parse(joined);\n    if (Array.isArray(parsed.runtimes)) runtimes = parsed.runtimes;\n  } catch (_) {\n    const matches = joined.match(/(?:[a-zA-Z0-9_-]+\\/)*runtimes\\/homelab-triage-\\d+(?:-[a-z0-9]+)?/g) || [];\n    runtimes = [...new Set(matches)].map((name) => ({ name }));\n  }\n}\n\nconst nowSec = Math.floor(Date.now() / 1000);\nconst stale = [];\n\nfor (const rt of runtimes) {\n  const name = String(rt?.name || '');\n  const m = name.match(/(?:^|\\/)runtimes\\/homelab-triage-(\\d+)(?:-[a-z0-9]+)?$/);\n  if (!m) continue;\n  let createdSec = parseInt(m[1], 10);\n  if (rt?.createTime) {\n    const parsedMs = Date.parse(rt.createTime);\n    if (!Number.isNaN(parsedMs)) {\n      createdSec = Math.floor(parsedMs / 1000);\n    }\n  }\n  const ageSec = nowSec - createdSec;\n  if (ageSec > MAX_AGE_SEC) {\n    stale.push({\n      json: {\n        kind: 'stale_runtime',\n        runtimeName: name,\n        ageMinutes: Math.round(ageSec / 60),\n      },\n    });\n  }\n}\n\nreturn stale;"
       },
       "id": "b1b2c3d4-0003-4000-8000-000000000003",
       "name": "Find Stale Homelab Runtimes",
@@ -73,6 +78,76 @@
       "typeVersion": 2,
       "position": [
         680,
+        300
+      ],
+      "notes": "Detects Colab MCP/OAuth errors (rate-limited alert every 6h) and identifies orphaned homelab-triage-* runtimes older than 15 minutes."
+    },
+    {
+      "parameters": {
+        "mode": "rules",
+        "rules": {
+          "values": [
+            {
+              "renameOutput": true,
+              "outputKey": "stale_runtime",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "reaper-stale",
+                    "leftValue": "={{ $json.kind }}",
+                    "rightValue": "stale_runtime",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "renameOutput": true,
+              "outputKey": "list_error",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "reaper-list-error",
+                    "leftValue": "={{ $json.kind }}",
+                    "rightValue": "list_error",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "other"
+        }
+      },
+      "id": "b1b2c3d4-0006-4000-8000-000000000006",
+      "name": "Route Reaper Action",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        920,
         300
       ]
     },
@@ -97,7 +172,7 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ jsonrpc: '2.0', method: 'tools/call', params: { name: 'delete_runtime', arguments: { name: $json.runtimeName, allowMissing: true } }, id: 2 }) }}",
+        "jsonBody": "={{ JSON.stringify({ jsonrpc: '2.0', method: 'tools/call', params: { name: 'delete_runtime', arguments: { name: $('Find Stale Homelab Runtimes').item.json.runtimeName, allowMissing: true } }, id: 2 }) }}",
         "options": {
           "timeout": 30000
         }
@@ -107,10 +182,13 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        920,
-        300
+        1180,
+        200
       ],
       "continueOnFail": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
       "credentials": {
         "googleOAuth2Api": {
           "id": "9YxF0xrOTj9LlxnO",
@@ -120,13 +198,27 @@
     },
     {
       "parameters": {
+        "jsCode": "const target = $('Find Stale Homelab Runtimes').item.json;\nconst resp = $input.first().json;\n\nlet err = null;\nif (!resp) {\n  err = 'Empty response from delete_runtime';\n} else if (resp.error) {\n  err = JSON.stringify(resp.error);\n} else {\n  let rpc = resp;\n  if (typeof resp.data === 'string') {\n    const dataLines = resp.data\n      .split('\\n')\n      .filter((l) => l.startsWith('data:'))\n      .map((l) => l.slice(5).trim())\n      .filter(Boolean);\n    const candidate = dataLines.length > 0 ? dataLines[dataLines.length - 1] : resp.data;\n    try {\n      rpc = JSON.parse(candidate);\n    } catch (_) {\n      rpc = resp;\n    }\n  }\n  if (rpc?.error) {\n    err = JSON.stringify(rpc.error);\n  } else if (rpc?.result?.isError) {\n    err = JSON.stringify(rpc.result.content || rpc.result);\n  }\n}\n\nconst deleted = !err;\nreturn [{\n  json: {\n    runtimeName: target.runtimeName,\n    ageMinutes: target.ageMinutes,\n    deleted,\n    title: deleted\n      ? '[Colab Reaper] Reaped orphaned GPU runtime'\n      : '[Colab Reaper] FAILED to delete orphaned GPU runtime',\n    message: deleted\n      ? `Deleted stale runtime ${target.runtimeName} (age ~${target.ageMinutes}m).`\n      : `Failed to delete stale runtime ${target.runtimeName} (age ~${target.ageMinutes}m). Manual check required at colab.research.google.com. Error: ${String(err).slice(0, 300)}`,\n    priority: deleted ? 6 : 8,\n  },\n}];"
+      },
+      "id": "b1b2c3d4-0007-4000-8000-000000000007",
+      "name": "Check Delete Outcome",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1420,
+        200
+      ],
+      "notes": "Inspects HTTP and MCP/SSE response from delete_runtime so Gotify reports actual deletion vs deletion failure."
+    },
+    {
+      "parameters": {
         "method": "POST",
         "url": "http://gotify-headless.gotify.svc.cluster.local/message",
-        "authentication": "predefinedCredentialType",
-        "nodeCredentialType": "httpHeaderAuth",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ title: '[Colab Reaper] Reaped orphaned GPU runtime', message: 'Deleted stale runtime ' + $('Find Stale Homelab Runtimes').item.json.runtimeName + ' (age ~' + $('Find Stale Homelab Runtimes').item.json.ageMinutes + 'm).', priority: 6 }) }}",
+        "jsonBody": "={{ JSON.stringify({ title: $json.title, message: $json.message, priority: $json.priority }) }}",
         "options": {
           "timeout": 15000
         }
@@ -136,10 +228,45 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1160,
-        300
+        1660,
+        200
       ],
       "continueOnFail": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "qpTTF1hQq78Ydrhj",
+          "name": "Gotify App Token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://gotify-headless.gotify.svc.cluster.local/message",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ title: '[Colab Reaper] Failed to list runtimes (check OAuth2)', message: 'Colab MCP list_runtimes failed. Re-authorize Google Colab OAuth2 in n8n if expired. Error: ' + $json.error, priority: 7 }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "b1b2c3d4-0008-4000-8000-000000000008",
+      "name": "Alert on Reaper List Error",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1180,
+        420
+      ],
+      "continueOnFail": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
       "credentials": {
         "httpHeaderAuth": {
           "id": "qpTTF1hQq78Ydrhj",
@@ -149,7 +276,7 @@
     }
   ],
   "connections": {
-    "Every 15 Minutes": {
+    "Every 5 Minutes": {
       "main": [
         [
           {
@@ -175,14 +302,44 @@
       "main": [
         [
           {
-            "node": "Delete Stale Runtime",
+            "node": "Route Reaper Action",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
+    "Route Reaper Action": {
+      "main": [
+        [
+          {
+            "node": "Delete Stale Runtime",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Alert on Reaper List Error",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
     "Delete Stale Runtime": {
+      "main": [
+        [
+          {
+            "node": "Check Delete Outcome",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Delete Outcome": {
       "main": [
         [
           {
@@ -196,9 +353,12 @@
   },
   "active": true,
   "settings": {
-    "executionOrder": "v1"
+    "executionOrder": "v1",
+    "timezone": "Europe/Warsaw",
+    "executionTimeout": 120,
+    "saveDataSuccessExecution": "none"
   },
-  "versionId": "22222222-2222-4222-8222-222222222222",
+  "versionId": "22222222-2222-4222-8222-222222222223",
   "meta": {
     "templateCredsSetupCompleted": false
   },

@@ -1,21 +1,21 @@
 # Alertmanager -> n8n -> Ephemeral Google Colab Ollama Triage
 
-Automated, credit-safe incident investigation pipeline using your **200 monthly Google Colab Compute Units** (Google AI Pro) on demand.
+Automated, context-aware, credit-safe incident investigation pipeline using your **200 monthly Google Colab Compute Units** (Google AI Pro) on demand.
 
 ## Architecture Overview
 
 ```mermaid
 flowchart LR
     AM["Alertmanager (critical/warning firing)"] -->|"POST /webhook/alertmanager-triage"| N8N["n8n Filter, 6h Dedup & Budget Guard"]
-    N8N -->|"Read-only PromQL"| PROM["Prometheus :9090"]
-    N8N -->|"Read-only LogQL"| LOKI["Loki :3100"]
-    N8N -->|"Budget OK"| A100["Colab MCP: create_runtime (A100, qwen3-coder:30b)"]
-    A100 -->|"FAILED_PRECONDITION / Error"| L4["Colab MCP: create_runtime (L4, qwen3-coder:30b)"]
-    L4 -->|"FAILED_PRECONDITION / Error"| T4["Colab MCP: create_runtime (T4, qwen3:8b)"]
-    A100 -->|"Ready"| EXEC["create_session -> execute_code (127.0.0.1 Ollama) -> delete_runtime"]
-    L4 -->|"Ready"| EXEC
-    T4 -->|"Ready"| EXEC
-    T4 -->|"Unavailable"| FALLBACK["Raw Telemetry Fallback"]
+    N8N -->|"Read-only PromQL (Alerts, Pod/Node & Flux Health)"| PROM["Prometheus :9090"]
+    N8N -->|"Read-only LogQL (Pod/Node Logs + K8s Events)"| LOKI["Loki :3100"]
+    N8N -->|"ARCHITECTURE.md, Manifest, Runbook, Commits"| GH_CTX["GitHub Repo Context"]
+    N8N -->|"Budget OK"| LOOP["Patient GPU Wait Loop (up to ~60m, 12 rounds)"]
+    LOOP -->|"Rounds 1-4: A100 -> L4 (30B)"| GPU["Colab MCP: create_runtime"]
+    LOOP -->|"Rounds 5-12: A100 -> L4 -> T4 (8B)"| GPU
+    GPU -->|"Busy / Quota"| WAIT["Wait Node (2m -> 3m -> 5m)"] --> LOOP
+    GPU -->|"Ready"| EXEC["create_session -> execute_code (127.0.0.1 Ollama) -> delete_runtime"]
+    GPU -->|"OAuth Error / 60m Exhausted"| FALLBACK["Structured Telemetry Fallback"]
     N8N -->|"Budget Cap Exceeded"| FALLBACK
     EXEC --> OUT["4-Channel Delivery"]
     FALLBACK --> OUT
@@ -23,16 +23,30 @@ flowchart LR
     OUT --> DC["Discord Webhook"]
     OUT --> GT["Gotify Push"]
     OUT --> OB["Obsidian Markdown (/home/node/.n8n-files/obsidian-runbooks)"]
-    CRON["n8n 15m Cron: Colab Runtime Reaper"] -->|"Deletes homelab-triage-* > 15m"| MCP["Colab MCP: list_runtimes / delete_runtime"]
+    CRON["n8n 5m Cron: Colab Runtime Reaper"] -->|"Deletes homelab-triage-* > 15m & Alerts on OAuth/Delete Errors"| MCP["Colab MCP: list_runtimes / delete_runtime"]
 ```
 
 ### Files in This Directory
 
 | File | Purpose |
 | --- | --- |
-| `alertmanager-colab-triage.json` | Main n8n workflow (webhook, dedup/budget guard, Prom/Loki fetch, A100->L4->T4->raw fallback, guaranteed teardown, 4-channel delivery) |
-| `colab-runtime-reaper.json` | 15-minute watchdog cron that deletes any orphaned `homelab-triage-*` Colab runtimes older than 15 minutes |
-| `colab_triage_runner.py` | Reference Python script matching the payload executed inside Colab via MCP `execute_code` |
+| `alertmanager-colab-triage.json` | Main n8n workflow (dedup, deep Prom/Loki/K8s-events + GitOps context, ~60m GPU wait loop, teardown, 4-channel delivery) |
+| `colab-runtime-reaper.json` | 5-minute watchdog cron reaping orphaned `homelab-triage-*` runtimes > 15m and alerting on OAuth/delete errors |
+| `colab_triage_runner.py` | Reference Python script embedded verbatim into `alertmanager-colab-triage.json` and run via Colab MCP `execute_code` |
+
+### Key Capabilities
+
+- **Homelab-aware triage context**: Before invoking Ollama, n8n fetches live cluster signals (firing alerts, container waiting/terminated reasons such as
+  `OOMKilled`/`CrashLoopBackOff`, memory/PVC/node pressure, unhealthy Flux resources, pod- or node-scoped Loki logs, and Kubernetes cluster events from Alloy)
+  plus live GitOps context from `marcinjurczak/homelab` (`ARCHITECTURE.md`, the mapped component `release.yaml`/`deployment.yaml`, the matching runbook from
+  `runbooks/`, and the last 8 Git commits).
+- **Secret redaction**: Logs and annotations are scrubbed for Bearer tokens, auth headers, passwords, JWTs, and URL credentials before leaving the cluster;
+  fallback GitHub Issues omit raw log dumps.
+- **Patient GPU acquisition (~60m)**: Instead of dropping immediately to raw telemetry when Colab GPUs are busy, the workflow retries up to 12 rounds using
+  n8n's Postgres-backed `Wait` node (`2m -> 3m -> 5m` backoff). Rounds 1–4 prefer **A100/L4** (`qwen3-coder:30b`) for higher-quality analysis before unlocking
+  **T4** (`qwen3:8b`) on rounds 5–12. Each attempt stamps a fresh `runtimeId` timestamp so the 15-minute reaper never kills a runtime acquired after waiting.
+  Permanent OAuth errors (`401`/`403`/`invalid_grant`) fail fast instead of waiting.
+- **CU-safe accounting**: Daily (`10`) and monthly (`150`) caps only increment once a Colab GPU actually provisions.
 
 ---
 
@@ -52,8 +66,8 @@ flowchart LR
      - Open **Data Access** -> click **Add or remove scopes**, scroll to **Manually add scopes**, paste
        `https://www.googleapis.com/auth/colaboratory`, click **Add to table**, then **Update** and **Save**.
    - > **Important note on Testing mode:** Google expires OAuth refresh tokens after **7 days** for apps in Testing mode. To avoid weekly re-auth,
-     > under **Audience** click **Publish app** (leave verification unsubmitted for personal use up to 100 users) or check the `Colab Runtime Reaper`
-     > execution log weekly.
+     > under **Audience** click **Publish app** (leave verification unsubmitted for personal use up to 100 users). The `Colab Runtime Reaper`
+     > will also push a Gotify alert (rate-limited every 6h) if `list_runtimes` starts failing with an auth error.
 5. Create the OAuth 2.0 Web Client:
    - Go to **APIs & Services -> Credentials** (in the left sidebar).
    - Click **+ Create credentials** at the top -> choose **OAuth client ID**.
@@ -68,49 +82,37 @@ flowchart LR
 
 ---
 
-## Step 2: Import & Configure the n8n Workflows
+## Step 2: Fully IaC Credentials & GitOps Workflow Sync
 
-1. Open `https://n8n.<CLUSTER_DOMAIN>`, go to **Overview** (or **Personal**) in the left sidebar -> open the **Credentials** tab -> click
-   **Create credential** (or click the top-left **`+`** button -> **Credential**), and create these 4 credentials:
-   - **Google OAuth2 API** (name it `Google Colab OAuth2`):
-     - Grant Type: `Authorization Code`
-     - Authorization URL: `https://accounts.google.com/o/oauth2/v2/auth`
-     - Access Token URL: `https://oauth2.googleapis.com/token`
-     - Client ID & Client Secret: paste from Step 1
-     - Scope: `https://www.googleapis.com/auth/colaboratory`
-     - Auth URI Query Parameters: `access_type=offline&prompt=consent`
-     - Click **Sign in with Google** and approve access.
-   - **Header Auth** (name it `Alertmanager Webhook Bearer`):
-     - Name: `Authorization`
-     - Value: `Bearer <ALERTMANAGER_N8N_WEBHOOK_TOKEN>` (generate with `openssl rand -hex 32`)
-   - **Header Auth** (name it `GitHub Issues Bearer`):
-     - Name: `Authorization`
-     - Value: `Bearer <GITHUB_PAT_WITH_ISSUES_WRITE>`
-   - **Header Auth** (name it `Gotify App Token`):
-     - Name: `X-Gotify-Key`
-     - Value: `<GOTIFY_APP_TOKEN>` (create an application in Gotify named `Alert Triage`)
-2. Import both JSON workflows (pushing to Git does **not** auto-import workflows into n8n's database):
-   - Click **Create workflow** -> open the **`...`** menu in the top-right corner of the editor -> **Import from File...**
-   - Import `apps/n8n/workflows/alertmanager-colab-triage.json` and save.
-   - Repeat for `apps/n8n/workflows/colab-runtime-reaper.json` and save.
-3. Replace placeholders in `alertmanager-colab-triage.json` inside the n8n UI:
-   - `Fetch Existing Runbooks Index` & `Create GitHub Issue`: replace `<GITHUB_OWNER>/<GITHUB_REPO>` with your repository slug.
-   - `Notify Discord`: replace `<DISCORD_WEBHOOK_URL>` with your Discord webhook URL.
-   - Re-bind the 4 credential dropdowns on the corresponding HTTP/Webhook nodes in both workflows.
-   - *(Optional)* Enable `Obsidian Webhook (Optional)` if you expose Obsidian Local REST API over Tailscale; otherwise markdown files are saved
-     automatically to `/home/node/.n8n-files/obsidian-runbooks/` on the `n8n-data` PVC.
-4. Ensure `/home/node/.n8n-files/obsidian-runbooks` exists inside the n8n pod (one-time check) and **Publish / Activate** both workflows:
+Both JSON workflows and **all 5 credentials** are automatically synced and published on `n8n-main` pod startup via `apps/n8n/kustomization.yaml`
+(`configMapGenerator` hashed by `kustomizeconfig.yaml`) and `apps/n8n/release.yaml` (which dynamically resolves the personal `projectId` from PostgreSQL
+and creates `/home/node/.n8n-files/obsidian-runbooks`).
+
+Populate your secrets once via SOPS (any key left as `REPLACE_ME` is safely skipped so existing live credentials are never overwritten):
 
 ```bash
-kubectl -n n8n exec deploy/n8n-main -- mkdir -p /home/node/.n8n-files/obsidian-runbooks
+sops apps/n8n/n8n-triage-credentials-secret.yaml
 ```
+
+| Secret Key | Target n8n Credential | Notes |
+| --- | --- | --- |
+| `alertmanager-bearer-token` | `Alertmanager Webhook Bearer` (`eoNw1YngbA5Q4CES`) | Raw token or `Bearer <token>` (matching `alertmanager-n8n-webhook-secret`) |
+| `github-issues-token` | `GitHub Issues Bearer` (`H9FcoSc4AHNTrbSN`) | GitHub PAT with `Issues: Read and write` (raw token or `Bearer <token>`) |
+| `gotify-app-token` | `Gotify App Token` (`qpTTF1hQq78Ydrhj`) | Gotify application token (`X-Gotify-Key`) |
+| `colab-client-id` / `colab-client-secret` | `Google Colab OAuth2` (`9YxF0xrOTj9LlxnO`) | From Step 1; only created if missing so restarts never wipe an active OAuth token |
+| `colab-refresh-token` *(optional)* | `Google Colab OAuth2` (`9YxF0xrOTj9LlxnO`) | Optional for zero-click DR (leave `REPLACE_ME` to keep interactive OAuth sign-in) |
+
+Discord (`Homelab Discord Webhook`, `discordWebhookHomelab1`) is synced separately from `apps/n8n/n8n-discord-secret.yaml`.
+
+*(Optional)* Enable `Obsidian Webhook (Optional)` in the n8n UI after attaching a Bearer Auth credential and setting `<OBSIDIAN_REST_HOST>`; otherwise
+markdown files are saved automatically to `/home/node/.n8n-files/obsidian-runbooks/` on the `n8n-data` PVC.
 
 ---
 
-## Step 3: Synthetic Dry-Run Test (Before Wiring Alertmanager)
+## Step 3: Synthetic Dry-Run Test
 
-Before touching Alertmanager's config, send a synthetic `firing` webhook directly to n8n to test telemetry collection, Colab L4 provisioning,
-Ollama execution, teardown, and all 4 output channels:
+Send a synthetic `firing` webhook directly to n8n to test telemetry collection, live GitOps context fetch, Colab provisioning, Ollama execution, teardown,
+and all 4 output channels:
 
 ```bash
 curl -fsS -X POST "https://n8n.<CLUSTER_DOMAIN>/webhook/alertmanager-triage" \
@@ -133,14 +135,14 @@ curl -fsS -X POST "https://n8n.<CLUSTER_DOMAIN>/webhook/alertmanager-triage" \
         "labels": {
           "alertname": "KubePodCrashLooping",
           "namespace": "media",
-          "pod": "synthetic-test-pod",
+          "pod": "sonarr-synthetic-test",
           "severity": "warning"
         },
         "annotations": {
-          "summary": "Synthetic dry-run test: pod synthetic-test-pod is crash-looping",
+          "summary": "Synthetic dry-run test: pod sonarr-synthetic-test is crash-looping",
           "description": "Synthetic test alert to validate n8n -> Colab Ollama triage."
         },
-        "startsAt": "2026-11-27T15:00:00Z"
+        "startsAt": "2026-12-01T09:00:00Z"
       }
     ]
   }'
@@ -150,65 +152,20 @@ curl -fsS -X POST "https://n8n.<CLUSTER_DOMAIN>/webhook/alertmanager-triage" \
 
 ---
 
-## Step 4: Activate Alertmanager Receiver (GitOps + SOPS)
+## Step 4: Alertmanager Receiver (GitOps + SOPS)
 
-Once the synthetic dry-run succeeds cleanly, wire Alertmanager to send firing `critical` (and optionally `warning`) alerts to n8n in parallel
-with Discord (`continue: true`).
-
-1. Create and SOPS-encrypt `infrastructure/observability/kube-prometheus-stack/alertmanager-n8n-secret.yaml`:
-
-   ```bash
-   cat <<'EOF' > infrastructure/observability/kube-prometheus-stack/alertmanager-n8n-secret.yaml
-   apiVersion: v1
-   kind: Secret
-   metadata:
-     name: alertmanager-n8n-webhook-secret
-     namespace: monitoring
-   type: Opaque
-   stringData:
-     token: "<ALERTMANAGER_N8N_WEBHOOK_TOKEN>"
-   EOF
-
-   sops --encrypt --in-place infrastructure/observability/kube-prometheus-stack/alertmanager-n8n-secret.yaml
-   ```
-
-2. Add `- alertmanager-n8n-secret.yaml` to `infrastructure/observability/kube-prometheus-stack/kustomization.yaml`.
-3. Update `infrastructure/observability/kube-prometheus-stack/release.yaml`:
-   - Mount `alertmanager-n8n-webhook-secret` under `alertmanager.alertmanagerSpec.secrets`.
-   - Add `n8n-investigator` under `alertmanager.config.receivers`:
-
-     ```yaml
-               - name: n8n-investigator
-                 webhook_configs:
-                   - url: http://n8n-main.n8n.svc.cluster.local:5678/webhook/alertmanager-triage
-                     send_resolved: false
-                     http_config:
-                       authorization:
-                         type: Bearer
-                         credentials_file: /etc/alertmanager/secrets/alertmanager-n8n-webhook-secret/token
-     ```
-
-   - Add a `continue: true` route right before `discord-receiver` under `alertmanager.config.route.routes`:
-
-     ```yaml
-                 - receiver: n8n-investigator
-                   matchers:
-                     - severity =~ "critical|warning"
-                   group_wait: 30s
-                   repeat_interval: 6h
-                   continue: true
-     ```
+Alertmanager is wired in `infrastructure/observability/kube-prometheus-stack/release.yaml` (with `alertmanager-n8n-secret.yaml`) to send firing `critical`
+and `warning` alerts to `n8n-investigator` in parallel with Discord (`continue: true`, `repeat_interval: 6h`, `send_resolved: false`).
 
 ---
 
 ## Step 5: End-to-End Verification Checklist
 
 - [ ] **NetworkPolicies reconciled**: confirm `monitoring-ingress-isolation` (`monitoring`) and `logging-ingress-isolation` (`logging`) include `n8n`.
-- [ ] **Cold-start & runtime timings**: Check the `Mode` / `Timings (s)` banner in the generated GitHub Issue (target ~90–240s total on L4).
-- [ ] **CU consumption check**: Note your Colab Compute Units balance at `https://colab.research.google.com/` before and after 1 synthetic run
-  (expect ~0.10–0.20 CUs on L4).
-- [ ] **Zero orphaned runtimes (normal path)**: Run `Colab Runtime Reaper` manually (or call `list_runtimes` on Colab MCP) and confirm zero
-  `homelab-triage-*` runtimes remain.
-- [ ] **Zero orphaned runtimes (failure path)**: Test with a bogus model name (e.g., `nonexistent:model`); confirm `Delete Colab Runtime` still
-  cleans up and emits a `raw_telemetry_colab_error` fallback.
-- [ ] **Reaper cron test**: Verify `Colab Runtime Reaper (15m TTL Watchdog)` executes every 15 minutes with green status in n8n Executions.
+- [ ] **Context & root-cause quality**: Confirm the generated GitHub Issue cites actual Prometheus health signals, K8s events, recent Git commits, and the
+  mapped manifest path (e.g. `apps/media/sonarr/deployment.yaml`).
+- [ ] **Cold-start & runtime timings**: Check the `Mode` / `GPU Wait` / `Timings (s)` banner in the generated GitHub Issue (target ~90–240s on A100/L4).
+- [ ] **CU consumption check**: Note your Colab Compute Units balance at `https://colab.research.google.com/` before and after 1 synthetic run.
+- [ ] **Zero orphaned runtimes**: Confirm `Runtime Teardown: deleted` in the issue banner and verify zero `homelab-triage-*` runtimes remain.
+- [ ] **Reaper cron test**: Verify `Colab Runtime Reaper (15m TTL Watchdog)` executes every 5 minutes without errors (and alerts Gotify if OAuth expires or
+  deletion fails).

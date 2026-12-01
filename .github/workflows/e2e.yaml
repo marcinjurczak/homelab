@@ -65,13 +65,13 @@ jobs:
           mkdir -p "${BIN_DIR}"
 
           AGE_TAR="${RUNNER_TEMP}/age.tar.gz"
-          curl -fsSL \
+          curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 \
             "https://github.com/FiloSottile/age/releases/download/${AGE_VERSION}/age-${AGE_VERSION}-linux-${ARCH}.tar.gz" \
             -o "${AGE_TAR}"
           echo "${AGE_SHA256}  ${AGE_TAR}" | sha256sum -c -
           tar -xz -f "${AGE_TAR}" --strip-components=1 -C "${BIN_DIR}" age/age age/age-keygen
 
-          curl -fsSL \
+          curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 \
             "https://github.com/getsops/sops/releases/download/${SOPS_VERSION}/sops-${SOPS_VERSION}.linux.${ARCH}" \
             -o "${BIN_DIR}/sops"
           echo "${SOPS_SHA256}  ${BIN_DIR}/sops" | sha256sum -c -
@@ -204,12 +204,19 @@ jobs:
               "token": "e2e-dummy-watchdog-token"
             }
           ' infrastructure/observability/kube-prometheus-stack/watchdog-secret.yaml
+          yq -i '
+            del(.sops, .data) |
+            .stringData = {
+              "token": "e2e-dummy-n8n-token"
+            }
+          ' infrastructure/observability/kube-prometheus-stack/alertmanager-n8n-secret.yaml
 
           for secret_file in \
             infrastructure/bootstrap/cluster-vars.yaml \
             infrastructure/observability/kube-prometheus-stack/grafana-secret.yaml \
             infrastructure/observability/kube-prometheus-stack/grafana-authentik-secret.yaml \
             infrastructure/observability/kube-prometheus-stack/watchdog-secret.yaml \
+            infrastructure/observability/kube-prometheus-stack/alertmanager-n8n-secret.yaml \
             infrastructure/observability/logging/rustfs/rustfs-secret.yaml \
             infrastructure/observability/grafana-mcp/grafana-mcp-secret.yaml; do
             sops --encrypt --age "${AGE_PUBKEY}" --encrypted-regex '^(data|stringData)$' --in-place "${secret_file}"

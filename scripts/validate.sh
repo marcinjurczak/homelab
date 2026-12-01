@@ -102,10 +102,14 @@ check_prerequisites() {
 download_schemas() {
   echo "INFO - Downloading Flux OpenAPI schemas"
   mkdir -p "${SCHEMA_DIR}/master-standalone-strict"
-  curl -fsSL "https://github.com/controlplaneio-fluxcd/flux-operator/releases/download/${FLUX_OPERATOR_SCHEMA_VERSION}/crd-schemas.tar.gz" -o "${SCHEMA_DIR}/flux-operator.tar.gz"
+  curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 \
+    "https://github.com/controlplaneio-fluxcd/flux-operator/releases/download/${FLUX_OPERATOR_SCHEMA_VERSION}/crd-schemas.tar.gz" \
+    -o "${SCHEMA_DIR}/flux-operator.tar.gz"
   echo "${FLUX_OPERATOR_SCHEMA_SHA256}  ${SCHEMA_DIR}/flux-operator.tar.gz" | sha256sum -c -
   tar zxf "${SCHEMA_DIR}/flux-operator.tar.gz" -C "${SCHEMA_DIR}/master-standalone-strict"
-  curl -fsSL "https://github.com/fluxcd/flux2/releases/download/${FLUX2_SCHEMA_VERSION}/crd-schemas.tar.gz" -o "${SCHEMA_DIR}/flux2.tar.gz"
+  curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 \
+    "https://github.com/fluxcd/flux2/releases/download/${FLUX2_SCHEMA_VERSION}/crd-schemas.tar.gz" \
+    -o "${SCHEMA_DIR}/flux2.tar.gz"
   echo "${FLUX2_SCHEMA_SHA256}  ${SCHEMA_DIR}/flux2.tar.gz" | sha256sum -c -
   tar zxf "${SCHEMA_DIR}/flux2.tar.gz" -C "${SCHEMA_DIR}/master-standalone-strict"
 }

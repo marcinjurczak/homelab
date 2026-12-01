@@ -8,6 +8,10 @@ set -euo pipefail
 
 KUBE_VERSION="1.36.5"
 SCHEMA_DIR="/tmp/flux-crd-schemas"
+FLUX_OPERATOR_SCHEMA_VERSION="v0.63.1"
+FLUX_OPERATOR_SCHEMA_SHA256="820b0374494c9165610934076ebf444caf435a1cf3a6bdd8758e5ecebf99b2bb"
+FLUX2_SCHEMA_VERSION="v2.10.1"
+FLUX2_SCHEMA_SHA256="20db90059f94d434169de279e3ad1cd3a4378c688ee2c2260f2ec3d7cab1cbe5"
 EXCLUDE_DIRS=(
   "apps/minecraft/"
   "apps/nextcloud/"
@@ -15,24 +19,33 @@ EXCLUDE_DIRS=(
   "apps/media/seerr/"
 )
 
-for cmd in yq helm kubeconform python3; do
+for cmd in yq helm kubeconform python3 curl; do
   if ! command -v "$cmd" >/dev/null 2>&1; then
     echo "ERROR - $cmd is not installed" >&2
     exit 1
   fi
 done
 
-if [[ ! -d "${SCHEMA_DIR}/master-standalone-strict" ]]; then
-  echo "INFO - Downloading Flux OpenAPI schemas"
-  mkdir -p "${SCHEMA_DIR}/master-standalone-strict"
-  curl -fsSL https://github.com/controlplaneio-fluxcd/flux-operator/releases/latest/download/crd-schemas.tar.gz \
-    | tar zxf - -C "${SCHEMA_DIR}/master-standalone-strict"
-  curl -fsSL https://github.com/fluxcd/flux2/releases/latest/download/crd-schemas.tar.gz \
-    | tar zxf - -C "${SCHEMA_DIR}/master-standalone-strict"
-fi
-
 TMP_DIR="$(mktemp -d)"
 trap 'rm -rf "${TMP_DIR}"' EXIT
+
+if [[ ! -d "${SCHEMA_DIR}/master-standalone-strict" ]]; then
+  echo "INFO - Downloading Flux OpenAPI schemas"
+  schema_tmp="${TMP_DIR}/master-standalone-strict"
+  mkdir -p "${schema_tmp}"
+  curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 \
+    "https://github.com/controlplaneio-fluxcd/flux-operator/releases/download/${FLUX_OPERATOR_SCHEMA_VERSION}/crd-schemas.tar.gz" \
+    -o "${TMP_DIR}/flux-operator.tar.gz"
+  echo "${FLUX_OPERATOR_SCHEMA_SHA256}  ${TMP_DIR}/flux-operator.tar.gz" | sha256sum -c -
+  tar zxf "${TMP_DIR}/flux-operator.tar.gz" -C "${schema_tmp}"
+  curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 \
+    "https://github.com/fluxcd/flux2/releases/download/${FLUX2_SCHEMA_VERSION}/crd-schemas.tar.gz" \
+    -o "${TMP_DIR}/flux2.tar.gz"
+  echo "${FLUX2_SCHEMA_SHA256}  ${TMP_DIR}/flux2.tar.gz" | sha256sum -c -
+  tar zxf "${TMP_DIR}/flux2.tar.gz" -C "${schema_tmp}"
+  mkdir -p "${SCHEMA_DIR}"
+  mv "${schema_tmp}" "${SCHEMA_DIR}/master-standalone-strict"
+fi
 
 python3 - "${TMP_DIR}" "${EXCLUDE_DIRS[@]}" <<'PY'
 import json
@@ -150,9 +163,31 @@ for entry in "${RELEASES[@]}"; do
   if [[ "${version}" != "-" ]]; then
     cmd+=(--version "${version}")
   fi
-  "${cmd[@]}" \
-    | kubeconform -skip=Secret -strict -ignore-missing-schemas \
-        -schema-location default -schema-location "${SCHEMA_DIR}"
+  rendered_file="${TMP_DIR}/rendered.yaml"
+  err_file="${TMP_DIR}/helm.err"
+  max_attempts=5
+  attempt=1
+  while true; do
+    if "${cmd[@]}" >"${rendered_file}" 2>"${err_file}"; then
+      if [[ -s "${err_file}" ]]; then
+        cat "${err_file}" >&2
+      fi
+      break
+    fi
+    cat "${err_file}" >&2
+    if (( attempt < max_attempts )) && grep -qE 'failed to fetch|618 jwt:expired|connection reset|TLS handshake timeout|EOF|50[0234]' "${err_file}"; then
+      sleep_sec=$(( attempt * 2 ))
+      echo "WARN - Transient helm fetch failure for ${ns}/${name} (attempt ${attempt}/${max_attempts}), retrying in ${sleep_sec}s..." >&2
+      sleep "${sleep_sec}"
+      attempt=$(( attempt + 1 ))
+      continue
+    fi
+    exit 1
+  done
+
+  kubeconform -skip=Secret -strict -ignore-missing-schemas \
+    -schema-location default -schema-location "${SCHEMA_DIR}" \
+    < "${rendered_file}"
 done
 
 echo "INFO - All HelmRelease renders passed"

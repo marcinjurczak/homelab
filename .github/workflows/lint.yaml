@@ -108,7 +108,7 @@ jobs:
           BIN_DIR="${RUNNER_TEMP}/bin"
           TAR_PATH="${RUNNER_TEMP}/actionlint.tar.gz"
           mkdir -p "${BIN_DIR}"
-          curl -fsSL \
+          curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 \
             "https://github.com/rhysd/actionlint/releases/download/${ACTIONLINT_VERSION}/actionlint_${VER}_linux_${ARCH}.tar.gz" \
             -o "${TAR_PATH}"
           echo "${ACTIONLINT_SHA256}  ${TAR_PATH}" | sha256sum -c -

@@ -70,13 +70,13 @@ jobs:
           BIN_DIR="${RUNNER_TEMP}/bin"
           mkdir -p "${BIN_DIR}"
 
-          curl -fsSL \
+          curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 \
             "https://github.com/mikefarah/yq/releases/download/${YQ_VERSION}/yq_linux_${ARCH}" \
             -o "${BIN_DIR}/yq"
           echo "${YQ_SHA256}  ${BIN_DIR}/yq" | sha256sum -c -
 
           KUBECONFORM_TAR="${RUNNER_TEMP}/kubeconform.tar.gz"
-          curl -fsSL \
+          curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 \
             "https://github.com/yannh/kubeconform/releases/download/${KUBECONFORM_VERSION}/kubeconform-linux-${ARCH}.tar.gz" \
             -o "${KUBECONFORM_TAR}"
           echo "${KUBECONFORM_SHA256}  ${KUBECONFORM_TAR}" | sha256sum -c -
@@ -84,7 +84,7 @@ jobs:
 
           KUSTOMIZE_FILE="kustomize_${KUSTOMIZE_VERSION}_linux_${ARCH}.tar.gz"
           KUSTOMIZE_TAR="${RUNNER_TEMP}/kustomize.tar.gz"
-          curl -fsSL \
+          curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 \
             "https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize/${KUSTOMIZE_VERSION}/${KUSTOMIZE_FILE}" \
             -o "${KUSTOMIZE_TAR}"
           echo "${KUSTOMIZE_SHA256}  ${KUSTOMIZE_TAR}" | sha256sum -c -
@@ -133,20 +133,20 @@ jobs:
           BIN_DIR="${RUNNER_TEMP}/bin"
           mkdir -p "${BIN_DIR}"
 
-          curl -fsSL \
+          curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 \
             "https://github.com/mikefarah/yq/releases/download/${YQ_VERSION}/yq_linux_${ARCH}" \
             -o "${BIN_DIR}/yq"
           echo "${YQ_SHA256}  ${BIN_DIR}/yq" | sha256sum -c -
 
           KUBECONFORM_TAR="${RUNNER_TEMP}/kubeconform.tar.gz"
-          curl -fsSL \
+          curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 \
             "https://github.com/yannh/kubeconform/releases/download/${KUBECONFORM_VERSION}/kubeconform-linux-${ARCH}.tar.gz" \
             -o "${KUBECONFORM_TAR}"
           echo "${KUBECONFORM_SHA256}  ${KUBECONFORM_TAR}" | sha256sum -c -
           tar -xz -f "${KUBECONFORM_TAR}" -C "${BIN_DIR}" kubeconform
 
           HELM_TAR="${RUNNER_TEMP}/helm.tar.gz"
-          curl -fsSL \
+          curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 \
             "https://get.helm.sh/helm-${HELM_VERSION}-linux-${ARCH}.tar.gz" \
             -o "${HELM_TAR}"
           echo "${HELM_SHA256}  ${HELM_TAR}" | sha256sum -c -

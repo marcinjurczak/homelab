@@ -11,6 +11,7 @@ keys.txt
 .claude
 .codex
 .devin
+.gemini
 .trae
 ansible/inventory.ini
 CLAUDE.md'

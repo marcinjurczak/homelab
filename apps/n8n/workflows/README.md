@@ -10,12 +10,12 @@ flowchart LR
     N8N -->|"Read-only PromQL (Alerts, Pod/Node & Flux Health)"| PROM["Prometheus :9090"]
     N8N -->|"Read-only LogQL (Pod/Node Logs + K8s Events)"| LOKI["Loki :3100"]
     N8N -->|"ARCHITECTURE.md, Manifest, Runbook, Commits"| GH_CTX["GitHub Repo Context"]
-    N8N -->|"Budget OK"| LOOP["Patient GPU Wait Loop (up to ~60m, 12 rounds)"]
-    LOOP -->|"Rounds 1-4: A100 -> L4 (30B)"| GPU["Colab MCP: create_runtime"]
-    LOOP -->|"Rounds 5-12: A100 -> L4 -> T4 (8B)"| GPU
-    GPU -->|"Busy / Quota"| WAIT["Wait Node (2m -> 3m -> 5m)"] --> LOOP
+    N8N -->|"Budget OK"| LOOP["Quota-Safe GPU Wait Loop (up to ~70m, 12 attempts)"]
+    LOOP -->|"Attempts 1-5: L4 / A100 (30B)"| GPU["Colab MCP: create_runtime"]
+    LOOP -->|"Attempts 6-12: L4 / T4 (30B or 8B)"| GPU
+    GPU -->|"Busy (1-10m) / 429 Quota (10m+)"| WAIT["Wait Node (Postgres-backed)"] --> LOOP
     GPU -->|"Ready"| EXEC["create_session -> execute_code (127.0.0.1 Ollama) -> delete_runtime"]
-    GPU -->|"OAuth Error / 60m Exhausted"| FALLBACK["Structured Telemetry Fallback"]
+    GPU -->|"OAuth Error / 70m Exhausted"| FALLBACK["Structured Telemetry Fallback"]
     N8N -->|"Budget Cap Exceeded"| FALLBACK
     EXEC --> OUT["4-Channel Delivery"]
     FALLBACK --> OUT
@@ -42,10 +42,11 @@ flowchart LR
   `runbooks/`, and the last 8 Git commits).
 - **Secret redaction**: Logs and annotations are scrubbed for Bearer tokens, auth headers, passwords, JWTs, and URL credentials before leaving the cluster;
   fallback GitHub Issues omit raw log dumps.
-- **Patient GPU acquisition (~60m)**: Instead of dropping immediately to raw telemetry when Colab GPUs are busy, the workflow retries up to 12 rounds using
-  n8n's Postgres-backed `Wait` node (`2m -> 3m -> 5m` backoff). Rounds 1–4 prefer **A100/L4** (`qwen3-coder:30b`) for higher-quality analysis before unlocking
-  **T4** (`qwen3:8b`) on rounds 5–12. Each attempt stamps a fresh `runtimeId` timestamp so the 15-minute reaper never kills a runtime acquired after waiting.
-  Permanent OAuth errors (`401`/`403`/`invalid_grant`) fail fast instead of waiting.
+- **Quota-safe patient GPU acquisition (~70m)**: Instead of bursting multiple `create_runtime` calls back-to-back or dropping immediately to raw telemetry, the
+  workflow makes at most **one** `create_runtime` request per wait cycle (12 attempts max over ~70m) using n8n's Postgres-backed `Wait` node. Attempts 1–5
+  prefer **L4 / A100** (`qwen3-coder:30b`) before unlocking **T4** (`qwen3:8b`, thinking enabled) on attempts 6–12. HTTP `429` (`Create Runtime requests`
+  quota) triggers an automatic >=10m cooldown, while genuine `401`/`403` OAuth errors fail fast. Each attempt stamps a fresh `runtimeId` so the 15-minute
+  reaper never kills a runtime acquired after waiting.
 - **CU-safe accounting**: Daily (`10`) and monthly (`150`) caps only increment once a Colab GPU actually provisions.
 
 ---

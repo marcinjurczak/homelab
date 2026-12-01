@@ -11,16 +11,16 @@ spec:
     - name: longhorn-storage
       rules:
         - alert: LonghornVolumeFaulted
-          # Symptom: volume is unavailable/data-loss risk; 2m avoids single-scrape transient glitches
+          # Symptom: volume is unavailable/data-loss risk; 5m avoids transient detach/reattach during rollouts
           expr: max by (pvc_namespace, pvc, volume) (longhorn_volume_robustness{state="faulted"}) == 1
-          for: 2m
+          for: 5m
           labels:
             severity: critical
           annotations:
             summary: Longhorn volume {{ $labels.pvc_namespace }}/{{ $labels.pvc }} is FAULTED
             description: >-
               Longhorn volume {{ $labels.volume }} ({{ $labels.pvc_namespace }}/{{ $labels.pvc }})
-              has been in faulted state for 2m. Workloads using this PVC will fail I/O.
+              has been in faulted state for 5m. Workloads using this PVC will fail I/O.
             runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/longhorn-degraded-volume.md
 
         - alert: LonghornVolumeDegraded
@@ -58,13 +58,13 @@ spec:
             (sum(rate(coredns_dns_responses_total{rcode="SERVFAIL"}[5m]))
             / clamp_min(sum(rate(coredns_dns_responses_total[5m])), 0.001)) > 0.05
             and sum(rate(coredns_dns_responses_total[5m])) > 0.5
-          for: 5m
+          for: 10m
           labels:
             severity: warning
           annotations:
             summary: CoreDNS SERVFAIL rate above 5%
             description: >-
-              CoreDNS is returning SERVFAIL on {{ $value | humanizePercentage }} of cluster DNS queries for 5m.
+              CoreDNS is returning SERVFAIL on {{ $value | humanizePercentage }} of cluster DNS queries for 10m.
             runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/dns-degraded.md
 
         - alert: BlockyListRefreshStale
@@ -82,11 +82,11 @@ spec:
         - alert: BlockyHighErrorRate
           # Symptom: Blocky DNS errors indicate LAN clients are failing DNS lookups
           expr: sum(rate(blocky_error_total[5m])) > 0.1
-          for: 5m
+          for: 10m
           labels:
             severity: warning
           annotations:
             summary: Blocky DNS proxy experiencing elevated errors
             description: >-
-              Blocky is logging {{ $value | printf "%.2f" }} DNS errors/sec over the last 5m.
+              Blocky is logging {{ $value | printf "%.2f" }} DNS errors/sec over the last 10m.
             runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/dns-degraded.md

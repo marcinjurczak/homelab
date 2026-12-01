@@ -53,10 +53,16 @@ spec:
             - receiver: "null"
               matchers:
                 - severity = "info"
+            # Suppress noisy consumer-SSD etcd latency warning when etcd quorum/leader is healthy
+            - receiver: "null"
+              matchers:
+                - alertname = "etcdHighCommitDurations"
             - receiver: n8n-investigator
+              group_by:
+                - alertname
               matchers:
                 - severity =~ "critical|warning"
-              group_wait: 30s
+              group_wait: 2m
               repeat_interval: 6h
               continue: true
             - receiver: discord-receiver
@@ -114,6 +120,20 @@ spec:
               - alertname =~ "KubePodNotReady|KubePodCrashLooping|KubeDaemonSetRolloutStuck"
             equal:
               - node
+          # Suppress cascading app/pod alerts in a namespace whose CNPG database is down
+          - source_matchers:
+              - alertname =~ "CNPGClusterDown|CNPGClusterNotReady"
+            target_matchers:
+              - alertname =~ "KubePodNotReady|KubePodCrashLooping|KubeDeploymentReplicasMismatch|TraefikServiceHigh5xxRate"
+            equal:
+              - namespace
+          # Suppress redundant KubePodNotReady when deployment/statefulset replica mismatch is already firing
+          - source_matchers:
+              - alertname =~ "KubeDeploymentReplicasMismatch|KubeStatefulSetReplicasMismatch"
+            target_matchers:
+              - alertname = "KubePodNotReady"
+            equal:
+              - namespace
       alertmanagerSpec:
         secrets:
           - alertmanager-discord-webhook-secret

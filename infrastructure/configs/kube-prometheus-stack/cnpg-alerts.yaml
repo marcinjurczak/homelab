@@ -22,6 +22,51 @@ spec:
               CloudNativePG exporter on {{ $labels.namespace }}/{{ $labels.pod }} reports cnpg_collector_up == 0 for 2m.
             runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/cnpg-database-unhealthy.md
 
+        - alert: CNPGClusterNotReady
+          # Symptom: CNPG primary write Service (*-postgres-rw) has zero ready endpoints.
+          # Catches missing/deleted primary pods (e.g. halted major upgrades or unschedulable pods)
+          # where cnpg_collector_up disappears instead of transitioning to 0.
+          expr: >-
+            kube_service_info{service=~".*-postgres-rw"}
+            unless on (namespace, service)
+            (sum by (namespace, service) (
+              label_replace(kube_endpointslice_endpoints{ready="true"}, "service", "$1", "endpointslice", "(.*)-[^-]+")
+            ) > 0)
+          for: 3m
+          labels:
+            severity: critical
+          annotations:
+            summary: PostgreSQL write service {{ $labels.namespace }}/{{ $labels.service }} has no ready primary
+            description: >-
+              CNPG write service {{ $labels.namespace }}/{{ $labels.service }} has had zero ready endpoints for 3m.
+              Evaluated by Prometheus and routed via Alertmanager independently of Grafana.
+            runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/cnpg-database-unhealthy.md
+
+        - alert: CNPGMajorUpgradeFailed
+          # Symptom: CNPG in-place major-upgrade Job (backoffLimit: 0) failed and halted cluster reconciliation
+          expr: kube_job_status_failed{job_name=~".*-major-upgrade.*"} > 0
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: CNPG major upgrade job {{ $labels.namespace }}/{{ $labels.job_name }} failed
+            description: >-
+              Major-upgrade job {{ $labels.namespace }}/{{ $labels.job_name }} failed ({{ $labels.reason }}).
+              Inspect job logs before taking action — do NOT revert imageName if pg_upgrade already swapped PGDATA.
+            runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/cnpg-major-upgrade-failed.md
+
+        - alert: CNPGMajorUpgradeStuck
+          # Symptom: CNPG major-upgrade Job has been active for >15m (normal pg_upgrade finishes in ~1-2m)
+          expr: kube_job_status_active{job_name=~".*-major-upgrade.*"} > 0
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: CNPG major upgrade job {{ $labels.namespace }}/{{ $labels.job_name }} running >15m
+            description: >-
+              Major-upgrade job {{ $labels.namespace }}/{{ $labels.job_name }} has remained active for over 15m.
+            runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/cnpg-major-upgrade-failed.md
+
         - alert: CNPGHighConnectionUsage
           # Symptom: >85% of max_connections consumed risks refusing new app connections
           expr: >-

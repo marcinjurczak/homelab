@@ -16,8 +16,8 @@
   },
   "helm-values": {
     "managerFilePatterns": [
-      "/(^|/)infrastructure/.+\\.yaml$/",
-      "/(^|/)apps/.+\\.yaml$/"
+      "/(^|/)infrastructure/.+/release(-[^/]+)?\\.yaml$/",
+      "/(^|/)apps/.+/release(-[^/]+)?\\.yaml$/"
     ]
   },
   "kubernetes": {
@@ -41,19 +41,6 @@
     },
     {
       "customType": "regex",
-      "description": "Update Docker images in HelmRelease values",
-      "managerFilePatterns": [
-        "/(^|/)infrastructure/.+\\.yaml$/",
-        "/(^|/)apps/.+\\.yaml$/"
-      ],
-      "matchStrings": [
-        "repository:\\s*(?<depName>[^\\s]+)\\s*\\n\\s*tag:\\s*(?<currentValue>[^\\s@]+)(?:@(?<currentDigest>sha256:[a-f0-9]+))?"
-      ],
-      "datasourceTemplate": "docker",
-      "depTypeTemplate": "container"
-    },
-    {
-      "customType": "regex",
       "description": "Update pinned tool versions in GitHub Actions workflows",
       "managerFilePatterns": [
         "/(^|/)\\.github/workflows/.+\\.ya?ml$/"
@@ -73,20 +60,36 @@
       "matchStrings": [
         "imageName:\\s*(?<depName>[^:\\s]+):(?<currentValue>[^\\s@]+)(?:@(?<currentDigest>sha256:[a-f0-9]+))?"
       ],
+      "autoReplaceStringTemplate": "imageName: {{{depName}}}:{{#if newValue}}{{{newValue}}}{{else}}{{{currentValue}}}{{/if}}{{#if newDigest}}@{{{newDigest}}}{{/if}}",
       "datasourceTemplate": "docker"
     },
     {
       "customType": "regex",
-      "description": "Update annotated Docker image tags in manifests, workflows, and scripts",
+      "description": "Update annotated Docker image tags in HelmRelease values",
       "managerFilePatterns": [
         "/(^|/)apps/.+\\.yaml$/",
-        "/(^|/)infrastructure/.+\\.yaml$/",
+        "/(^|/)infrastructure/.+\\.yaml$/"
+      ],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>[^\\s]+) depName=(?<depName>[^\\s]+)\\n(?<indentation>[ \\t]*)tag:\\s*\"?(?<currentValue>[^\\s\"@]+)(?:@(?<currentDigest>sha256:[a-f0-9]+))?\"?"
+      ],
+      "autoReplaceStringTemplate": "# renovate: datasource={{{datasource}}} depName={{{depName}}}\n{{{indentation}}}tag: {{#if newValue}}{{{newValue}}}{{else}}{{{currentValue}}}{{/if}}{{#if newDigest}}@{{{newDigest}}}{{/if}}"
+    },
+    {
+      "customType": "regex",
+      "description": "Update annotated Docker images in workflows and scripts",
+      "managerFilePatterns": [
         "/(^|/)\\.github/workflows/.+\\.ya?ml$/",
         "/(^|/)scripts/.+\\.sh$/"
       ],
+      "matchStringsStrategy": "recursive",
       "matchStrings": [
-        "# renovate: datasource=(?<datasource>[^\\s]+) depName=(?<depName>[^\\s]+)\\s*\\n\\s*(?:image:|tag:|(?:node|registry)_image:|(?:NODE|REGISTRY|SMOKE)_IMAGE=)(?:\\s*\"?(?:[^\\s\":]+:)?)(?<currentValue>[^\\s\"\\\\]+)\"?"
-      ]
+        "# renovate: datasource=docker depName=(?<depName>[^\\s]+)\\s*\\n[^\\n]+",
+        "\\n[^\\n]+",
+        "(?<depName>[a-z0-9._/-]+):(?<currentValue>[^\\s\"\\\\@]+)(?:@(?<currentDigest>sha256:[a-f0-9]+))?"
+      ],
+      "datasourceTemplate": "docker",
+      "autoReplaceStringTemplate": "{{{depName}}}:{{#if newValue}}{{{newValue}}}{{else}}{{{currentValue}}}{{/if}}{{#if newDigest}}@{{{newDigest}}}{{/if}}"
     }
   ],
   "packageRules": [
@@ -95,6 +98,7 @@
         "minor",
         "patch",
         "pin",
+        "pinDigest",
         "digest"
       ],
       "automerge": false
@@ -144,6 +148,7 @@
         "minor",
         "patch",
         "pin",
+        "pinDigest",
         "digest"
       ],
       "groupName": "cloudnative-pg-images"

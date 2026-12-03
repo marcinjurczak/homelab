@@ -86,10 +86,10 @@ jobs:
           config: .github/kind/e2e.yaml
           version: v0.33.0
           # renovate: datasource=docker depName=kindest/node
-          node_image: kindest/node:v1.37.0
+          node_image: kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
           registry: true
           # renovate: datasource=docker depName=registry
-          registry_image: registry:3.0.0
+          registry_image: registry:3.0.0@sha256:6c5666b861f3505b116bb9aa9b25175e71210414bd010d92035ff64018f9457e
 
       - name: Install Flux Operator in Kubernetes Kind
         run: |
@@ -339,7 +339,7 @@ jobs:
         run: |
           # shellcheck disable=SC2016
           # renovate: datasource=docker depName=busybox
-          SMOKE_IMAGE="busybox:1.37.0"
+          SMOKE_IMAGE="busybox:1.37.0@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec"
           kubectl run e2e-smoke \
             --rm -i \
             --restart=Never \

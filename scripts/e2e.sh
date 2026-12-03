@@ -38,15 +38,15 @@ assert_kind_context() {
 }
 REGISTRY_NAME="kind-registry"
 # renovate: datasource=docker depName=registry
-REGISTRY_IMAGE="registry:3.0.0"
+REGISTRY_IMAGE="registry:3.0.0@sha256:6c5666b861f3505b116bb9aa9b25175e71210414bd010d92035ff64018f9457e"
 REGISTRY_PORT="5000"
 REPO_SRC="$(pwd)"
 WORKDIR="/tmp/flux-e2e"
 KIND_CONFIG="${REPO_SRC}/.github/kind/e2e.yaml"
 # renovate: datasource=docker depName=kindest/node
-NODE_IMAGE="kindest/node:v1.37.0"
+NODE_IMAGE="kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5"
 # renovate: datasource=docker depName=busybox
-SMOKE_IMAGE="busybox:1.37.0"
+SMOKE_IMAGE="busybox:1.37.0@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec"
 SOPS_AGE_KEY_FILE="${SOPS_AGE_KEY_FILE:-$HOME/.config/sops/age/keys.txt}"
 FLUX_KUSTOMIZATION_PATH="./clusters/homelab"
 ### -------------------------------------------------------------------------

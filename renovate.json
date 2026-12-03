@@ -7,6 +7,12 @@
     "helpers:pinGitHubActionDigests"
   ],
   "minimumReleaseAge": "3 days",
+  "hostRules": [
+    {
+      "matchHost": "http://zot.zot.svc.cluster.local:5000",
+      "insecureRegistry": true
+    }
+  ],
   "flux": {
     "managerFilePatterns": [
       "/(^|/)clusters/.+\\.yaml$/",
@@ -90,6 +96,21 @@
       ],
       "datasourceTemplate": "docker",
       "autoReplaceStringTemplate": "{{{depName}}}:{{#if newValue}}{{{newValue}}}{{else}}{{{currentValue}}}{{/if}}{{#if newDigest}}@{{{newDigest}}}{{/if}}"
+    },
+    {
+      "customType": "regex",
+      "description": "Update locally hosted Zot images referenced via zot.${CLUSTER_DOMAIN}",
+      "managerFilePatterns": [
+        "/(^|/)infrastructure/.+\\.yaml$/",
+        "/(^|/)apps/.+\\.yaml$/"
+      ],
+      "matchStrings": [
+        "image:\\s*zot\\.\\$\\{CLUSTER_DOMAIN\\}/(?<depName>[^:\\s]+):(?<currentValue>[^\\s@]+)(?:@(?<currentDigest>sha256:[a-f0-9]+))?"
+      ],
+      "datasourceTemplate": "docker",
+      "registryUrlTemplate": "http://zot.zot.svc.cluster.local:5000",
+      "versioningTemplate": "semver",
+      "autoReplaceStringTemplate": "image: zot.${CLUSTER_DOMAIN}/{{{depName}}}:{{#if newValue}}{{{newValue}}}{{else}}{{{currentValue}}}{{/if}}{{#if newDigest}}@{{{newDigest}}}{{/if}}"
     }
   ],
   "packageRules": [
@@ -168,14 +189,33 @@
       "enabled": false
     },
     {
-      "description": "Ignore locally hosted Zot registry images (not reachable from GitHub Actions Renovate runner)",
+      "description": "Skip built-in kubernetes manager for templated zot.${CLUSTER_DOMAIN} images (handled by custom regex manager via in-cluster Zot)",
+      "matchManagers": [
+        "kubernetes"
+      ],
       "matchDatasources": [
         "docker"
       ],
       "matchPackageNames": [
-        "/^127\\.0\\.0\\.1:30500\\//"
+        "/^zot\\.\\$\\{CLUSTER_DOMAIN\\}\\//"
       ],
       "enabled": false
+    },
+    {
+      "description": "Immediately open dedicated PRs for custom homelab images hosted in Zot (semver vX.Y.Z tags only)",
+      "matchManagers": [
+        "custom.regex"
+      ],
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "/^homelab\\//"
+      ],
+      "allowedVersions": "/^v[0-9]+\\.[0-9]+\\.[0-9]+$/",
+      "minimumReleaseAge": "0 days",
+      "groupName": "{{depName}}",
+      "separateMajorMinor": false
     }
   ]
 }

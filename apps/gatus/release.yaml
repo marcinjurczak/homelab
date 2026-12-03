@@ -594,6 +594,16 @@ spec:
           interval: 60s
           conditions: *https-tls-14d
 
+        - name: zot-https
+          group: external
+          url: https://zot.${CLUSTER_DOMAIN}/v2/
+          <<: *default-endpoint
+          interval: 60s
+          conditions:
+            - "[STATUS] == any(200, 401)"
+            - "[RESPONSE_TIME] < 500ms"
+            - "[CERTIFICATE_EXPIRATION] > 336h"
+
       external-endpoints:
         - name: prometheus-watchdog
           group: monitoring

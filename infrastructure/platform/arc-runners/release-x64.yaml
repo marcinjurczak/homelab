@@ -54,7 +54,7 @@ spec:
                 ephemeral-storage: 512Mi
               limits:
                 cpu: 1500m
-                memory: 1Gi
+                memory: 2Gi
                 ephemeral-storage: 4Gi
             volumeMounts:
               - name: work

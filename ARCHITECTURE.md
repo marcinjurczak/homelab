@@ -208,7 +208,7 @@ graph TD
 ```
 
 - **Scheduler**: Daily at 4:00 AM
-- **Runner**: `ubuntu-latest`
+- **Runner**: `self-hosted` (`arc-runner-set-x64`, allowing direct queries to in-cluster Zot registry)
 - **Auto-merge**: Disabled (`automerge: false`); all PRs require manual review
 - **Manual Review**: All updates (minor, patch, pin, digest, and major)
 - **Config**: `renovate.json`

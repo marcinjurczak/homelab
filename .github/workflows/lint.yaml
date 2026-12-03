@@ -135,7 +135,7 @@ jobs:
       - name: Install ansible-lint
         run: |
           # renovate: datasource=pypi depName=ansible-lint
-          pip install ansible-lint==26.11.0
+          pip install ansible-lint==26.11.1
           ansible-galaxy collection install -r ansible/requirements/common.yaml
       - name: Lint Ansible
         run: ansible-lint ansible/

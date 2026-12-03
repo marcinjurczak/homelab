@@ -36,4 +36,5 @@ jobs:
           RENOVATE_PLATFORM: github
           RENOVATE_TOKEN: ${{ secrets.RENOVATE_TOKEN }}
           RENOVATE_GIT_AUTHOR: "Renovate Bot <bot@renovateapp.com>"
+          RENOVATE_HOST_RULES: '[{"matchHost":"http://zot.zot.svc.cluster.local:5000","insecureRegistry":true,"allowInternal":true}]'
         run: renovate "${GITHUB_REPOSITORY}"

@@ -104,12 +104,31 @@ spec:
           "http": {
             "address": "0.0.0.0",
             "port": "5000",
+            "externalUrl": "https://zot.${CLUSTER_DOMAIN}",
             "compat": [
               "docker2s2"
             ],
             "auth": {
               "htpasswd": {
                 "path": "/etc/zot-auth/htpasswd"
+              },
+              "openid": {
+                "providers": {
+                  "oidc": {
+                    "name": "Authentik",
+                    "credentialsFile": "/etc/zot-auth/oidc-credentials.json",
+                    "issuer": "https://authentik.${CLUSTER_DOMAIN}/application/o/zot/",
+                    "scopes": [
+                      "openid",
+                      "profile",
+                      "email"
+                    ],
+                    "claimMapping": {
+                      "username": "preferred_username",
+                      "groups": "groups"
+                    }
+                  }
+                }
               }
             },
             "accessControl": {
@@ -127,6 +146,9 @@ spec:
                     {
                       "users": [
                         "admin"
+                      ],
+                      "groups": [
+                        "authentik Admins"
                       ],
                       "actions": [
                         "read",
@@ -146,6 +168,9 @@ spec:
               "adminPolicy": {
                 "users": [
                   "admin"
+                ],
+                "groups": [
+                  "authentik Admins"
                 ],
                 "actions": [
                   "read",

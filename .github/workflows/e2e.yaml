@@ -213,7 +213,8 @@ jobs:
           yq -i '
             del(.sops, .data) |
             .stringData = {
-              "htpasswd": "admin:$2y$05$vmiurPmJvHylk78HHFWuruFFVePlit9rZWGA/FbZfTEmNRneGJtha"
+              "htpasswd": "admin:$2y$05$vmiurPmJvHylk78HHFWuruFFVePlit9rZWGA/FbZfTEmNRneGJtha",
+              "oidc-credentials.json": "{\"clientid\":\"e2e-dummy-client-id\",\"clientsecret\":\"e2e-dummy-client-secret\"}"
             }
           ' infrastructure/platform/zot/zot-htpasswd-secret.yaml
 

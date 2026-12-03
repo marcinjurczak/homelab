@@ -49,7 +49,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: aws-saa-c03-prep
-          image: 127.0.0.1:30500/homelab/aws-saa-c03-prep:v1.0.0@sha256:6f2f0360407f73e6b70ac5a411161a6aed1588fc15b9b95d99da3a8a79940009
+          image: 127.0.0.1:30500/homelab/aws-saa-c03-prep:v1.0.1@sha256:cff918189a6ca0f30fa0af721cd462dbd91e1255b184e733890fcf08164b509b
           imagePullPolicy: IfNotPresent
           ports:
             - name: http

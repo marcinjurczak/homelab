@@ -2,6 +2,7 @@
 - name: Update and Maintain K3S Nodes
   hosts: k3s_nodes
   become: true
+  serial: 1
   vars:
     # List of packages to ensure are installed on all nodes
     # Example: packages_to_install: ["vim", "htop", "curl", "tmux"]

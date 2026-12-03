@@ -19,6 +19,9 @@ spec:
       interval: 10m
   releaseName: gatus
   values:
+    serviceMonitor:
+      enabled: true
+      interval: 60s
     nodeSelector:
       is-rpi: "true"
     resources:
@@ -43,9 +46,12 @@ spec:
       - secretRef:
           name: gatus-secret
       - secretRef:
+          name: gatus-watchdog-secret
+      - secretRef:
           name: gatus-authentik-secret
           optional: true
     config:
+      metrics: true
       security:
         oidc:
           issuer-url: https://authentik.${CLUSTER_DOMAIN}/application/o/gatus/
@@ -58,7 +64,7 @@ spec:
             - email
       storage:
         type: postgres
-        path: $${GATUS_POSTGRES_URI}?sslmode=disable
+        path: $${GATUS_POSTGRES_URI}?sslmode=require
       alerting:
         discord:
           default-alert:
@@ -98,8 +104,10 @@ spec:
         dns-noerror-200ms: &dns-noerror-200ms
           - "[DNS_RCODE] == NOERROR"
           - "[RESPONSE_TIME] < 200ms"
-        certificate-expiration-48h: &certificate-expiration-48h
-          - "[CERTIFICATE_EXPIRATION] > 48h"
+        https-tls-14d: &https-tls-14d
+          - "[STATUS] == 200"
+          - "[RESPONSE_TIME] < 500ms"
+          - "[CERTIFICATE_EXPIRATION] > 336h"
         dns-block: &dns-block
           - "[BODY] == 0.0.0.0"
           - "[RESPONSE_TIME] < 200ms"
@@ -374,7 +382,9 @@ spec:
           group: services
           url: http://authentik-server.authentik.svc.cluster.local/-/health/ready/
           <<: *default-endpoint
-          conditions: *http-300ms
+          conditions:
+            - "[STATUS] == 200"
+            - "[RESPONSE_TIME] < 1000ms"
 
         - name: pgadmin
           group: services
@@ -483,3 +493,108 @@ spec:
           url: tcp://cert-manager.cert-manager.svc.cluster.local:9402
           <<: *default-endpoint
           conditions: *tcp-100ms
+
+        - name: zot
+          group: infrastructure
+          url: http://zot.zot.svc.cluster.local:5000/v2/
+          <<: *default-endpoint
+          conditions:
+            - "[STATUS] == any(200, 401)"
+            - "[RESPONSE_TIME] < 200ms"
+
+        - name: flux-operator
+          group: infrastructure
+          url: http://flux-operator.flux-system.svc.cluster.local:8080/metrics
+          <<: *default-endpoint
+          conditions: *http-200ms
+
+        - name: grafana-https
+          group: external
+          url: https://grafana.${CLUSTER_DOMAIN}/api/health
+          <<: *default-endpoint
+          interval: 60s
+          conditions: *https-tls-14d
+
+        - name: authentik-https
+          group: external
+          url: https://authentik.${CLUSTER_DOMAIN}/-/health/ready/
+          <<: *default-endpoint
+          interval: 60s
+          conditions:
+            - "[STATUS] == 200"
+            - "[RESPONSE_TIME] < 1000ms"
+            - "[CERTIFICATE_EXPIRATION] > 336h"
+
+        - name: immich-https
+          group: external
+          url: https://immich.${CLUSTER_DOMAIN}/api/server/ping
+          <<: *default-endpoint
+          interval: 60s
+          conditions: *https-tls-14d
+
+        - name: jellyfin-https
+          group: external
+          url: https://jellyfin.${CLUSTER_DOMAIN}/health
+          <<: *default-endpoint
+          interval: 60s
+          conditions: *https-tls-14d
+
+        - name: home-assistant-https
+          group: external
+          url: https://home.${CLUSTER_DOMAIN}/manifest.json
+          <<: *default-endpoint
+          interval: 60s
+          conditions: *https-tls-14d
+
+        - name: mealie-https
+          group: external
+          url: https://mealie.${CLUSTER_DOMAIN}/api/app/about
+          <<: *default-endpoint
+          interval: 60s
+          conditions: *https-tls-14d
+
+        - name: navidrome-https
+          group: external
+          url: https://navidrome.${CLUSTER_DOMAIN}/ping
+          <<: *default-endpoint
+          interval: 60s
+          conditions: *https-tls-14d
+
+        - name: n8n-https
+          group: external
+          url: https://n8n.${CLUSTER_DOMAIN}/healthz
+          <<: *default-endpoint
+          interval: 60s
+          conditions: *https-tls-14d
+
+        - name: gotify-https
+          group: external
+          url: https://gotify.${CLUSTER_DOMAIN}/health
+          <<: *default-endpoint
+          interval: 60s
+          conditions: *https-tls-14d
+
+        - name: kromgo-https
+          group: external
+          url: https://kromgo.${CLUSTER_DOMAIN}/readyz
+          <<: *default-endpoint
+          interval: 60s
+          conditions: *https-tls-14d
+
+      external-endpoints:
+        - name: prometheus-watchdog
+          group: monitoring
+          token: $${WATCHDOG_TOKEN}
+          heartbeat:
+            interval: 15m
+          alerts:
+            - type: gotify
+              failure-threshold: 1
+              success-threshold: 1
+              send-on-resolved: true
+              description: "Prometheus Watchdog deadman heartbeat stopped arriving (>15m) — alerting pipeline may be broken!"
+            - type: discord
+              failure-threshold: 1
+              success-threshold: 1
+              send-on-resolved: true
+              description: "Prometheus Watchdog deadman heartbeat stopped arriving (>15m) — alerting pipeline may be broken!"

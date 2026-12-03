@@ -39,7 +39,9 @@
                 - "https://quay.io"
               rewrite:
                 "^(.*)": "quay.io/$1"
-      notify: Restart k3s service
+      notify:
+        - Restart k3s service
+        - Wait for node to report Ready in Kubernetes after k3s restart
 
   handlers:
     - name: Restart k3s service
@@ -51,3 +53,15 @@
             else 'k3s-node')
           }}
         state: restarted
+
+    - name: Wait for node to report Ready in Kubernetes after k3s restart
+      ansible.builtin.command:
+        argv:
+          - kubectl
+          - wait
+          - --for=condition=Ready
+          - "node/{{ inventory_hostname }}"
+          - --timeout=180s
+      delegate_to: localhost
+      become: false
+      changed_when: false

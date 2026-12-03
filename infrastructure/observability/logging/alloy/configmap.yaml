@@ -69,7 +69,8 @@ data:
       max_age       = "24h"
       relabel_rules = loki.relabel.node_logs_journal.rules
       labels = {
-        job = "node/journal",
+        job       = "node/journal",
+        node_name = sys.env("HOSTNAME"),
       }
       forward_to = [loki.process.node_logs.receiver]
     }
@@ -114,6 +115,15 @@ data:
 
     discovery.relabel "pod_logs" {
       targets = discovery.kubernetes.pod.targets
+
+      rule {
+        source_labels = ["__meta_kubernetes_pod_uid", "__meta_kubernetes_pod_container_name"]
+        action        = "replace"
+        separator     = ";"
+        regex         = "(.+);(.+)"
+        target_label  = "__path__"
+        replacement   = "/var/log/pods/*$1/$2/*.log"
+      }
 
       rule {
         source_labels = ["__meta_kubernetes_namespace"]
@@ -169,13 +179,21 @@ data:
       }
     }
 
-    loki.source.kubernetes "pod_logs" {
-      targets    = discovery.relabel.pod_logs.output
-      forward_to = [loki.process.pod_logs.receiver]
+    local.file_match "pod_logs" {
+      path_targets = discovery.relabel.pod_logs.output
+      sync_period  = "10s"
+    }
+
+    loki.source.file "pod_logs" {
+      targets       = local.file_match.pod_logs.targets
+      tail_from_end = true
+      forward_to    = [loki.process.pod_logs.receiver]
     }
 
     loki.process "pod_logs" {
       forward_to = [loki.write.default.receiver]
+
+      stage.cri {}
 
       // ADDED: explicit level detection, attached as structured metadata
       // (not a label — level has enough cardinality across apps that

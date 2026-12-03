@@ -16,15 +16,26 @@
 
 set -euo pipefail
 
-if [ -f .env ]; then
-  set -a
-  # shellcheck disable=SC1091
-  source .env
-  set +a
+if [ -z "${SOPS_AGE_KEY_FILE:-}" ] && [ -f .env ]; then
+  env_age_key="$(grep -E '^[[:space:]]*SOPS_AGE_KEY_FILE=' .env | tail -n 1 | cut -d= -f2- | tr -d "\"' \r")"
+  if [ -n "${env_age_key}" ]; then
+    SOPS_AGE_KEY_FILE="${env_age_key}"
+  fi
 fi
 
 ### ---- Config: adjust these for your setup -------------------------------
 CLUSTER_NAME="flux"
+KUBE_CONTEXT="kind-${CLUSTER_NAME}"
+kctl() { kubectl --context "${KUBE_CONTEXT}" "$@"; }
+flx() { flux --context "${KUBE_CONTEXT}" "$@"; }
+hlm() { helm --kube-context "${KUBE_CONTEXT}" "$@"; }
+
+assert_kind_context() {
+  if ! kubectl config get-contexts -o name | grep -qx "${KUBE_CONTEXT}"; then
+    echo "ERROR: Kind context '${KUBE_CONTEXT}' not found. Run '$0 full' first." >&2
+    exit 1
+  fi
+}
 REGISTRY_NAME="kind-registry"
 # renovate: datasource=docker depName=registry
 REGISTRY_IMAGE="registry:3.0.0"
@@ -73,8 +84,18 @@ registry_ip() {
 
 sync_and_patch_repo() {
   echo "==> Syncing ${REPO_SRC} -> ${WORKDIR}"
+  umask 077
   mkdir -p "${WORKDIR}"
-  rsync -a --delete --exclude='.git' "${REPO_SRC}/" "${WORKDIR}/"
+  chmod 700 "${WORKDIR}"
+  rm -rf "${WORKDIR:?}"/*
+  local dir
+  for dir in clusters infrastructure apps; do
+    if [ -d "${REPO_SRC}/${dir}" ]; then
+      rsync -a --delete --exclude='*.key' --exclude='*.agekey' --exclude='*.env' \
+        "${REPO_SRC}/${dir}/" "${WORKDIR}/${dir}/"
+    fi
+  done
+  cp "${REPO_SRC}/.sourceignore" "${WORKDIR}/.sourceignore"
 
   cd "${WORKDIR}" || return 1
 
@@ -96,6 +117,7 @@ sync_and_patch_repo() {
     infrastructure/observability/logging/rustfs/release.yaml
 
   yq -i '
+    .spec.values.alertmanager.config.route.receiver = "null" |
     del(.spec.values.alertmanager.config.route.routes[] | select(.receiver == "discord-receiver")) |
     del(.spec.values.alertmanager.config.receivers[] | select(.name == "discord-receiver")) |
     del(.spec.values.alertmanager.alertmanagerSpec.secrets[] | select(. == "alertmanager-discord-webhook-secret"))
@@ -176,6 +198,11 @@ push_artifact() {
   rev_branch="$(git -C "${REPO_SRC}" rev-parse --abbrev-ref HEAD)"
   rev_sha="$(git -C "${REPO_SRC}" rev-parse HEAD)"
 
+  if find "${WORKDIR}" \( -name '*.key' -o -name '*.agekey' -o -name '.env' -o -name 'inventory.ini' \) | grep -q .; then
+    echo "ERROR: Sensitive file detected in ${WORKDIR}; refusing to push OCI artifact." >&2
+    return 1
+  fi
+
   echo "==> Pushing patched manifests to local OCI registry"
   (
     cd "${WORKDIR}" || return 1
@@ -188,13 +215,14 @@ push_artifact() {
 }
 
 install_flux_operator() {
+  assert_kind_context
   local version
   version="$(yq 'select(.metadata.name == "flux-operator") | .spec.ref.tag' \
     "${REPO_SRC}/infrastructure/sources/oci-repositories.yaml")"
   test -n "${version}"
 
   echo "==> Installing flux-operator ${version}"
-  helm upgrade --install flux-operator oci://ghcr.io/controlplaneio-fluxcd/charts/flux-operator \
+  hlm upgrade --install flux-operator oci://ghcr.io/controlplaneio-fluxcd/charts/flux-operator \
     --version "${version}" \
     --namespace flux-system \
     --create-namespace \
@@ -202,34 +230,36 @@ install_flux_operator() {
 }
 
 create_sops_secret() {
+  assert_kind_context
   if [ ! -f "${SOPS_AGE_KEY_FILE}" ]; then
     echo "==> No age key at ${SOPS_AGE_KEY_FILE}, skipping sops-age secret (set SOPS_AGE_KEY_FILE env if needed)"
     return
   fi
   echo "==> Creating sops-age secret from ${SOPS_AGE_KEY_FILE}"
-  kubectl -n flux-system create secret generic sops-age \
+  kctl -n flux-system create secret generic sops-age \
     --from-file=age.agekey="${SOPS_AGE_KEY_FILE}" \
-    --dry-run=client -o yaml | kubectl apply -f -
+    --dry-run=client -o yaml | kctl apply -f -
 }
 
 apply_flux_instance_and_sync() {
+  assert_kind_context
   local reg_ip
   reg_ip="$(registry_ip)"
   test -n "${reg_ip}"
 
   echo "==> Applying FluxInstance"
-  kubectl apply -f "${WORKDIR}/clusters/homelab/flux-system/flux-instance.yaml"
-  kubectl -n flux-system wait fluxinstance/flux --for=condition=ready --timeout=5m
+  kctl apply -f "${WORKDIR}/clusters/homelab/flux-system/flux-instance.yaml"
+  kctl -n flux-system wait fluxinstance/flux --for=condition=ready --timeout=5m
 
   echo "==> Creating flux-system OCIRepository -> oci://${reg_ip}:5000/homelab/manifests (tag e2e)"
-  flux create source oci flux-system \
+  flx create source oci flux-system \
     --url="oci://${reg_ip}:5000/homelab/manifests" \
     --tag=e2e \
     --insecure \
     --interval=1m
 
   echo "==> Creating flux-system Kustomization -> ${FLUX_KUSTOMIZATION_PATH}"
-  flux create kustomization flux-system \
+  flx create kustomization flux-system \
     --source=OCIRepository/flux-system \
     --path="${FLUX_KUSTOMIZATION_PATH}" \
     --prune=true \
@@ -237,34 +267,36 @@ apply_flux_instance_and_sync() {
 }
 
 wait_for_ready() {
-  kubectl -n flux-system wait kustomization/flux-system --for=condition=ready --timeout=3m
-  kubectl -n flux-system wait artifactgenerator/flux-system --for=condition=ready --timeout=3m
-  kubectl -n flux-system wait kustomization/bootstrap --for=condition=ready --timeout=3m
-  kubectl -n flux-system wait kustomization/infra-sources --for=condition=ready --timeout=3m
-  kubectl -n flux-system wait kustomization/infra-network --for=condition=ready --timeout=5m
-  kubectl -n flux-system wait kustomization/infra-storage --for=condition=ready --timeout=5m
-  kubectl -n flux-system wait kustomization/infra-controllers --for=condition=ready --timeout=5m
-  kubectl -n flux-system wait kustomization/infra-gateway --for=condition=ready --timeout=5m
-  kubectl -n flux-system wait kustomization/infra-observability --for=condition=ready --timeout=10m
-  kubectl -n flux-system wait kustomization/infra-platform --for=condition=ready --timeout=5m
-  kubectl -n flux-system wait kustomization/infra-configs --for=condition=ready --timeout=5m
+  assert_kind_context
+  kctl -n flux-system wait kustomization/flux-system --for=condition=ready --timeout=3m
+  kctl -n flux-system wait artifactgenerator/flux-system --for=condition=ready --timeout=3m
+  kctl -n flux-system wait kustomization/bootstrap --for=condition=ready --timeout=3m
+  kctl -n flux-system wait kustomization/infra-sources --for=condition=ready --timeout=3m
+  kctl -n flux-system wait kustomization/infra-network --for=condition=ready --timeout=5m
+  kctl -n flux-system wait kustomization/infra-storage --for=condition=ready --timeout=5m
+  kctl -n flux-system wait kustomization/infra-controllers --for=condition=ready --timeout=5m
+  kctl -n flux-system wait kustomization/infra-gateway --for=condition=ready --timeout=5m
+  kctl -n flux-system wait kustomization/infra-observability --for=condition=ready --timeout=10m
+  kctl -n flux-system wait kustomization/infra-platform --for=condition=ready --timeout=5m
+  kctl -n flux-system wait kustomization/infra-configs --for=condition=ready --timeout=5m
 
-  kubectl -n monitoring wait pod/prometheus-prometheus-prometheus-0 --for=create --timeout=2m
-  kubectl -n monitoring wait pod/prometheus-prometheus-prometheus-0 --for=condition=ready --timeout=5m
-  kubectl -n monitoring wait pod/alertmanager-prometheus-alertmanager-0 --for=create --timeout=2m
-  kubectl -n monitoring wait pod/alertmanager-prometheus-alertmanager-0 --for=condition=ready --timeout=5m
+  kctl -n monitoring wait pod/prometheus-prometheus-prometheus-0 --for=create --timeout=2m
+  kctl -n monitoring wait pod/prometheus-prometheus-prometheus-0 --for=condition=ready --timeout=5m
+  kctl -n monitoring wait pod/alertmanager-prometheus-alertmanager-0 --for=create --timeout=2m
+  kctl -n monitoring wait pod/alertmanager-prometheus-alertmanager-0 --for=condition=ready --timeout=5m
 
-  kubectl -n default wait certificate/homelab-certificate --for=create --timeout=2m
-  kubectl -n default wait certificate/homelab-certificate --for=condition=ready --timeout=2m
-  kubectl -n traefik wait secret/homelab-tls --for=create --timeout=2m
+  kctl -n default wait certificate/homelab-certificate --for=create --timeout=2m
+  kctl -n default wait certificate/homelab-certificate --for=condition=ready --timeout=2m
+  kctl -n traefik wait secret/homelab-tls --for=create --timeout=2m
 
-  flux tree ks flux-system || true
+  flx tree ks flux-system || true
 }
 
 run_smoke_tests() {
+  assert_kind_context
   echo "==> Running in-cluster smoke tests"
   # shellcheck disable=SC2016
-  kubectl run e2e-smoke \
+  kctl run e2e-smoke \
     --rm -i \
     --restart=Never \
     --pod-running-timeout=2m \
@@ -320,67 +352,70 @@ run_smoke_tests() {
 
 resync() {
   check_deps
+  assert_kind_context
   ensure_registry
   sync_and_patch_repo
   push_artifact
   echo "==> Telling Flux to reconcile from the new OCI artifact"
-  flux reconcile source oci flux-system
-  flux get all -A
+  flx reconcile source oci flux-system
+  flx get all -A
 }
 
 watch_status() {
-  watch -n 2 'flux get all -A'
+  assert_kind_context
+  watch -n 2 "flux --context \"${KUBE_CONTEXT}\" get all -A"
 }
 
 debug_dump() {
+  assert_kind_context
   echo "=== Flux resources ==="
-  flux get all --all-namespaces || true
-  kubectl -n flux-system get fluxinstance,fluxreport || true
+  flx get all --all-namespaces || true
+  kctl -n flux-system get fluxinstance,fluxreport || true
 
   echo "=== Non-ready Kustomizations & HelmReleases ==="
   local kind ns name
-  kubectl get kustomizations,helmreleases -A \
+  kctl get kustomizations,helmreleases -A \
     -o jsonpath='{range .items[*]}{.kind}/{.metadata.namespace}/{.metadata.name}={.status.conditions[?(@.type=="Ready")].status}{"\n"}{end}' \
     | grep -v '=True$' \
     | cut -d= -f1 \
     | while IFS=/ read -r kind ns name; do
         [ -n "${name}" ] || continue
         echo "--- ${kind}/${ns}/${name} ---"
-        kubectl -n "${ns}" describe "${kind}" "${name}" || true
+        kctl -n "${ns}" describe "${kind}" "${name}" || true
       done || true
 
   echo "=== Pods ==="
-  kubectl get pods -A -o wide || true
-  kubectl get pods -A --field-selector=status.phase!=Running,status.phase!=Succeeded -o wide || true
+  kctl get pods -A -o wide || true
+  kctl get pods -A --field-selector=status.phase!=Running,status.phase!=Succeeded -o wide || true
 
   echo "=== Unready & Pending pod details ==="
   local pod
-  kubectl get pods -A --field-selector=status.phase=Pending \
+  kctl get pods -A --field-selector=status.phase=Pending \
     -o jsonpath='{range .items[*]}{.metadata.namespace}{" "}{.metadata.name}{"\n"}{end}' \
     | while IFS=' ' read -r ns pod; do
         [ -n "${pod}" ] || continue
         echo "--- pending pod/${ns}/${pod} ---"
-        kubectl -n "${ns}" describe pod "${pod}" | tail -n 40 || true
+        kctl -n "${ns}" describe pod "${pod}" | tail -n 40 || true
       done || true
 
-  kubectl get pods -A \
+  kctl get pods -A \
     -o jsonpath='{range .items[*]}{range .status.containerStatuses[*]}{.ready}{" "}{end}{"\t"}{.metadata.namespace}{" "}{.metadata.name}{"\n"}{end}' \
     | grep 'false' \
     | awk '{print $(NF-1), $NF}' \
     | while IFS=' ' read -r ns pod; do
         echo "--- unready pod/${ns}/${pod} ---"
-        kubectl -n "${ns}" describe pod "${pod}" | tail -n 40 || true
-        kubectl -n "${ns}" logs "${pod}" --all-containers --tail=50 || true
+        kctl -n "${ns}" describe pod "${pod}" | tail -n 40 || true
+        kctl -n "${ns}" logs "${pod}" --all-containers --tail=50 || true
       done || true
 
   echo "=== Recent Warning events ==="
-  kubectl get events -A --field-selector type=Warning --sort-by=.lastTimestamp | tail -n 50 || true
+  kctl get events -A --field-selector type=Warning --sort-by=.lastTimestamp | tail -n 50 || true
 
   echo "=== Flux controller logs ==="
   local deploy
   for deploy in flux-operator source-controller source-watcher kustomize-controller helm-controller; do
     echo "--- deploy/${deploy} ---"
-    kubectl -n flux-system logs "deploy/${deploy}" --tail=100 || true
+    kctl -n flux-system logs "deploy/${deploy}" --tail=100 || true
   done
 }
 

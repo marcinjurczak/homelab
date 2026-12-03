@@ -205,7 +205,7 @@ graph TD
 ```
 
 - **Scheduler**: Daily at 4:00 AM
-- **Runner**: Self-hosted arc-runners
+- **Runner**: `ubuntu-latest`
 - **Auto-merge**: Disabled (`automerge: false`); all PRs require manual review
 - **Manual Review**: All updates (minor, patch, pin, digest, and major)
 - **Config**: `renovate.json`
@@ -271,14 +271,20 @@ graph TD
 
 ```mermaid
 graph TD
-    A[Applications] -->|Metrics| B[Prometheus]
-    A -->|Logs| C[Loki]
+    A[Workloads & Exporters] -->|Metrics| B[Prometheus]
     B -->|Dashboards| D[Grafana]
-    C --> D
-    E[Alloy] -->|Collects| B
-    E -->|Collects| C
-    F[Gatus] -->|Health Checks| A
-    F -->|Uptime| D
+    B -->|Alerts| AM[Alertmanager]
+    AM -->|Notifications| DC[Discord]
+    AM -->|Watchdog Heartbeat| F[Gatus]
+    N[Nodes & Pods] -->|Logs| E[Alloy]
+    E -->|Push| C[Loki]
+    C -->|Chunks & Index| R[RustFS S3]
+    C -->|Log Queries| D
+    F -->|Health Checks| A
+    F -->|Alerts| DC
+    F -->|Deadman & Alerts| GT[Gotify]
+    FX[Flux] -->|Errors| DC
+    FX -->|Deploy Annotations| D
 
     style B fill:#ffe1e1
     style C fill:#e1ffe1
@@ -286,12 +292,12 @@ graph TD
     style F fill:#f4e1ff
 ```
 
-- **Metrics**: Prometheus + Grafana (kube-prometheus-stack)
-- **Logs**: Loki + Alloy (logging stack)
-- **Health**: Gatus for uptime monitoring
+- **Metrics**: Prometheus + Grafana (`kube-prometheus-stack`)
+- **Logs**: Alloy (host `/var/log` + journald + `/var/log/pods` CRI tailing) → Loki → RustFS (S3) → Grafana
+- **Health**: Gatus for internal service & external HTTPS/TLS uptime monitoring → Discord & Gotify
 - **Alerts**:
-  - Prometheus rules → Alertmanager → Discord (includes `flux-alerts` for reconciliation failures, stuck/suspended resources, controller errors, and availability)
-  - Flux `notification-controller` → Discord for Flux reconciliation events
+  - Prometheus rules → Alertmanager → Discord (includes `flux-alerts` and `observability-alerts`) + Gatus Watchdog deadman switch
+  - Flux `notification-controller` → Discord (reconciliation errors) & Grafana (deploy annotations)
 
 ## File Structure
 
@@ -324,9 +330,16 @@ homelab/
 │   ├── minecraft/             # Staged (commented out)
 │   ├── nextcloud/             # Staged (commented out)
 │   └── stirling-pdf/          # Staged (commented out)
+├── .github/                   # CI/CD workflows & Kind E2E config
+│   ├── kind/
+│   └── workflows/             # lint.yaml, test.yaml, e2e.yaml, trivy.yaml, renovate.yaml
 ├── ansible/                   # Node management
-│   ├── inventory.ini
+│   ├── inventory.ini.example
+│   ├── networking.yaml
+│   ├── registries.yaml
 │   └── update_nodes.yml
+├── runbooks/                  # Operational incident runbooks
+├── scripts/                   # Local lint, validate, and E2E scripts
 ├── .sops.yaml                 # SOPS encryption config
 ├── renovate.json              # Renovate bot config
 └── README.md                  # Documentation

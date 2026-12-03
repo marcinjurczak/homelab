@@ -1,0 +1,44 @@
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: mealie-ingress-isolation
+  namespace: mealie
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+  ingress:
+    # Same-namespace (mealie -> mealie-postgres), Prometheus metrics, and Gatus checks
+    - from:
+        - podSelector: {}
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: gatus
+    # Restrict internet-facing ingress proxy to Mealie HTTP server port only
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: traefik
+      ports:
+        - protocol: TCP
+          port: 9000
+    # Allow pgAdmin to reach CNPG PostgreSQL
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: pgadmin
+      ports:
+        - protocol: TCP
+          port: 5432
+    # Allow CloudNativePG operator to reach instance manager API
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: cnpg-system
+      ports:
+        - protocol: TCP
+          port: 8000

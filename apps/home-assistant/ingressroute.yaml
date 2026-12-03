@@ -15,4 +15,6 @@ spec:
         - name: home-assistant
           port: 8123
   tls:
-    secretName: homelab-tls
+    store:
+      name: default
+      namespace: traefik

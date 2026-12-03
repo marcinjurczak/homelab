@@ -17,4 +17,6 @@ spec:
       middlewares:
         - name: default-headers-media
   tls:
-    secretName: homelab-tls
+    store:
+      name: default
+      namespace: traefik

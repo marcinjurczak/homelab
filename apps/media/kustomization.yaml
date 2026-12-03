@@ -20,10 +20,7 @@ resources:
   - navidrome/pvc.yaml
   - navidrome/service.yaml
   # - seerr/release.yaml
-  # - seerr/deployment.yaml
   # - seerr/ingressroute.yaml
-  # - seerr/pvc.yaml
-  # - seerr/service.yaml
   - prowlarr/deployment.yaml
   - prowlarr/ingressroute.yaml
   - prowlarr/pvc.yaml
@@ -35,6 +32,7 @@ resources:
   - qbittorrent/service.yaml
   - qui/qui-authentik-secret.yaml
   - qui/postgres.yaml
+  - qui/networkpolicy.yaml
   - qui/deployment.yaml
   - qui/ingressroute.yaml
   - qui/pvc.yaml

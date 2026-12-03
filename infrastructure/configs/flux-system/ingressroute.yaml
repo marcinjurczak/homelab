@@ -18,4 +18,6 @@ spec:
         - name: flux-operator
           port: 9080
   tls:
-    secretName: homelab-tls
+    store:
+      name: default
+      namespace: traefik

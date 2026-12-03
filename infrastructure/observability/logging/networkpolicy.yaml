@@ -37,3 +37,11 @@ spec:
       ports:
         - protocol: TCP
           port: 3100
+    # Allow n8n alert-triage workflow read-only log queries against Loki
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: n8n
+      ports:
+        - protocol: TCP
+          port: 3100

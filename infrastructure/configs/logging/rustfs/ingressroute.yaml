@@ -18,4 +18,6 @@ spec:
         - name: rustfs-svc
           port: 9001
   tls:
-    secretName: homelab-tls
+    store:
+      name: default
+      namespace: traefik

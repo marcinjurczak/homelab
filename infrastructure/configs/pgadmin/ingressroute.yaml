@@ -15,4 +15,6 @@ spec:
         - name: pgadmin-pgadmin4
           port: 80
   tls:
-    secretName: homelab-tls
+    store:
+      name: default
+      namespace: traefik

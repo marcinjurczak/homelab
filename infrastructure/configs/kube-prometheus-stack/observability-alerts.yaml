@@ -1,0 +1,49 @@
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: observability-alerts
+  namespace: monitoring
+  labels:
+    release: prometheus
+spec:
+  groups:
+    - name: logging-pipeline
+      rules:
+        - alert: LokiChunkFlushFailures
+          # Symptom: Loki cannot write log chunks to RustFS S3; data loss occurs if ingester restarts
+          # 10m avoids false pages during RustFS Renovate restarts
+          expr: sum(rate(loki_ingester_chunk_flush_failures_total[5m])) > 0
+          for: 10m
+          labels:
+            severity: critical
+          annotations:
+            summary: Loki failing to flush log chunks to RustFS S3
+            description: >-
+              Loki ingester is experiencing {{ $value | printf "%.2f" }} S3 chunk flush failures/sec for 10m.
+              Check RustFS health and PVC space in logging namespace.
+            runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/logging-pipeline-degraded.md
+
+        - alert: LokiDiscardingLogs
+          # Symptom: Loki rejecting incoming logs (rate limits, out-of-order, or max line size)
+          expr: sum by (reason) (rate(loki_discarded_samples_total[5m])) > 1
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: Loki discarding logs (reason={{ $labels.reason }})
+            description: >-
+              Loki has discarded {{ $value | printf "%.1f" }} log lines/sec due to {{ $labels.reason }} for 10m.
+            runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/logging-pipeline-degraded.md
+
+        - alert: AlloyDroppedLogEntries
+          # Symptom: Alloy cannot push logs to Loki and is dropping entries (15m absorbs Loki rollouts)
+          expr: sum by (pod) (rate(loki_write_dropped_entries_total[5m])) > 0
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: Alloy pod {{ $labels.pod }} dropping log entries
+            description: >-
+              Alloy pod {{ $labels.pod }} has dropped {{ $value | printf "%.1f" }} log entries/sec for 15m.
+            runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/logging-pipeline-degraded.md

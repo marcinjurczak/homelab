@@ -20,6 +20,9 @@ spec:
     - name: loki
   values:
     alloy:
+      securityContext:
+        runAsUser: 0
+        readOnlyRootFilesystem: false
       mounts:
         varlog: true
         extra:
@@ -64,3 +67,6 @@ spec:
             hostPath:
               path: /run/log/journal
               type: DirectoryOrCreate
+    serviceMonitor:
+      enabled: true
+      interval: 60s

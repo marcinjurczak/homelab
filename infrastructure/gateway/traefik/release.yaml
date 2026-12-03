@@ -60,6 +60,8 @@ spec:
         http:
           tls:
             enabled: true
+          middlewares:
+            - traefik-default-headers@kubernetescrd
         http3:
           enabled: true
       # Disabled while apps/minecraft is commented out in apps/kustomization.yaml
@@ -78,6 +80,7 @@ spec:
         ingressClass: traefik-external
         allowExternalNameServices: false
         allowCrossNamespace: true
+        defaultTLSResourcesNamespace: traefik
       kubernetesIngress:
         enabled: true
         allowExternalNameServices: false
@@ -85,6 +88,39 @@ spec:
           enabled: false
     rbac:
       enabled: true
+    extraObjects:
+      - apiVersion: traefik.io/v1alpha1
+        kind: Middleware
+        metadata:
+          name: default-headers
+          namespace: traefik
+        spec:
+          headers:
+            contentTypeNosniff: true
+            forceSTSHeader: true
+            stsIncludeSubdomains: true
+            stsPreload: true
+            stsSeconds: 15552000
+            referrerPolicy: strict-origin-when-cross-origin
+            customFrameOptionsValue: SAMEORIGIN
+      - apiVersion: traefik.io/v1alpha1
+        kind: TLSOption
+        metadata:
+          name: default
+          namespace: traefik
+        spec:
+          minVersion: VersionTLS12
+          sniStrict: true
+      - apiVersion: traefik.io/v1alpha1
+        kind: TLSStore
+        metadata:
+          name: default
+          namespace: traefik
+        spec:
+          certificates:
+            - secretName: homelab-tls
+          defaultCertificate:
+            secretName: homelab-tls
     service:
       enabled: true
       labels: {}
@@ -93,3 +129,12 @@ spec:
         loadBalancerIP: 192.168.0.211
         loadBalancerSourceRanges: []
         externalIPs: []
+    metrics:
+      prometheus:
+        entryPoint: metrics
+        addEntryPointsLabels: true
+        addRoutersLabels: false
+        addServicesLabels: true
+        buckets: "0.1,0.3,1.2,5.0"
+        service:
+          enabled: true

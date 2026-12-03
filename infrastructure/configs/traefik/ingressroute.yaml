@@ -18,4 +18,6 @@ spec:
         - name: api@internal
           kind: TraefikService
   tls:
-    secretName: homelab-tls
+    store:
+      name: default
+      namespace: traefik

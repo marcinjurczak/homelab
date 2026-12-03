@@ -21,8 +21,15 @@ kustomize_flags=("--load-restrictor=LoadRestrictionsNone")
 kustomize_config="kustomization.yaml"
 
 # skip Kubernetes Secrets due to SOPS fields failing validation
+SCHEMA_DIR="$(mktemp -d)"
+trap 'rm -rf "${SCHEMA_DIR}"' EXIT
+FLUX_OPERATOR_SCHEMA_VERSION="v0.63.1"
+FLUX_OPERATOR_SCHEMA_SHA256="820b0374494c9165610934076ebf444caf435a1cf3a6bdd8758e5ecebf99b2bb"
+FLUX2_SCHEMA_VERSION="v2.10.1"
+FLUX2_SCHEMA_SHA256="20db90059f94d434169de279e3ad1cd3a4378c688ee2c2260f2ec3d7cab1cbe5"
+
 kubeconform_flags=("-skip=Secret")
-kubeconform_config=("-strict" "-ignore-missing-schemas" "-schema-location" "default" "-schema-location" "/tmp/flux-crd-schemas" "-verbose")
+kubeconform_config=("-strict" "-ignore-missing-schemas" "-schema-location" "default" "-schema-location" "${SCHEMA_DIR}" "-verbose")
 
 # root directory to validate
 root_dir="."
@@ -94,9 +101,17 @@ check_prerequisites() {
 
 download_schemas() {
   echo "INFO - Downloading Flux OpenAPI schemas"
-  mkdir -p /tmp/flux-crd-schemas/master-standalone-strict
-  curl -fsSL https://github.com/controlplaneio-fluxcd/flux-operator/releases/latest/download/crd-schemas.tar.gz | tar zxf - -C /tmp/flux-crd-schemas/master-standalone-strict
-  curl -fsSL https://github.com/fluxcd/flux2/releases/latest/download/crd-schemas.tar.gz | tar zxf - -C /tmp/flux-crd-schemas/master-standalone-strict
+  mkdir -p "${SCHEMA_DIR}/master-standalone-strict"
+  curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 \
+    "https://github.com/controlplaneio-fluxcd/flux-operator/releases/download/${FLUX_OPERATOR_SCHEMA_VERSION}/crd-schemas.tar.gz" \
+    -o "${SCHEMA_DIR}/flux-operator.tar.gz"
+  echo "${FLUX_OPERATOR_SCHEMA_SHA256}  ${SCHEMA_DIR}/flux-operator.tar.gz" | sha256sum -c -
+  tar zxf "${SCHEMA_DIR}/flux-operator.tar.gz" -C "${SCHEMA_DIR}/master-standalone-strict"
+  curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 \
+    "https://github.com/fluxcd/flux2/releases/download/${FLUX2_SCHEMA_VERSION}/crd-schemas.tar.gz" \
+    -o "${SCHEMA_DIR}/flux2.tar.gz"
+  echo "${FLUX2_SCHEMA_SHA256}  ${SCHEMA_DIR}/flux2.tar.gz" | sha256sum -c -
+  tar zxf "${SCHEMA_DIR}/flux2.tar.gz" -C "${SCHEMA_DIR}/master-standalone-strict"
 }
 
 # Normalize a path by stripping leading "./" for consistent comparisons

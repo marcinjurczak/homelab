@@ -15,4 +15,6 @@ spec:
         - name: immich-server
           port: 80
   tls:
-    secretName: homelab-tls
+    store:
+      name: default
+      namespace: traefik

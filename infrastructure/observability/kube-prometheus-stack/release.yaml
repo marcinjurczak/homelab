@@ -11,7 +11,7 @@ spec:
   chart:
     spec:
       chart: kube-prometheus-stack
-      version: 93.10.1
+      version: 94.1.0
       sourceRef:
         kind: HelmRepository
         name: prometheus-community
@@ -30,32 +30,115 @@ spec:
           resolve_timeout: 5m
         route:
           group_by:
+            - namespace
             - alertname
           group_wait: 30s
           group_interval: 5m
-          repeat_interval: 1h
-          receiver: default-receiver
+          repeat_interval: 6h
+          receiver: discord-receiver
           routes:
-            # Watchdog (always-firing deadman-switch probe) and InfoInhibitor
-            # (internal meta-alert that suppresses noisy info alerts) are not
-            # actionable, so route them to a null receiver to keep them out of
-            # Discord. Watchdog's deadman behavior is handled by Gatus instead.
+            # InfoInhibitor (internal meta-alert that suppresses standalone info
+            # alerts) is not an actionable notification for Discord.
             - receiver: "null"
               matchers:
-                - alertname =~ "Watchdog|InfoInhibitor"
-            - receiver: discord-receiver
+                - alertname = "InfoInhibitor"
+            # Watchdog (always-firing deadman-switch alert) pushes a heartbeat
+            # every 5m to Gatus's prometheus-watchdog external endpoint (15m TTL).
+            - receiver: watchdog-gatus
+              matchers:
+                - alertname = "Watchdog"
+              group_wait: 10s
+              group_interval: 5m
+              repeat_interval: 5m
+            - receiver: "null"
+              matchers:
+                - severity = "info"
+            # Suppress noisy consumer-SSD etcd latency warning when etcd quorum/leader is healthy
+            - receiver: "null"
+              matchers:
+                - alertname = "etcdHighCommitDurations"
+            - receiver: n8n-investigator
+              group_by:
+                - alertname
+              matchers:
+                - severity =~ "critical|warning"
+              group_wait: 2m
+              repeat_interval: 6h
               continue: true
+            - receiver: discord-receiver
+              matchers:
+                - severity = "critical"
+              group_wait: 15s
+              repeat_interval: 1h
+            - receiver: discord-receiver
+              matchers:
+                - severity = "warning"
+              group_wait: 1m
+              repeat_interval: 6h
         receivers:
-          - name: default-receiver
           - name: "null"
+          - name: watchdog-gatus
+            webhook_configs:
+              - url: http://gatus.gatus.svc.cluster.local/api/v1/endpoints/monitoring_prometheus-watchdog/external?success=true
+                send_resolved: false
+                http_config:
+                  authorization:
+                    type: Bearer
+                    credentials_file: /etc/alertmanager/secrets/alertmanager-watchdog-secret/token
           - name: discord-receiver
             discord_configs:
               - send_resolved: true
                 webhook_url_file: /etc/alertmanager/secrets/alertmanager-discord-webhook-secret/webhook-url
-        inhibit_rules: []
+          - name: n8n-investigator
+            webhook_configs:
+              - url: http://n8n-main.n8n.svc.cluster.local:5678/webhook/alertmanager-triage
+                send_resolved: false
+                http_config:
+                  authorization:
+                    type: Bearer
+                    credentials_file: /etc/alertmanager/secrets/alertmanager-n8n-webhook-secret/token
+        inhibit_rules:
+          # Suppress standalone info alerts unless a warning/critical alert is active in the same namespace
+          - source_matchers:
+              - alertname = "InfoInhibitor"
+            target_matchers:
+              - severity = "info"
+            equal:
+              - namespace
+          # Suppress warning alerts when a critical alert with the same name/namespace is already firing
+          - source_matchers:
+              - severity = "critical"
+            target_matchers:
+              - severity =~ "warning|info"
+            equal:
+              - namespace
+              - alertname
+          # Suppress pod/workload alerts when the host node itself is down
+          - source_matchers:
+              - alertname = "KubeNodeNotReady"
+            target_matchers:
+              - alertname =~ "KubePodNotReady|KubePodCrashLooping|KubeDaemonSetRolloutStuck"
+            equal:
+              - node
+          # Suppress cascading app/pod alerts in a namespace whose CNPG database is down
+          - source_matchers:
+              - alertname =~ "CNPGClusterDown|CNPGClusterNotReady"
+            target_matchers:
+              - alertname =~ "KubePodNotReady|KubePodCrashLooping|KubeDeploymentReplicasMismatch|TraefikServiceHigh5xxRate"
+            equal:
+              - namespace
+          # Suppress redundant KubePodNotReady when deployment/statefulset replica mismatch is already firing
+          - source_matchers:
+              - alertname =~ "KubeDeploymentReplicasMismatch|KubeStatefulSetReplicasMismatch"
+            target_matchers:
+              - alertname = "KubePodNotReady"
+            equal:
+              - namespace
       alertmanagerSpec:
         secrets:
           - alertmanager-discord-webhook-secret
+          - alertmanager-n8n-webhook-secret
+          - alertmanager-watchdog-secret
         resources:
           requests:
             cpu: "10m"
@@ -161,6 +244,10 @@ spec:
             regex: "192\\.168\\.0\\.243(:.*)?"
             targetLabel: kubernetes_node
             replacement: minipc-3
+        metricRelabelings:
+          - action: drop
+            sourceLabels: [__name__]
+            regex: "(apiserver|etcd|scheduler|kubeproxy|kubelet|rest_client_request_duration_seconds_bucket)_.*"
     kubeScheduler:
       endpoints:
         - 192.168.0.241
@@ -186,6 +273,10 @@ spec:
             regex: "192\\.168\\.0\\.243(:.*)?"
             targetLabel: kubernetes_node
             replacement: minipc-3
+        metricRelabelings:
+          - action: drop
+            sourceLabels: [__name__]
+            regex: "(apiserver|etcd|workqueue|kubeproxy|kubelet|controller_runtime|rest_client_request_duration_seconds_bucket)_.*"
     kubeProxy:
       endpoints:
         - 192.168.0.241
@@ -211,6 +302,10 @@ spec:
             regex: "192\\.168\\.0\\.243(:.*)?"
             targetLabel: kubernetes_node
             replacement: minipc-3
+        metricRelabelings:
+          - action: drop
+            sourceLabels: [__name__]
+            regex: "(apiserver|etcd|scheduler|workqueue|kubelet|controller_runtime|rest_client_request_duration_seconds_bucket)_.*"
     kubeEtcd:
       endpoints:
         - 192.168.0.241
@@ -261,11 +356,18 @@ spec:
           memory: "256Mi"
     # kubelet.serviceMonitor override removed on purpose: the chart defaults
     # set the metrics_path label that the bundled rules and dashboards rely on.
+    kubelet:
+      serviceMonitor:
+        metricRelabelings:
+          - action: drop
+            sourceLabels: [__name__]
+            regex: "(apiserver|etcd|scheduler|kubeproxy)_.*"
     prometheus-node-exporter:
       fullnameOverride: node-exporter
+      defaultArgs:
+        - --collector.filesystem.mount-points-exclude=^/(mnt|dev|proc|sys|run/containerd/.+|var/lib/docker/.+|var/lib/kubelet/.+)($|/)
+        - --collector.filesystem.fs-types-exclude=^(autofs|binfmt_misc|bpf|cgroup2?|configfs|debugfs|devpts|devtmpfs|fusectl|hugetlbfs|iso9660|mqueue|nsfs|overlay|proc|procfs|pstore|rpc_pipefs|securityfs|selinuxfs|squashfs|sysfs|tracefs|erofs)$
       extraArgs:
-        - --collector.filesystem.mount-points-exclude=^/(mnt|dev|proc|sys|var/lib/docker/.+|var/lib/kubelet/.+)($|/)
-        - --collector.filesystem.fs-types-exclude=^(autofs|binfmt_misc|bpf|cgroup2?|configfs|debugfs|devpts|devtmpfs|fusectl|hugetlbfs|iso9660|mqueue|nsfs|overlay|proc|procfs|pstore|rpc_pipefs|securityfs|squashfs|sysfs|tracefs)$
         - --collector.rapl
       hostSysFsMount:
         mountPropagation: HostToContainer
@@ -315,12 +417,22 @@ spec:
         serviceMonitorNamespaceSelector: {}
         podMonitorSelectorNilUsesHelmValues: false
         probeSelectorNilUsesHelmValues: false
-        retention: 120h
+        retention: 336h
+        retentionSize: 24GB
         enableAdminAPI: false
         scrapeInterval: 60s
         evaluationInterval: 60s
         nodeSelector:
           is-rpi: "true"
+        affinity:
+          nodeAffinity:
+            requiredDuringSchedulingIgnoredDuringExecution:
+              nodeSelectorTerms:
+                - matchExpressions:
+                    - key: kubernetes.io/hostname
+                      operator: NotIn
+                      values:
+                        - rpi4-1
         resources:
           requests:
             cpu: "250m"

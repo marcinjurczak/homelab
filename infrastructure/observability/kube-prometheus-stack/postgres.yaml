@@ -7,9 +7,34 @@ metadata:
   annotations:
     kustomize.toolkit.fluxcd.io/prune: disabled
 spec:
-  imageName: ghcr.io/cloudnative-pg/postgresql:17.5
+  imageName: ghcr.io/cloudnative-pg/postgresql:18.6
   instances: 1
   enablePDB: false
+  affinity:
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+          - matchExpressions:
+              - key: kubernetes.io/hostname
+                operator: NotIn
+                values:
+                  - rpi4-1
+      preferredDuringSchedulingIgnoredDuringExecution:
+        - weight: 50
+          preference:
+            matchExpressions:
+              - key: node-role.kubernetes.io/control-plane
+                operator: DoesNotExist
+    additionalPodAntiAffinity:
+      preferredDuringSchedulingIgnoredDuringExecution:
+        - weight: 100
+          podAffinityTerm:
+            labelSelector:
+              matchLabels:
+                app.kubernetes.io/managed-by: cloudnative-pg
+                app.kubernetes.io/name: postgresql
+            namespaceSelector: {}
+            topologyKey: kubernetes.io/hostname
   resources:
     requests:
       cpu: 50m
@@ -27,5 +52,7 @@ spec:
   postgresql:
     shared_preload_libraries:
       - pg_stat_statements
+  monitoring:
+    enablePodMonitor: true
   storage:
     size: 2Gi

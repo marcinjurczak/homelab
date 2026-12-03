@@ -8,13 +8,42 @@ metadata:
     kustomize.toolkit.fluxcd.io/prune: disabled
 spec:
   instances: 2
+  affinity:
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+          - matchExpressions:
+              - key: kubernetes.io/hostname
+                operator: NotIn
+                values:
+                  - rpi4-1
+      preferredDuringSchedulingIgnoredDuringExecution:
+        - weight: 50
+          preference:
+            matchExpressions:
+              - key: node-role.kubernetes.io/control-plane
+                operator: DoesNotExist
+    additionalPodAntiAffinity:
+      preferredDuringSchedulingIgnoredDuringExecution:
+        - weight: 100
+          podAffinityTerm:
+            labelSelector:
+              matchLabels:
+                app.kubernetes.io/managed-by: cloudnative-pg
+                app.kubernetes.io/name: postgresql
+            namespaceSelector: {}
+            topologyKey: kubernetes.io/hostname
+  postgresql:
+    parameters:
+      shared_buffers: "256MB"
+      work_mem: "8MB"
   resources:
     requests:
-      cpu: 50m
-      memory: 384Mi
+      cpu: 250m
+      memory: 512Mi
     limits:
-      cpu: 500m
-      memory: 1Gi
+      cpu: 2000m
+      memory: 1536Mi
   storage:
     size: 4Gi
   managed:
@@ -26,3 +55,5 @@ spec:
     initdb:
       database: authentik
       owner: authentik
+  monitoring:
+    enablePodMonitor: true

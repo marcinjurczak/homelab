@@ -15,4 +15,6 @@ spec:
         - name: stirling-pdf
           port: 8080
   tls:
-    secretName: homelab-tls
+    store:
+      name: default
+      namespace: traefik

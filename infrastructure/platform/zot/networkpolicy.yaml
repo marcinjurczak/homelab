@@ -18,6 +18,18 @@ spec:
               kubernetes.io/metadata.name: arc-runners
         - namespaceSelector:
             matchLabels:
+              kubernetes.io/metadata.name: gatus
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: gatus
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: prometheus
+        - namespaceSelector:
+            matchLabels:
               kubernetes.io/metadata.name: default
           podSelector:
             matchLabels:

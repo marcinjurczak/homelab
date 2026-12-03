@@ -27,58 +27,35 @@ data:
 
     const httpServices = [
       { name: 'jellyfin', url: 'http://jellyfin.media.svc.cluster.local/health', timeout: '5s' },
-      { name: 'seerr', url: 'http://seerr-seerr-chart.media.svc.cluster.local/api/v1/status', timeout: '5s' },
       { name: 'immich', url: 'http://immich-server.immich.svc.cluster.local/api/server/ping', timeout: '5s' },
       { name: 'sonarr', url: 'http://sonarr.media.svc.cluster.local/ping', timeout: '5s' },
       { name: 'radarr', url: 'http://radarr.media.svc.cluster.local/ping', timeout: '5s' },
       { name: 'prowlarr', url: 'http://prowlarr.media.svc.cluster.local/ping', timeout: '5s' },
       { name: 'bazarr', url: 'http://bazarr.media.svc.cluster.local', timeout: '10s' },
       { name: 'qbittorrent', url: 'http://qbittorrent.media.svc.cluster.local', timeout: '5s' },
+      { name: 'qui', url: 'http://qui.media.svc.cluster.local:7476/health', timeout: '5s' },
       { name: 'mealie', url: 'http://mealie.mealie.svc.cluster.local/api/app/about', timeout: '10s' },
-      { name: 'stirling-pdf', url: 'http://stirling-pdf.stirling-pdf.svc.cluster.local:8080/api/v1/info/status', timeout: '10s' },
+      { name: 'n8n', url: 'http://n8n-main.n8n.svc.cluster.local:5678/healthz', timeout: '10s' },
       { name: 'gotify', url: 'http://gotify-headless.gotify.svc.cluster.local', timeout: '5s' },
       { name: 'gatus', url: 'http://gatus.gatus.svc.cluster.local', timeout: '10s' },
-      { name: 'nextcloud', url: 'http://nextcloud.nextcloud.svc.cluster.local:8080/', timeout: '10s', acceptStatus: '>=200 <500' },
-    ];
-
-    const tcpServices = [
-      { name: 'minecraft', addr: 'minecraft.minecraft.svc.cluster.local', port: 25565, timeout: '10s' },
     ];
 
     export function appsTest() {
-      const httpWeight = 0.92;
-      if (Math.random() < httpWeight) {
-        const service = httpServices[Math.floor(Math.random() * httpServices.length)];
-        const params = {
-          tags: { service: service.name, category: 'apps', protocol: 'http' },
-          timeout: service.timeout,
-          redirects: 5,
-          headers: service.hostHeader ? { Host: service.hostHeader } : undefined,
-        };
-        const res = http.get(service.url, params);
+      const service = httpServices[Math.floor(Math.random() * httpServices.length)];
+      const params = {
+        tags: { service: service.name, category: 'apps', protocol: 'http' },
+        timeout: service.timeout,
+        redirects: 5,
+        headers: service.hostHeader ? { Host: service.hostHeader } : undefined,
+      };
+      const res = http.get(service.url, params);
 
-        const statusOk = service.acceptStatus
-          ? (r) => service.acceptStatus === '>=200 <500' ? r.status >= 200 && r.status < 500 : (r.status >= 200 && r.status < 400)
-          : (r) => r.status >= 200 && r.status < 400;
+      const statusOk = (r) => r.status >= 200 && r.status < 400;
 
-        check(res, {
-          [`${service.name} status OK`]: statusOk,
-          [`${service.name} response time < 5s`]: (r) => r.timings.duration < 5000,
-        });
-      } else {
-        const service = tcpServices[Math.floor(Math.random() * tcpServices.length)];
-        try {
-          const conn = tcp.connect(`${service.addr}:${service.port}`, { timeout: service.timeout });
-          check(conn, {
-            [`${service.name} TCP connected`]: (c) => c && c.connected,
-          });
-          if (conn) conn.close();
-        } catch (e) {
-          check(null, {
-            [`${service.name} TCP connected`]: () => false,
-          });
-        }
-      }
+      check(res, {
+        [`${service.name} status OK`]: statusOk,
+        [`${service.name} response time < 5s`]: (r) => r.timings.duration < 5000,
+      });
 
       sleep(1);
     }

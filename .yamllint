@@ -17,3 +17,4 @@ ignore: |
   **/*secret.yaml
   clusters/homelab/flux-system/**/*.yaml
   infrastructure/configs/kube-prometheus-stack/dashboards/*-dashboard.yaml
+  infrastructure/bootstrap/cluster-vars.yaml

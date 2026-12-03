@@ -16,6 +16,15 @@ spec:
   values:
     nodeSelector:
       is-rpi: "true"
+    affinity:
+      nodeAffinity:
+        requiredDuringSchedulingIgnoredDuringExecution:
+          nodeSelectorTerms:
+            - matchExpressions:
+                - key: kubernetes.io/hostname
+                  operator: NotIn
+                  values:
+                    - rpi4-1
     controller:
       type: StatefulSet
     persistence:

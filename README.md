@@ -67,9 +67,10 @@ homelab/
 │   ├── storage/                   # Storage provisioners & CNPG operator
 │   ├── controllers/               # Cluster & workload add-on operators
 │   ├── gateway/                   # MetalLB pools, wildcard TLS, Traefik, Blocky, Cloudflared
-│   ├── observability/             # Prometheus, Grafana (+ Postgres), Kromgo, RustFS, Loki, Alloy
-│   ├── platform/                  # Shared platform services (Authentik, Zot)
-│   └── configs/                   # Release-free declarative configs (IngressRoutes, Monitors, Alerts)
+│   ├── observability/             # Prometheus, Grafana (+ Postgres, MCP), Kromgo, RustFS, Loki, Alloy
+│   ├── platform/                  # Shared platform services (Authentik, Zot, pgAdmin, ARC runners)
+│   └── configs/                   # Release-free declarative configs (IngressRoutes, Monitors, Alerts, k6)
+├── runbooks/                      # Operational incident runbooks
 └── scripts/                       # Maintenance scripts
 ```
 
@@ -104,12 +105,12 @@ To enable near-instant reconciliation upon pushing changes to GitHub, a webhook 
 | Storage      | Longhorn, snapshot-controller, NFS subdir provisioner | Block storage, snapshots, and NFS claims  |
 | DNS          | CoreDNS, Blocky                                       | Cluster DNS (split-horizon) & ad blocking |
 | Networking   | Tailscale operator, MetalLB                           | Private mesh access and LoadBalancer IPs  |
-| Monitoring   | kube-prometheus-stack, Kromgo                         | Prometheus, Alertmanager, Grafana, badges |
-| Logging      | Loki, Alloy, RustFS                                   | Logs and S3-compatible log storage        |
-| Registry     | Zot                                                   | OCI container registry & pull-through cache |
-| GitOps       | Flux Operator                                         | Flux CD distribution management & web UI  |
-| Automation   | ARC controller, kured, reflector, k6-operator         | Runners, reboots, secret sync, load tests |
-| Identity     | Authentik                                             | Identity provider and SSO                 |
+| Monitoring   | kube-prometheus-stack, Kromgo, Grafana MCP            | Prometheus, Alertmanager, Grafana, badges, MCP |
+| Logging      | Loki, Alloy, RustFS                                   | Logs and S3-compatible log storage             |
+| Registry     | Zot                                                   | OCI container registry & pull-through cache    |
+| GitOps       | Flux Operator                                         | Flux CD distribution management & web UI       |
+| Automation   | ARC controller & runners, kured, reflector, k6        | Runners, reboots, secret sync, load tests      |
+| Identity     | Authentik, pgAdmin                                    | Identity provider, SSO & PostgreSQL admin UI   |
 
 ### Application Releases
 
@@ -119,13 +120,9 @@ To enable near-instant reconciliation upon pushing changes to GitHub, a webhook 
 | Gotify         | Notification server                                                                                 |
 | Immich         | Photo and video management                                                                          |
 | Mealie         | Recipe management                                                                                   |
-| pgAdmin        | PostgreSQL administration for app databases                                                         |
 | Home Assistant | Home automation and control                                                                         |
-| Grafana MCP    | Grafana MCP server                                                                                  |
 | n8n            | Workflow automation                                                                                 |
-| ARC runners    | Self-hosted GitHub Actions runner sets for x64 and ARM64                                            |
 | Media stack    | Jellyfin, Sonarr, Radarr, Lidarr, Bazarr, Prowlarr, Navidrome, qBittorrent, qui, slskd, and Soularr |
-| k6 tests       | Load testing namespace (enabled; test runs commented out for manual execution)                      |
 
 Staged/optional apps present in the repository but commented out in their Kustomizations: `Seerr`, `Minecraft`, `Nextcloud`, and `Stirling PDF`.
 
@@ -181,6 +178,26 @@ Staged/optional apps present in the repository but commented out in their Kustom
    ```
 
 Flux will automatically detect the change and deploy your application.
+
+---
+
+## 🧭 Where Manifests Go
+
+Infrastructure is split into Flux waves (`clusters/homelab/infrastructure/waves.yaml`) so operators and CRDs are ready before anything that consumes them.
+`scripts/validate.sh` enforces these boundaries automatically.
+
+| Directory | What belongs here |
+| --- | --- |
+| `infrastructure/bootstrap/` | Global substitution secret (`cluster-vars`). |
+| `infrastructure/sources/` | `HelmRepository` and `OCIRepository` sources only. |
+| `infrastructure/network/` | Stateless network/TLS/VPN operators (`coredns`, `metallb`, `cert-manager`, `reflector`, `tailscale`); no custom resources. |
+| `infrastructure/storage/` | Storage and database operators (`cnpg`, `longhorn`, `snapshot-controller`, NFS provisioner); no custom resources or `ServiceMonitor`s. |
+| `infrastructure/controllers/` | Stateless add-on operators (`flux-system`, `arc-systems`, `intel-gpu-plugin`, `k6-operator`, `kured`); no custom resources. |
+| `infrastructure/gateway/` | Edge routing and prerequisite IP/cert configs (`metallb` pools, wildcard `Certificate`, `blocky`, `traefik`, `cloudflared`). |
+| `infrastructure/observability/` | Metrics, logging, and MCP stacks (`kube-prometheus-stack`, `grafana-postgres`, `kromgo`, `grafana-mcp`, `logging/*`) plus their `NetworkPolicy`s. |
+| `infrastructure/platform/` | Shared platform services (`authentik`, `zot`, `arc-runners`, `pgadmin`) plus their `NetworkPolicy`s; no `IngressRoute`s or `ServiceMonitor`s. |
+| `infrastructure/configs/` | Pure config only (**no `HelmRelease`s or workloads**), grouped per component (`configs/<component>/`) for `IngressRoute`s, `Middleware`s, `ServiceMonitor`s, Tailscale configs, Flux alerts/webhooks, and `kube-prometheus-stack` `PrometheusRule`s/dashboards. |
+| `apps/<app>/` | End-user workloads with all of their own manifests (`release.yaml`, `postgres.yaml`, `networkpolicy.yaml`, `ingressroute.yaml`, `servicemonitor.yaml`), since all CRDs are already installed when `apps` runs. |
 
 ---
 
@@ -303,7 +320,7 @@ Located in `renovate.json`:
 
 - Groups all non-major updates together
 - Auto-merge is disabled (`automerge: false`); all PRs require manual review
-- Runs daily at 4:00 AM on self-hosted arc-runners
+- Runs daily at 4:00 AM on `ubuntu-latest`
 
 ---
 
@@ -312,7 +329,7 @@ Located in `renovate.json`:
 Before committing changes, you can run several local checks to ensure the manifests are correct:
 
 - **Linting**: Run `./scripts/lint.sh` to check for formatting, shell, YAML, and markdown errors.
-- **Validation**: Run `./scripts/validate.sh` to validate Flux CRDs and Kustomize overlays.
+- **Validation**: Run `./scripts/validate.sh` to validate Flux CRDs and Kustomize overlays, and `./scripts/validate-helm.sh` to render and validate all active `HelmRelease`s.
 - **End-to-End (E2E)**: Use `./scripts/e2e.sh` to reproduce the CI flow locally with Kind and a local OCI registry:
   - `./scripts/e2e.sh full` - Create the Kind cluster, push patched manifests to the local OCI registry, reconcile Flux, and run smoke tests.
   - `./scripts/e2e.sh resync` - Re-patch local changes, push a new OCI artifact, and force-reconcile.
@@ -329,9 +346,10 @@ Workflows live in `.github/workflows/` and use path filtering, concurrency group
 | Workflow | Triggers | Runners | Purpose |
 | -------- | -------- | ------- | ------- |
 | [`lint.yaml`](.github/workflows/lint.yaml) | `push` (`main`), `pull_request`, `workflow_dispatch` | ARC `self-hosted` + `ubuntu-latest`¹ | Path-filtered linting (`actionlint`, `ansible-lint`, `kube-linter`, `markdownlint`, `shellcheck`, `yamllint`), `codespell`, and `gitleaks`, aggregated into a `lint` gate job |
-| [`test.yaml`](.github/workflows/test.yaml) | `push` (`main`), `pull_request`, `workflow_dispatch` (`apps/`, `clusters/`, `infrastructure/`, `scripts/validate.sh`) | ARC `self-hosted` (`x64`/`arm64`)¹ | Validates Kubernetes manifests and Kustomize overlays with `scripts/validate.sh` (`yq`, `kubeconform`, `kustomize`) |
+| [`test.yaml`](.github/workflows/test.yaml) | `push` (`main`), `pull_request`, `workflow_dispatch` (`apps/`, `clusters/`, `infrastructure/`, `scripts/validate*.sh`) | ARC `self-hosted` + `ubuntu-latest`¹ | Validates Kubernetes manifests and Kustomize overlays (`scripts/validate.sh`) and renders all active `HelmRelease`s (`scripts/validate-helm.sh`) |
 | [`e2e.yaml`](.github/workflows/e2e.yaml) | `push` (`main`), `workflow_dispatch` (`clusters/`, `infrastructure/`, `.github/kind/`) | `ubuntu-latest` | Installs Flux Operator + `FluxInstance` in a 3-node Kind cluster via a local OCI registry, waits for core workloads + `cert-manager`/`reflector`, and runs in-cluster smoke tests |
-| [`renovate.yaml`](.github/workflows/renovate.yaml) | Daily `04:00 UTC` schedule, `workflow_dispatch` | ARC `self-hosted` | Runs self-hosted Renovate to open update PRs for Helm charts, container images, GitHub Actions, and pinned CI tools |
+| [`trivy.yaml`](.github/workflows/trivy.yaml) | `pull_request`, weekly schedule, `workflow_dispatch` (`apps/`, `infrastructure/`) | `ubuntu-latest` | Runs Trivy IaC misconfiguration scan on PRs and container image vulnerability scans on schedule/dispatch |
+| [`renovate.yaml`](.github/workflows/renovate.yaml) | Daily `04:00 UTC` schedule, `workflow_dispatch` | `ubuntu-latest` | Runs Renovate to open update PRs for Helm charts, container images, GitHub Actions, and pinned CI tools |
 
 > ¹ ARC `self-hosted` jobs triggered by `pull_request` automatically fall back to `ubuntu-latest` on fork PRs so untrusted code never runs in the cluster.
 
@@ -356,6 +374,7 @@ ansible-playbook ansible/update_nodes.yml
 ## 📖 Documentation
 
 - **[ARCHITECTURE.md](ARCHITECTURE.md)** - Detailed architecture diagrams and component relationships
+- **[runbooks/README.md](runbooks/README.md)** - Operational incident runbooks for alerts and recovery
 - **[FluxCD Documentation](https://fluxcd.io/docs/)** - GitOps operator documentation
 - **[Kubernetes Documentation](https://kubernetes.io/docs/)** - Cluster orchestration
 

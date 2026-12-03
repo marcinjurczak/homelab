@@ -20,7 +20,10 @@ run_linter() {
 run_linter "Linting Ansible" ansible-lint ansible/
 run_linter "Linting Kubernetes" kube-linter lint . --config .kube-linter.yaml
 run_linter "Linting Markdown" markdownlint "**/*.md"
-run_linter "Linting Shell" shellcheck scripts/*.sh
+run_linter "Linting Shell" bash -c 'find . -name "*.sh" -not -path "./.git/*" -exec shellcheck {} +'
+if command -v actionlint >/dev/null 2>&1; then
+  run_linter "Linting GitHub Actions" actionlint
+fi
 run_linter "Linting YAML" yamllint .
 run_linter "Spellchecking" codespell .
 run_linter "Secret Scanning" gitleaks detect --source . --config .gitleaks.toml

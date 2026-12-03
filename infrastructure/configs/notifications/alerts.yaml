@@ -55,3 +55,25 @@ spec:
   eventSeverity: error
   exclusionList:
     - "failed.*lookup.*github"
+---
+apiVersion: notification.toolkit.fluxcd.io/v1
+kind: Alert
+metadata:
+  name: grafana-deploy-annotations
+  namespace: flux-system
+spec:
+  providerRef:
+    name: grafana
+  eventSeverity: info
+  eventSources:
+    - kind: Kustomization
+      name: "*"
+      namespace: "*"
+    - kind: HelmRelease
+      name: "*"
+      namespace: "*"
+  inclusionList:
+    - ".*Reconciliation succeeded.*"
+    - ".*Helm upgrade succeeded.*"
+    - ".*Helm install succeeded.*"
+    - ".*failed.*"

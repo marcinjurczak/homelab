@@ -21,4 +21,6 @@ spec:
               secure: true
               sameSite: lax
   tls:
-    secretName: homelab-tls
+    store:
+      name: default
+      namespace: traefik

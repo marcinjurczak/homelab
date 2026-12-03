@@ -1,0 +1,115 @@
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: cnpg-alerts
+  namespace: monitoring
+  labels:
+    release: prometheus
+spec:
+  groups:
+    - name: cnpg-postgresql
+      rules:
+        - alert: CNPGClusterDown
+          # Symptom: PostgreSQL metrics collector cannot reach local Postgres instance (DB unavailable).
+          # 10m allows single-instance CNPG rolling upgrades (image pull + Longhorn volume reattach)
+          # triggered by Renovate bumps to complete without false-firing.
+          expr: cnpg_collector_up == 0
+          for: 10m
+          labels:
+            severity: critical
+          annotations:
+            summary: PostgreSQL instance {{ $labels.namespace }}/{{ $labels.pod }} is down
+            description: >-
+              CloudNativePG exporter on {{ $labels.namespace }}/{{ $labels.pod }} reports cnpg_collector_up == 0 for 10m.
+            runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/cnpg-database-unhealthy.md
+
+        - alert: CNPGClusterNotReady
+          # Symptom: CNPG primary write Service (*-postgres-rw) has zero ready endpoints.
+          # Catches missing/deleted primary pods (e.g. halted major upgrades or unschedulable pods)
+          # where cnpg_collector_up disappears instead of transitioning to 0.
+          # 10m avoids false pages during single-instance Renovate Postgres minor upgrades.
+          expr: >-
+            kube_service_info{service=~".*-postgres-rw"}
+            unless on (namespace, service)
+            (sum by (namespace, service) (
+              label_replace(kube_endpointslice_endpoints{ready="true"}, "service", "$1", "endpointslice", "(.*)-[^-]+")
+            ) > 0)
+          for: 10m
+          labels:
+            severity: critical
+          annotations:
+            summary: PostgreSQL write service {{ $labels.namespace }}/{{ $labels.service }} has no ready primary
+            description: >-
+              CNPG write service {{ $labels.namespace }}/{{ $labels.service }} has had zero ready endpoints for 10m.
+              Evaluated by Prometheus and routed via Alertmanager independently of Grafana.
+            runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/cnpg-database-unhealthy.md
+
+        - alert: CNPGMajorUpgradeFailed
+          # Symptom: CNPG in-place major-upgrade Job (backoffLimit: 0) failed and halted cluster reconciliation
+          expr: kube_job_status_failed{job_name=~".*-major-upgrade.*"} > 0
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: CNPG major upgrade job {{ $labels.namespace }}/{{ $labels.job_name }} failed
+            description: >-
+              Major-upgrade job {{ $labels.namespace }}/{{ $labels.job_name }} failed ({{ $labels.reason }}).
+              Inspect job logs before taking action — do NOT revert imageName if pg_upgrade already swapped PGDATA.
+            runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/cnpg-major-upgrade-failed.md
+
+        - alert: CNPGMajorUpgradeStuck
+          # Symptom: CNPG major-upgrade Job has been active for >15m (normal pg_upgrade finishes in ~1-2m)
+          expr: kube_job_status_active{job_name=~".*-major-upgrade.*"} > 0
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: CNPG major upgrade job {{ $labels.namespace }}/{{ $labels.job_name }} running >15m
+            description: >-
+              Major-upgrade job {{ $labels.namespace }}/{{ $labels.job_name }} has remained active for over 15m.
+            runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/cnpg-major-upgrade-failed.md
+
+        - alert: CNPGHighConnectionUsage
+          # Symptom: >85% of max_connections consumed risks refusing new app connections
+          expr: >-
+            (sum by (namespace, pod) (cnpg_backends_total)
+            / clamp_min(max by (namespace, pod) (cnpg_pg_settings_setting{name="max_connections"}), 1)) > 0.85
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: PostgreSQL {{ $labels.namespace }}/{{ $labels.pod }} connection usage >85%
+            description: >-
+              {{ $labels.namespace }}/{{ $labels.pod }} is using {{ $value | humanizePercentage }} of max_connections.
+            runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/cnpg-database-unhealthy.md
+
+        - alert: CNPGDeadlocksDetected
+          # Symptom: recurring database deadlocks cause sustained failed app transactions
+          # Threshold >= 3 ignores isolated, self-retried rollout deadlocks (e.g. Authentik startup)
+          expr: sum by (namespace, pod, datname) (increase(cnpg_pg_stat_database_deadlocks[15m])) >= 3
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: PostgreSQL deadlocks on {{ $labels.namespace }}/{{ $labels.pod }} ({{ $labels.datname }})
+            description: >-
+              Detected {{ $value | printf "%.0f" }} deadlock(s) over 15m in database {{ $labels.datname }}.
+            runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/cnpg-database-unhealthy.md
+
+        - alert: CNPGHighLongRunningTransactions
+          # Symptom: transactions open >5m block autovacuum and cause bloat/lock contention
+          # Immich's IntegrityService streams assets in a read-only cursor tx during scheduled
+          # checksum scans (capped at 1h), so immich uses a 70m (4200s) threshold.
+          expr: >-
+            (max by (namespace, pod) (cnpg_backends_max_tx_duration_seconds{namespace!="immich"}) > 300)
+            or
+            (max by (namespace, pod) (cnpg_backends_max_tx_duration_seconds{namespace="immich"}) > 4200)
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: Long-running PostgreSQL transaction on {{ $labels.namespace }}/{{ $labels.pod }}
+            description: >-
+              Longest active transaction on {{ $labels.namespace }}/{{ $labels.pod }} has run for {{ $value | humanizeDuration }}.
+            runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/cnpg-database-unhealthy.md

@@ -90,6 +90,11 @@ spec:
               "docker2s2"
             ],
             "accessControl": {
+              "metrics": {
+                "anonymousPolicy": [
+                  "read"
+                ]
+              },
               "repositories": {
                 "**": {
                   "anonymousPolicy": [
@@ -103,6 +108,12 @@ spec:
             "level": "warn"
           },
           "extensions": {
+            "metrics": {
+              "enable": true,
+              "prometheus": {
+                "path": "/metrics"
+              }
+            },
             "sync": {
               "enable": true,
               "registries": [

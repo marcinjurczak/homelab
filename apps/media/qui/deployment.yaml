@@ -18,6 +18,15 @@ spec:
       labels:
         app: qui
     spec:
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: NotIn
+                    values:
+                      - rpi4-1
       automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
@@ -95,7 +104,7 @@ spec:
                   name: qui-postgres-app
                   key: dbname
             - name: QUI__DATABASE_SSL_MODE
-              value: "disable"
+              value: "require"
           ports:
             - name: http
               containerPort: 7476

@@ -1,0 +1,36 @@
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: blocky-ingress-isolation
+  namespace: blocky
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: blocky
+  policyTypes:
+    - Ingress
+  ingress:
+    # Keep DNS (53/UDP, 53/TCP) open for cluster and LAN/MetalLB clients
+    - ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    # Restrict Blocky HTTP API/metrics (:4000) to Prometheus, Gatus, and e2e-smoke
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: gatus
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: default
+          podSelector:
+            matchLabels:
+              run: e2e-smoke
+      ports:
+        - protocol: TCP
+          port: 4000

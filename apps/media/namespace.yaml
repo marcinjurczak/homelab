@@ -4,5 +4,6 @@ kind: Namespace
 metadata:
   name: media
   labels:
-    pod-security.kubernetes.io/audit: baseline
-    pod-security.kubernetes.io/warn: baseline
+    # Cannot enforce baseline while qbittorrent/slskd run gluetun (NET_ADMIN + /dev/net/tun hostPath)
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted

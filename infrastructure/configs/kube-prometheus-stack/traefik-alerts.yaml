@@ -1,0 +1,45 @@
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: traefik-alerts
+  namespace: monitoring
+  labels:
+    release: prometheus
+spec:
+  groups:
+    - name: traefik-ingress
+      rules:
+        - alert: TraefikServiceHigh5xxRate
+          # Symptom: users receiving HTTP 5xx errors through ingress.
+          # Threshold rationale: >5% 5xx with minimum traffic (>0.05 req/s) for 10m avoids paging
+          # on single-request blips or brief backend/DB restarts during Renovate updates.
+          expr: >-
+            (sum by (service) (rate(traefik_service_requests_total{code=~"5.."}[5m]))
+            / clamp_min(sum by (service) (rate(traefik_service_requests_total[5m])), 0.001)) > 0.05
+            and sum by (service) (rate(traefik_service_requests_total[5m])) > 0.05
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: Traefik backend {{ $labels.service }} returning >5% HTTP 5xx
+            description: >-
+              Service {{ $labels.service }} returned HTTP 5xx on {{ $value | humanizePercentage }}
+              of requests over the last 10m.
+            runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/traefik-5xx.md
+
+        - alert: TraefikEntrypointHighLatency
+          # Symptom: user-facing websecure requests experiencing severe tail latency (>2s p95 for 10m).
+          expr: >-
+            histogram_quantile(0.95,
+              sum by (le, entrypoint) (rate(traefik_entrypoint_request_duration_seconds_bucket{entrypoint="websecure"}[5m]))
+            ) > 2
+            and sum by (entrypoint) (rate(traefik_entrypoint_requests_total{entrypoint="websecure"}[5m])) > 0.1
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: Traefik websecure p95 latency above 2s
+            description: >-
+              Traefik entrypoint {{ $labels.entrypoint }} p95 request duration is {{ $value | printf "%.2f" }}s over 10m.
+            runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/traefik-5xx.md

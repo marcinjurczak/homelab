@@ -30,8 +30,20 @@ spec:
       labels:
         app: slskd
     spec:
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: NotIn
+                    values:
+                      - rpi4-1
       securityContext:
         fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      automountServiceAccountToken: false
       terminationGracePeriodSeconds: 15
       containers:
         - name: slskd
@@ -49,7 +61,7 @@ spec:
             - name: DOTNET_BUNDLE_EXTRACT_BASE_DIR
               value: "/tmp/.net"
             - name: SLSKD_REMOTE_CONFIGURATION
-              value: "true"
+              value: "false"
             - name: SLSKD_DOWNLOADS_DIR
               value: "/media/downloads/slskd"
             - name: SLSKD_INCOMPLETE_DIR
@@ -84,6 +96,9 @@ spec:
             runAsGroup: 1000
             readOnlyRootFilesystem: true
             allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
           volumeMounts:
             - name: app
               mountPath: /app

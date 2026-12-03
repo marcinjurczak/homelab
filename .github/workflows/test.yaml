@@ -17,6 +17,7 @@ on: # yamllint disable-line rule:truthy
       - "clusters/**"
       - "infrastructure/**"
       - "scripts/validate.sh"
+      - "scripts/validate-helm.sh"
       - ".github/workflows/test.yaml"
   push:
     branches: [main]
@@ -25,10 +26,11 @@ on: # yamllint disable-line rule:truthy
       - "clusters/**"
       - "infrastructure/**"
       - "scripts/validate.sh"
+      - "scripts/validate-helm.sh"
       - ".github/workflows/test.yaml"
 
 jobs:
-  manifests:
+  kustomize:
     runs-on: >-
       ${{ (github.event_name != 'pull_request' ||
       github.event.pull_request.head.repo.full_name == github.repository) &&
@@ -36,7 +38,9 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - name: Setup yq, kubeconform, and kustomize
         env:
@@ -48,29 +52,109 @@ jobs:
           KUSTOMIZE_VERSION: v5.8.3
         run: |
           case "${RUNNER_ARCH}" in
-            X64) ARCH="amd64" ;;
-            ARM64) ARCH="arm64" ;;
+            X64)
+              ARCH="amd64"
+              YQ_SHA256="129534601871538efe0ba4c5e62a34fb1d5f469bcb975c4fddeb467d82974973"
+              KUBECONFORM_SHA256="9bc2bffbf71f261128533edaf912153948b7ff238f9a531ae6d34466ec287883"
+              KUSTOMIZE_SHA256="cb9e31198d3f63b44848bd0afc4c8efc56e6cfef9c93a4a39a211940e6decd61"
+              ;;
+            ARM64)
+              ARCH="arm64"
+              YQ_SHA256="89f69310b61b68d1245065a1241d1fc843f7a36cd6103ffd77ad987613bd1b67"
+              KUBECONFORM_SHA256="1f53fc8e81258197a35e8603054162a5af1de8c5af13746c71ab680d9534ed87"
+              KUSTOMIZE_SHA256="9867b76482cfc6d25b546abc1d2b5a32bd137505aba640649b4b378f64f6d68f"
+              ;;
             *) echo "Unsupported architecture: ${RUNNER_ARCH}" >&2; exit 1 ;;
           esac
 
           BIN_DIR="${RUNNER_TEMP}/bin"
           mkdir -p "${BIN_DIR}"
 
-          curl -fsSL \
+          curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 \
             "https://github.com/mikefarah/yq/releases/download/${YQ_VERSION}/yq_linux_${ARCH}" \
             -o "${BIN_DIR}/yq"
+          echo "${YQ_SHA256}  ${BIN_DIR}/yq" | sha256sum -c -
 
-          curl -fsSL \
+          KUBECONFORM_TAR="${RUNNER_TEMP}/kubeconform.tar.gz"
+          curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 \
             "https://github.com/yannh/kubeconform/releases/download/${KUBECONFORM_VERSION}/kubeconform-linux-${ARCH}.tar.gz" \
-            | tar -xz -C "${BIN_DIR}" kubeconform
+            -o "${KUBECONFORM_TAR}"
+          echo "${KUBECONFORM_SHA256}  ${KUBECONFORM_TAR}" | sha256sum -c -
+          tar -xz -f "${KUBECONFORM_TAR}" -C "${BIN_DIR}" kubeconform
 
-          KUSTOMIZE_TAR="kustomize_${KUSTOMIZE_VERSION}_linux_${ARCH}.tar.gz"
-          curl -fsSL \
-            "https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize/${KUSTOMIZE_VERSION}/${KUSTOMIZE_TAR}" \
-            | tar -xz -C "${BIN_DIR}" kustomize
+          KUSTOMIZE_FILE="kustomize_${KUSTOMIZE_VERSION}_linux_${ARCH}.tar.gz"
+          KUSTOMIZE_TAR="${RUNNER_TEMP}/kustomize.tar.gz"
+          curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 \
+            "https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize/${KUSTOMIZE_VERSION}/${KUSTOMIZE_FILE}" \
+            -o "${KUSTOMIZE_TAR}"
+          echo "${KUSTOMIZE_SHA256}  ${KUSTOMIZE_TAR}" | sha256sum -c -
+          tar -xz -f "${KUSTOMIZE_TAR}" -C "${BIN_DIR}" kustomize
 
           chmod +x "${BIN_DIR}/yq" "${BIN_DIR}/kubeconform" "${BIN_DIR}/kustomize"
           echo "${BIN_DIR}" >> "${GITHUB_PATH}"
 
       - name: Validate manifests
         run: ./scripts/validate.sh
+
+  helm:
+    runs-on: [ubuntu-latest]
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Setup yq, kubeconform, helm, and PyYAML
+        env:
+          # renovate: datasource=github-releases depName=mikefarah/yq
+          YQ_VERSION: v4.54.3
+          # renovate: datasource=github-releases depName=yannh/kubeconform
+          KUBECONFORM_VERSION: v0.8.0
+          # renovate: datasource=github-releases depName=helm/helm
+          HELM_VERSION: v4.1.1
+        run: |
+          case "${RUNNER_ARCH}" in
+            X64)
+              ARCH="amd64"
+              YQ_SHA256="129534601871538efe0ba4c5e62a34fb1d5f469bcb975c4fddeb467d82974973"
+              KUBECONFORM_SHA256="9bc2bffbf71f261128533edaf912153948b7ff238f9a531ae6d34466ec287883"
+              HELM_SHA256="5d4c7623283e6dfb1971957f4b755468ab64917066a8567dd50464af298f4031"
+              ;;
+            ARM64)
+              ARCH="arm64"
+              YQ_SHA256="89f69310b61b68d1245065a1241d1fc843f7a36cd6103ffd77ad987613bd1b67"
+              KUBECONFORM_SHA256="1f53fc8e81258197a35e8603054162a5af1de8c5af13746c71ab680d9534ed87"
+              HELM_SHA256="02a5fb7742469d2d132e24cb7c3f52885894043576588c6788b6813297629edd"
+              ;;
+            *) echo "Unsupported architecture: ${RUNNER_ARCH}" >&2; exit 1 ;;
+          esac
+
+          BIN_DIR="${RUNNER_TEMP}/bin"
+          mkdir -p "${BIN_DIR}"
+
+          curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 \
+            "https://github.com/mikefarah/yq/releases/download/${YQ_VERSION}/yq_linux_${ARCH}" \
+            -o "${BIN_DIR}/yq"
+          echo "${YQ_SHA256}  ${BIN_DIR}/yq" | sha256sum -c -
+
+          KUBECONFORM_TAR="${RUNNER_TEMP}/kubeconform.tar.gz"
+          curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 \
+            "https://github.com/yannh/kubeconform/releases/download/${KUBECONFORM_VERSION}/kubeconform-linux-${ARCH}.tar.gz" \
+            -o "${KUBECONFORM_TAR}"
+          echo "${KUBECONFORM_SHA256}  ${KUBECONFORM_TAR}" | sha256sum -c -
+          tar -xz -f "${KUBECONFORM_TAR}" -C "${BIN_DIR}" kubeconform
+
+          HELM_TAR="${RUNNER_TEMP}/helm.tar.gz"
+          curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 \
+            "https://get.helm.sh/helm-${HELM_VERSION}-linux-${ARCH}.tar.gz" \
+            -o "${HELM_TAR}"
+          echo "${HELM_SHA256}  ${HELM_TAR}" | sha256sum -c -
+          tar -xz -f "${HELM_TAR}" --strip-components=1 -C "${BIN_DIR}" "linux-${ARCH}/helm"
+
+          chmod +x "${BIN_DIR}/yq" "${BIN_DIR}/kubeconform" "${BIN_DIR}/helm"
+          echo "${BIN_DIR}" >> "${GITHUB_PATH}"
+          python3 -c "import yaml" 2>/dev/null || pip install --quiet pyyaml
+
+      - name: Render and validate HelmReleases
+        run: ./scripts/validate-helm.sh

@@ -2,22 +2,53 @@
 - name: Configure static DNS on K3S nodes
   hosts: k3s_nodes
   become: true
+  serial: 1
 
   tasks:
-    - name: Configure DNS on eth0
+    - name: Detect active NetworkManager connection for primary interface
+      ansible.builtin.command:
+        argv:
+          - nmcli
+          - -g
+          - GENERAL.CONNECTION
+          - device
+          - show
+          - "{{ nm_ifname | default(ansible_facts.default_ipv4.interface) }}"
+      register: detected_nm_conn
+      changed_when: false
+
+    - name: Set interface and connection facts
+      ansible.builtin.set_fact:
+        target_nm_ifname: "{{ nm_ifname | default(ansible_facts.default_ipv4.interface) }}"
+        target_nm_conn_name: "{{ nm_conn_name | default(detected_nm_conn.stdout | trim) }}"
+
+    - name: Ensure active NetworkManager connection was detected
+      ansible.builtin.assert:
+        that:
+          - target_nm_ifname | length > 0
+          - target_nm_conn_name | length > 0
+        fail_msg: "Could not detect active NetworkManager connection for {{ inventory_hostname }}"
+
+    - name: Configure DNS with Blocky primary and router fallback
       community.general.nmcli:
-        conn_name: eth0
+        conn_name: "{{ target_nm_conn_name }}"
         type: ethernet
-        ifname: eth0
+        ifname: "{{ target_nm_ifname }}"
         gw4: 192.168.0.1
         dns4:
           - 192.168.0.212
           - 192.168.0.213
+          - 192.168.0.1
         dns4_ignore_auto: true
         state: present
       notify: Reapply network configuration
 
   handlers:
     - name: Reapply network configuration
-      ansible.builtin.command: nmcli device reapply eth0
+      ansible.builtin.command:
+        argv:
+          - nmcli
+          - device
+          - reapply
+          - "{{ target_nm_ifname }}"
       changed_when: true

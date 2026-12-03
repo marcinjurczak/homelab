@@ -3,8 +3,10 @@
   "extends": [
     "config:recommended",
     "group:allNonMajor",
-    "mergeConfidence:all-badges"
+    "mergeConfidence:all-badges",
+    "helpers:pinGitHubActionDigests"
   ],
+  "minimumReleaseAge": "3 days",
   "flux": {
     "managerFilePatterns": [
       "/(^|/)clusters/.+\\.yaml$/",
@@ -45,9 +47,10 @@
         "/(^|/)apps/.+\\.yaml$/"
       ],
       "matchStrings": [
-        "repository:\\s*(?<depName>[^\\s]+)\\s*\\n\\s*tag:\\s*(?<currentValue>[^\\s]+)"
+        "repository:\\s*(?<depName>[^\\s]+)\\s*\\n\\s*tag:\\s*(?<currentValue>[^\\s@]+)(?:@(?<currentDigest>sha256:[a-f0-9]+))?"
       ],
-      "datasourceTemplate": "docker"
+      "datasourceTemplate": "docker",
+      "depTypeTemplate": "container"
     },
     {
       "customType": "regex",
@@ -82,7 +85,7 @@
         "/(^|/)scripts/.+\\.sh$/"
       ],
       "matchStrings": [
-        "# renovate: datasource=(?<datasource>[^\\s]+) depName=(?<depName>[^\\s]+)\\s*\\n\\s*(?:tag:|(?:node|registry)_image:|(?:NODE|REGISTRY|SMOKE)_IMAGE=)(?:\\s*\"?(?:[^\\s\":]+:)?)(?<currentValue>[^\\s\"\\\\]+)\"?"
+        "# renovate: datasource=(?<datasource>[^\\s]+) depName=(?<depName>[^\\s]+)\\s*\\n\\s*(?:image:|tag:|(?:node|registry)_image:|(?:NODE|REGISTRY|SMOKE)_IMAGE=)(?:\\s*\"?(?:[^\\s\":]+:)?)(?<currentValue>[^\\s\"\\\\]+)\"?"
       ]
     }
   ],
@@ -100,7 +103,8 @@
       "description": "Pin container images to immutable SHA256 digests",
       "matchManagers": [
         "kubernetes",
-        "helm-values"
+        "helm-values",
+        "custom.regex"
       ],
       "matchDatasources": [
         "docker"
@@ -128,7 +132,7 @@
       "allowedVersions": "<10.0.0"
     },
     {
-      "description": "Keep CloudNativePG PostgreSQL image updates in a dedicated PR",
+      "description": "Group non-major CloudNativePG PostgreSQL image updates in a dedicated PR",
       "matchDatasources": [
         "docker"
       ],
@@ -136,8 +140,27 @@
         "ghcr.io/cloudnative-pg/postgresql",
         "ghcr.io/tensorchord/cloudnative-vectorchord"
       ],
-      "groupName": "cloudnative-pg-images",
-      "separateMajorMinor": true
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "pin",
+        "digest"
+      ],
+      "groupName": "cloudnative-pg-images"
+    },
+    {
+      "description": "Disable automated major PostgreSQL upgrades; perform explicit per-cluster maintenance PRs after taking snapshots",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "ghcr.io/cloudnative-pg/postgresql",
+        "ghcr.io/tensorchord/cloudnative-vectorchord"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "enabled": false
     }
   ]
 }

@@ -37,7 +37,7 @@ spec:
       automountServiceAccountToken: false
       initContainers:
         - name: init-run-perms
-          image: busybox:1.38.0
+          image: busybox:1.38.0@sha256:a46257e06c82ad85242d0d38077d0a52d9896389ca60a1a59d3463db586e5fa4
           command: ["sh", "-c", "chown -R 1000:1000 /run /tmp"]
           resources:
             requests:
@@ -65,7 +65,7 @@ spec:
       terminationGracePeriodSeconds: 15
       containers:
         - name: sonarr
-          image: linuxserver/sonarr:4.0.20
+          image: linuxserver/sonarr:4.0.20@sha256:339814bbf50599ac3b59077c252f29833d0138b59a062d0e82ce37bdc7f04f86
           resources:
             requests:
               cpu: 100m

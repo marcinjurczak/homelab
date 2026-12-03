@@ -38,7 +38,7 @@ spec:
       terminationGracePeriodSeconds: 15
       containers:
         - name: qui
-          image: ghcr.io/autobrr/qui:v1.36.1
+          image: ghcr.io/autobrr/qui:v1.36.1@sha256:83399374ea680d2c2790b4552c2a2c732837611710bcb5e4f7b63d79cfcae416
           resources:
             requests:
               cpu: 50m

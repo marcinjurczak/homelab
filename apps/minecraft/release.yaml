@@ -23,7 +23,7 @@ spec:
       is-minipc: "true"
     image:
       repository: itzg/minecraft-server
-      tag: "2026.11.1-java25-jdk"
+      tag: "2026.11.1-java25-jdk@sha256:efab8954ffaaeeb17c5ed3240742ab821dc82da85e1aa7c6a910a77437456a83"
     resources:
       requests:
         cpu: 1000m
@@ -238,7 +238,7 @@ spec:
       enabled: true
       image:
         repository: itzg/mc-backup
-        tag: "2026.11.2"
+        tag: "2026.11.2@sha256:f8da37bc50d2f29451d0ad6a7b4decf541bba86493cba8336b203bb03cfc4aaa"
         pullPolicy: IfNotPresent
       #  wait 2 minutes before starting
       initialDelay: 2m

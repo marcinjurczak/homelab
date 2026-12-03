@@ -203,7 +203,7 @@ spec:
                   "tlsVerify": true,
                   "content": [
                     {
-                      "prefix": "**",
+                      "prefix": "{[!h]*,h[!o]*,ho[!m]*,hom[!e]*,home[!l]*,homel[!a]*,homela[!b]*,homelab?*}/**",
                       "destination": "/"
                     }
                   ]

@@ -166,6 +166,16 @@
         "major"
       ],
       "enabled": false
+    },
+    {
+      "description": "Ignore locally hosted Zot registry images (not reachable from GitHub Actions Renovate runner)",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "/^127\\.0\\.0\\.1:30500\\//"
+      ],
+      "enabled": false
     }
   ]
 }

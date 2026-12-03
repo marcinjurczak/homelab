@@ -66,6 +66,7 @@ graph TD
     E --> E5[gotify]
     E --> E6[home-assistant]
     E --> E7[n8n]
+    E --> E8[aws-saa-c03-prep]
 
     style A fill:#e1f5ff
     style B fill:#ffe1e1
@@ -119,6 +120,7 @@ User-facing services deployed via Flux:
 - **gotify**: Notification server
 - **home-assistant**: Home automation and control
 - **n8n**: Workflow automation
+- **aws-saa-c03-prep**: AWS SAA-C03 exam preparation quiz and study guides
 
 ## Release Inventory
 
@@ -148,8 +150,9 @@ User-facing services deployed via Flux:
 | `immich`         | `apps/immich/`         | Photo and video management  |
 | `mealie`         | `apps/mealie/`         | Recipe management           |
 | `jellyfin`       | `apps/media/jellyfin/` | Media server                |
-| `home-assistant` | `apps/home-assistant/` | Home automation and control |
-| `n8n`            | `apps/n8n/`            | Workflow automation         |
+| `home-assistant`   | `apps/home-assistant/`   | Home automation and control         |
+| `n8n`              | `apps/n8n/`              | Workflow automation                 |
+| `aws-saa-c03-prep` | `apps/aws-saa-c03-prep/` | AWS SAA-C03 quiz and study guides   |
 
 The media stack also includes manifest-based deployments for Sonarr, Radarr, Lidarr, Bazarr, Prowlarr, Navidrome, qBittorrent, qui, slskd, and Soularr.
 
@@ -327,6 +330,7 @@ homelab/
 │   ├── gotify/
 │   ├── home-assistant/
 │   ├── n8n/
+│   ├── aws-saa-c03-prep/
 │   ├── minecraft/             # Staged (commented out)
 │   ├── nextcloud/             # Staged (commented out)
 │   └── stirling-pdf/          # Staged (commented out)

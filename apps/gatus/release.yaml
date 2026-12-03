@@ -456,6 +456,12 @@ spec:
           <<: *default-endpoint
           conditions: *http-200ms
 
+        - name: aws-saa-c03-prep
+          group: services
+          url: http://aws-saa-c03-prep.aws-saa-c03-prep.svc.cluster.local/healthz
+          <<: *default-endpoint
+          conditions: *http-200ms
+
         # Disabled while app is commented out in apps/kustomization.yaml
         # - name: minecraft
         #   group: services
@@ -577,6 +583,13 @@ spec:
         - name: kromgo-https
           group: external
           url: https://kromgo.${CLUSTER_DOMAIN}/readyz
+          <<: *default-endpoint
+          interval: 60s
+          conditions: *https-tls-14d
+
+        - name: aws-saa-c03-prep-https
+          group: external
+          url: https://aws-prep.${CLUSTER_DOMAIN}/healthz
           <<: *default-endpoint
           interval: 60s
           conditions: *https-tls-14d

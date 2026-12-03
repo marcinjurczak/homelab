@@ -12,3 +12,4 @@ resources:
   # - nextcloud
   # - stirling-pdf
   - n8n
+  - aws-saa-c03-prep

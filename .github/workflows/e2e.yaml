@@ -210,6 +210,12 @@ jobs:
               "token": "e2e-dummy-n8n-token"
             }
           ' infrastructure/observability/kube-prometheus-stack/alertmanager-n8n-secret.yaml
+          yq -i '
+            del(.sops, .data) |
+            .stringData = {
+              "htpasswd": "admin:$2y$05$vmiurPmJvHylk78HHFWuruFFVePlit9rZWGA/FbZfTEmNRneGJtha"
+            }
+          ' infrastructure/platform/zot/zot-htpasswd-secret.yaml
 
           for secret_file in \
             infrastructure/bootstrap/cluster-vars.yaml \
@@ -218,7 +224,8 @@ jobs:
             infrastructure/observability/kube-prometheus-stack/watchdog-secret.yaml \
             infrastructure/observability/kube-prometheus-stack/alertmanager-n8n-secret.yaml \
             infrastructure/observability/logging/rustfs/rustfs-secret.yaml \
-            infrastructure/observability/grafana-mcp/grafana-mcp-secret.yaml; do
+            infrastructure/observability/grafana-mcp/grafana-mcp-secret.yaml \
+            infrastructure/platform/zot/zot-htpasswd-secret.yaml; do
             sops --encrypt --age "${AGE_PUBKEY}" --encrypted-regex '^(data|stringData)$' --in-place "${secret_file}"
           done
 

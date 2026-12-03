@@ -50,6 +50,9 @@ spec:
       storageClassName: longhorn
       storage: 20Gi
     mountConfig: true
+    externalSecrets:
+      - secretName: zot-htpasswd-secret
+        mountPath: /etc/zot-auth
     configFiles:
       config.json: |
         {
@@ -64,6 +67,21 @@ spec:
               "dryRun": false,
               "delay": "24h",
               "policies": [
+                {
+                  "repositories": [
+                    "homelab/**"
+                  ],
+                  "deleteReferrers": true,
+                  "deleteUntagged": true,
+                  "keepTags": [
+                    {
+                      "patterns": [
+                        ".*"
+                      ],
+                      "mostRecentlyPushedCount": 5
+                    }
+                  ]
+                },
                 {
                   "repositories": [
                     "**"
@@ -89,6 +107,11 @@ spec:
             "compat": [
               "docker2s2"
             ],
+            "auth": {
+              "htpasswd": {
+                "path": "/etc/zot-auth/htpasswd"
+              }
+            },
             "accessControl": {
               "metrics": {
                 "anonymousPolicy": [
@@ -96,11 +119,40 @@ spec:
                 ]
               },
               "repositories": {
+                "homelab/**": {
+                  "anonymousPolicy": [
+                    "read"
+                  ],
+                  "policies": [
+                    {
+                      "users": [
+                        "admin"
+                      ],
+                      "actions": [
+                        "read",
+                        "create",
+                        "update",
+                        "delete"
+                      ]
+                    }
+                  ]
+                },
                 "**": {
                   "anonymousPolicy": [
                     "read"
                   ]
                 }
+              },
+              "adminPolicy": {
+                "users": [
+                  "admin"
+                ],
+                "actions": [
+                  "read",
+                  "create",
+                  "update",
+                  "delete"
+                ]
               }
             }
           },

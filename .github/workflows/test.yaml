@@ -112,20 +112,20 @@ jobs:
           # renovate: datasource=github-releases depName=yannh/kubeconform
           KUBECONFORM_VERSION: v0.8.0
           # renovate: datasource=github-releases depName=helm/helm
-          HELM_VERSION: v4.1.1
+          HELM_VERSION: v4.3.2
         run: |
           case "${RUNNER_ARCH}" in
             X64)
               ARCH="amd64"
               YQ_SHA256="129534601871538efe0ba4c5e62a34fb1d5f469bcb975c4fddeb467d82974973"
               KUBECONFORM_SHA256="9bc2bffbf71f261128533edaf912153948b7ff238f9a531ae6d34466ec287883"
-              HELM_SHA256="5d4c7623283e6dfb1971957f4b755468ab64917066a8567dd50464af298f4031"
+              HELM_SHA256="d1c0278d46beab79582d7e50f5b3dc206944ba8e577cde618513fd07daa53983"
               ;;
             ARM64)
               ARCH="arm64"
               YQ_SHA256="89f69310b61b68d1245065a1241d1fc843f7a36cd6103ffd77ad987613bd1b67"
               KUBECONFORM_SHA256="1f53fc8e81258197a35e8603054162a5af1de8c5af13746c71ab680d9534ed87"
-              HELM_SHA256="02a5fb7742469d2d132e24cb7c3f52885894043576588c6788b6813297629edd"
+              HELM_SHA256="df31cb61680ef728f82c770e5280dd565617bee6b039d37e85c677288be4bbb0"
               ;;
             *) echo "Unsupported architecture: ${RUNNER_ARCH}" >&2; exit 1 ;;
           esac

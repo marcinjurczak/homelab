@@ -97,7 +97,7 @@ sops apps/n8n/n8n-triage-credentials-secret.yaml
 | Secret Key | Target n8n Credential | Notes |
 | --- | --- | --- |
 | `alertmanager-bearer-token` | `Alertmanager Webhook Bearer` (`eoNw1YngbA5Q4CES`) | Raw token or `Bearer <token>` (matching `alertmanager-n8n-webhook-secret`) |
-| `github-issues-token` | `GitHub Issues Bearer` (`H9FcoSc4AHNTrbSN`) | GitHub PAT with `Issues: Read and write` (raw token or `Bearer <token>`) |
+| `github-issues-token` | `GitHub Issues Bearer` (`H9FcoSc4AHNTrbSN`) | GitHub PAT with `Issues: Read and write` + `Contents: Read-only` (raw token or `Bearer <token>`) |
 | `gotify-app-token` | `Gotify App Token` (`qpTTF1hQq78Ydrhj`) | Gotify application token (`X-Gotify-Key`) |
 | `colab-client-id` / `colab-client-secret` | `Google Colab OAuth2` (`9YxF0xrOTj9LlxnO`) | From Step 1; only created if missing so restarts never wipe an active OAuth token |
 | `colab-refresh-token` *(optional)* | `Google Colab OAuth2` (`9YxF0xrOTj9LlxnO`) | Optional for zero-click DR (leave `REPLACE_ME` to keep interactive OAuth sign-in) |

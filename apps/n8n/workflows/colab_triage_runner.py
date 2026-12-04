@@ -2,10 +2,17 @@
 
 This standalone module mirrors the exact Python payload injected by the n8n
 workflow (`alertmanager-colab-triage.json`) via the Google Colab MCP
-`execute_code` tool. It binds Ollama strictly to 127.0.0.1:11434 (no public
-tunnel), pulls the selected model, runs read-only homelab-aware alert triage
-against the base64-encoded evidence bundle, and prints structured JSON between
-sentinel markers so n8n can parse it deterministically.
+`execute_code` tool.
+
+Google's Colab MCP front-end enforces a hard 300-second wall-clock limit per
+`execute_code` call. To stay safely under that cap on 30B models, the workflow
+runs this script in two stages on the same Colab session:
+  1. STAGE = "setup": install Ollama, start `ollama serve` on 127.0.0.1:11434,
+     and `ollama pull` the model (~90-160s).
+  2. STAGE = "infer": reuse the running daemon & cached model weights, run
+     `/api/chat` inference (~60-150s), and print structured JSON between
+     sentinel markers.
+Standalone runs default to STAGE = "all".
 """
 
 import base64
@@ -14,19 +21,23 @@ import os
 import re
 import shutil
 import subprocess
-import tempfile
+import threading
 import time
 import urllib.error
 import urllib.request
 
-# These four values are injected dynamically by n8n before execute_code.
+# These five values are injected dynamically by n8n before execute_code.
+STAGE = "all"  # "setup" | "infer" | "all"
 MODEL_NAME = "qwen3-coder:30b"
-GPU_TIER = "A100"
-NUM_CTX = 24576
+GPU_TIER = "L4"
+NUM_CTX = 16384
 EVIDENCE_B64 = ""
 
 OLLAMA_HOST = "127.0.0.1:11434"
 OLLAMA_URL = f"http://{OLLAMA_HOST}"
+SERVE_LOG_PATH = "/tmp/ollama-serve.log"
+SETUP_START_MARKER = "<<<SETUP_JSON_START>>>"
+SETUP_END_MARKER = "<<<SETUP_JSON_END>>>"
 START_MARKER = "<<<TRIAGE_JSON_START>>>"
 END_MARKER = "<<<TRIAGE_JSON_END>>>"
 
@@ -77,7 +88,25 @@ SYSTEM_PROMPT = """You are a senior Kubernetes, FluxCD, and Prometheus SRE triag
 """
 
 
-def wait_for_ollama(timeout_sec: int = 30, log_path: str = "") -> None:
+def ollama_env() -> dict:
+    """Return environment variables for local loopback Ollama."""
+    env = os.environ.copy()
+    env["OLLAMA_HOST"] = OLLAMA_HOST
+    env["OLLAMA_FLASH_ATTENTION"] = "1"
+    env["OLLAMA_KV_CACHE_TYPE"] = "q8_0"
+    return env
+
+
+def is_ollama_ready() -> bool:
+    """Return True if local Ollama daemon responds 200 on /api/tags."""
+    try:
+        with urllib.request.urlopen(f"{OLLAMA_URL}/api/tags", timeout=2) as resp:
+            return resp.status == 200
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def wait_for_ollama(timeout_sec: int = 30, log_path: str = SERVE_LOG_PATH) -> None:
     """Poll local Ollama HTTP tags endpoint until the daemon responds."""
     deadline = time.monotonic() + timeout_sec
     last_err = "unknown"
@@ -100,6 +129,47 @@ def wait_for_ollama(timeout_sec: int = 30, log_path: str = "") -> None:
         f"Ollama daemon failed to become ready within {timeout_sec}s: {last_err}"
         + (f" | serve log: {tail}" if tail else "")
     )
+
+
+def ensure_ollama_installed() -> float:
+    """Install Ollama if missing; return elapsed seconds."""
+    t0 = time.monotonic()
+    if shutil.which("ollama") is None:
+        install_res = subprocess.run(
+            "apt-get update -qq && apt-get install -y -qq zstd pciutils && curl -fsSL https://ollama.com/install.sh | sh",
+            shell=True,
+            capture_output=True,
+            text=True,
+            timeout=150,
+            check=False,
+        )
+        if install_res.returncode != 0:
+            detail = (install_res.stderr or install_res.stdout or "")[-600:]
+            raise RuntimeError(f"Ollama install failed (rc={install_res.returncode}): {detail}")
+    return round(time.monotonic() - t0, 2)
+
+
+def ensure_ollama_running(env: dict) -> None:
+    """Start detached local ollama serve if not already listening."""
+    if is_ollama_ready():
+        return
+    with open(SERVE_LOG_PATH, "a", encoding="utf-8") as log_fh:
+        subprocess.Popen(
+            ["ollama", "serve"],
+            env=env,
+            stdout=log_fh,
+            stderr=subprocess.STDOUT,
+            start_new_session=True,
+        )
+    wait_for_ollama(timeout_sec=30, log_path=SERVE_LOG_PATH)
+
+
+def stop_ollama() -> None:
+    """Best-effort shutdown of background ollama serve process."""
+    try:
+        subprocess.run(["pkill", "-f", "ollama serve"], check=False, timeout=5, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except Exception:  # noqa: BLE001
+        pass
 
 
 def detect_gpu_name() -> str:
@@ -131,62 +201,91 @@ def extract_summary(runbook_md: str) -> str:
     return "Incident triage generated via ephemeral Colab Ollama."
 
 
-def run_triage(model_name: str, gpu_tier: str, num_ctx: int, evidence_b64: str) -> dict:
-    """Install Ollama locally, pull the model, run chat inference, and clean up."""
-    t_total_start = time.monotonic()
+def start_heartbeat(phase_ref: list, t_start: float) -> threading.Event:
+    """Stream lightweight stdout heartbeats every 15s to keep Colab MCP SSE alive."""
+    stop_event = threading.Event()
+
+    def _beat() -> None:
+        while not stop_event.wait(15):
+            elapsed = round(time.monotonic() - t_start, 1)
+            print(f"[triage] heartbeat phase={phase_ref[0]} elapsed={elapsed}s", flush=True)
+
+    threading.Thread(target=_beat, daemon=True).start()
+    return stop_event
+
+
+def run_setup(model_name: str, gpu_tier: str) -> dict:
+    """Stage 1: install Ollama, start daemon, and pull model (stays well under 300s)."""
+    t_start = time.monotonic()
     timings = {}
-    server_proc = None
-    serve_log_fh = None
-    serve_log_path = ""
     gpu_info = detect_gpu_name()
+    phase = ["ollama_install"]
+    stop_hb = start_heartbeat(phase, t_start)
 
     try:
-        evidence_raw = base64.b64decode(evidence_b64.encode("utf-8")).decode("utf-8")
-        evidence = json.loads(evidence_raw)
+        print(f"[triage:setup] gpu={gpu_tier} ({gpu_info}) model={model_name}", flush=True)
+        timings["ollama_install"] = ensure_ollama_installed()
 
-        t0 = time.monotonic()
-        if shutil.which("ollama") is None:
-            install_res = subprocess.run(
-                "apt-get update -qq && apt-get install -y -qq zstd pciutils && curl -fsSL https://ollama.com/install.sh | sh",
-                shell=True,
-                capture_output=True,
-                text=True,
-                timeout=180,
-                check=False,
-            )
-            if install_res.returncode != 0:
-                detail = (install_res.stderr or install_res.stdout or "")[-600:]
-                raise RuntimeError(f"Ollama install failed (rc={install_res.returncode}): {detail}")
-        timings["ollama_install"] = round(time.monotonic() - t0, 2)
+        phase[0] = "ollama_serve"
+        env = ollama_env()
+        ensure_ollama_running(env)
 
-        env = os.environ.copy()
-        env["OLLAMA_HOST"] = OLLAMA_HOST
-        env["OLLAMA_FLASH_ATTENTION"] = "1"
-        env["OLLAMA_KV_CACHE_TYPE"] = "q8_0"
-
-        serve_log_fh = tempfile.NamedTemporaryFile(mode="w+", delete=False, prefix="ollama-serve-", suffix=".log")
-        serve_log_path = serve_log_fh.name
-        server_proc = subprocess.Popen(
-            ["ollama", "serve"],
-            env=env,
-            stdout=serve_log_fh,
-            stderr=subprocess.STDOUT,
-        )
-        wait_for_ollama(timeout_sec=30, log_path=serve_log_path)
-
+        phase[0] = "model_pull"
+        print(f"[triage:setup] pulling {model_name} (install={timings['ollama_install']}s)", flush=True)
         t1 = time.monotonic()
         pull_res = subprocess.run(
             ["ollama", "pull", model_name],
             env=env,
             capture_output=True,
             text=True,
-            timeout=240,
+            timeout=210,
             check=False,
         )
         if pull_res.returncode != 0:
             detail = (pull_res.stderr or pull_res.stdout or "")[-600:]
             raise RuntimeError(f"ollama pull {model_name} failed (rc={pull_res.returncode}): {detail}")
         timings["model_pull"] = round(time.monotonic() - t1, 2)
+        timings["setup_total"] = round(time.monotonic() - t_start, 2)
+
+        return {
+            "ok": True,
+            "gpu_tier": gpu_tier,
+            "gpu_info": gpu_info,
+            "model": model_name,
+            "timings_sec": timings,
+        }
+    except Exception as exc:  # noqa: BLE001
+        timings["setup_total"] = round(time.monotonic() - t_start, 2)
+        return {
+            "ok": False,
+            "gpu_tier": gpu_tier,
+            "gpu_info": gpu_info,
+            "model": model_name,
+            "timings_sec": timings,
+            "error": str(exc),
+        }
+    finally:
+        stop_hb.set()
+
+
+def run_infer(model_name: str, gpu_tier: str, num_ctx: int, evidence_b64: str) -> dict:
+    """Stage 2: reuse local Ollama + cached model and run chat inference (stays well under 300s)."""
+    t_start = time.monotonic()
+    timings = {}
+    gpu_info = detect_gpu_name()
+    phase = ["prepare_infer"]
+    stop_hb = start_heartbeat(phase, t_start)
+
+    try:
+        evidence_raw = base64.b64decode(evidence_b64.encode("utf-8")).decode("utf-8")
+        evidence = json.loads(evidence_raw)
+
+        env = ollama_env()
+        if shutil.which("ollama") is None:
+            phase[0] = "ollama_install"
+            timings["ollama_install"] = ensure_ollama_installed()
+        phase[0] = "ollama_serve"
+        ensure_ollama_running(env)
 
         user_prompt = "\n".join(
             [
@@ -218,6 +317,8 @@ def run_triage(model_name: str, gpu_tier: str, num_ctx: int, evidence_b64: str) 
             ],
         }
 
+        phase[0] = "inference"
+        print(f"[triage:infer] running {model_name} (num_ctx={num_ctx}, think={enable_think})", flush=True)
         t2 = time.monotonic()
         req = urllib.request.Request(
             f"{OLLAMA_URL}/api/chat",
@@ -225,10 +326,10 @@ def run_triage(model_name: str, gpu_tier: str, num_ctx: int, evidence_b64: str) 
             headers={"Content-Type": "application/json"},
             method="POST",
         )
-        with urllib.request.urlopen(req, timeout=210) as resp:
+        with urllib.request.urlopen(req, timeout=220) as resp:
             chat_data = json.loads(resp.read().decode("utf-8"))
         timings["inference"] = round(time.monotonic() - t2, 2)
-        timings["total"] = round(time.monotonic() - t_total_start, 2)
+        timings["total"] = round(time.monotonic() - t_start, 2)
 
         ps_proc = subprocess.run(
             ["ollama", "ps"],
@@ -259,7 +360,7 @@ def run_triage(model_name: str, gpu_tier: str, num_ctx: int, evidence_b64: str) 
             "runbook_markdown": runbook_md,
         }
     except Exception as exc:  # noqa: BLE001
-        timings["total"] = round(time.monotonic() - t_total_start, 2)
+        timings["total"] = round(time.monotonic() - t_start, 2)
         return {
             "ok": False,
             "gpu_tier": gpu_tier,
@@ -270,26 +371,35 @@ def run_triage(model_name: str, gpu_tier: str, num_ctx: int, evidence_b64: str) 
             "error": str(exc),
         }
     finally:
-        if server_proc is not None and server_proc.poll() is None:
-            server_proc.terminate()
-            try:
-                server_proc.wait(timeout=5)
-            except subprocess.TimeoutExpired:
-                server_proc.kill()
-        if serve_log_fh is not None:
-            try:
-                serve_log_fh.close()
-            except Exception:  # noqa: BLE001
-                pass
-        if serve_log_path and os.path.exists(serve_log_path):
-            try:
-                os.unlink(serve_log_path)
-            except Exception:  # noqa: BLE001
-                pass
+        stop_hb.set()
+        stop_ollama()
 
 
 if __name__ == "__main__":
-    result = run_triage(MODEL_NAME, GPU_TIER, NUM_CTX, EVIDENCE_B64)
-    print(START_MARKER)
-    print(json.dumps(result))
-    print(END_MARKER)
+    if STAGE == "setup":
+        setup_res = run_setup(MODEL_NAME, GPU_TIER)
+        print(SETUP_START_MARKER)
+        print(json.dumps(setup_res))
+        print(SETUP_END_MARKER)
+    elif STAGE == "infer":
+        infer_res = run_infer(MODEL_NAME, GPU_TIER, NUM_CTX, EVIDENCE_B64)
+        print(START_MARKER)
+        print(json.dumps(infer_res))
+        print(END_MARKER)
+    else:
+        setup_res = run_setup(MODEL_NAME, GPU_TIER)
+        if not setup_res.get("ok"):
+            print(START_MARKER)
+            print(json.dumps(setup_res))
+            print(END_MARKER)
+        else:
+            infer_res = run_infer(MODEL_NAME, GPU_TIER, NUM_CTX, EVIDENCE_B64)
+            merged_timings = dict(setup_res.get("timings_sec", {}))
+            merged_timings.update(infer_res.get("timings_sec", {}))
+            merged_timings["total"] = round(
+                merged_timings.get("setup_total", 0) + merged_timings.get("inference", 0), 2
+            )
+            infer_res["timings_sec"] = merged_timings
+            print(START_MARKER)
+            print(json.dumps(infer_res))
+            print(END_MARKER)

@@ -299,17 +299,16 @@ def run_infer(model_name: str, gpu_tier: str, num_ctx: int, evidence_b64: str) -
             ]
         )
 
-        # Enable thinking scratchpad on smaller reasoning models (e.g. qwen3:8b on T4);
-        # qwen3-coder:30b is non-thinking so keep think=False there.
-        enable_think = "coder" not in model_name.lower()
+        # Keep think=False across all tiers: qwen3-coder:30b is non-thinking, and
+        # qwen3:8b with think=True on T4 spends >220s inside <think> loops.
         payload = {
             "model": model_name,
             "stream": False,
-            "think": enable_think,
+            "think": False,
             "options": {
                 "temperature": 0.15,
                 "num_ctx": int(num_ctx),
-                "num_predict": 4096,
+                "num_predict": 2048,
             },
             "messages": [
                 {"role": "system", "content": SYSTEM_PROMPT},
@@ -318,7 +317,7 @@ def run_infer(model_name: str, gpu_tier: str, num_ctx: int, evidence_b64: str) -
         }
 
         phase[0] = "inference"
-        print(f"[triage:infer] running {model_name} (num_ctx={num_ctx}, think={enable_think})", flush=True)
+        print(f"[triage:infer] running {model_name} (num_ctx={num_ctx}, think=False)", flush=True)
         t2 = time.monotonic()
         req = urllib.request.Request(
             f"{OLLAMA_URL}/api/chat",
@@ -326,7 +325,7 @@ def run_infer(model_name: str, gpu_tier: str, num_ctx: int, evidence_b64: str) -
             headers={"Content-Type": "application/json"},
             method="POST",
         )
-        with urllib.request.urlopen(req, timeout=220) as resp:
+        with urllib.request.urlopen(req, timeout=240) as resp:
             chat_data = json.loads(resp.read().decode("utf-8"))
         timings["inference"] = round(time.monotonic() - t2, 2)
         timings["total"] = round(time.monotonic() - t_start, 2)

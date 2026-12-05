@@ -202,6 +202,20 @@
       "enabled": false
     },
     {
+      "description": "Pin Node.js in renovate.yaml to 24.x until ghcr.io/actions/actions-runner includes libatomic1 (actions/runner#4640); Node 25+ fails with exit code 127 on the ARC runner",
+      "matchManagers": [
+        "github-actions"
+      ],
+      "matchFileNames": [
+        ".github/workflows/renovate.yaml"
+      ],
+      "matchPackageNames": [
+        "actions/node-versions",
+        "node"
+      ],
+      "allowedVersions": "<25.0.0"
+    },
+    {
       "description": "Immediately open dedicated PRs for custom homelab images hosted in Zot (semver vX.Y.Z tags only)",
       "matchManagers": [
         "custom.regex"

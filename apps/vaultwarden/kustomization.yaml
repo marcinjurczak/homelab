@@ -4,6 +4,7 @@ kind: Kustomization
 resources:
   - namespace.yaml
   - vaultwarden-admin-secret.yaml
+  - vaultwarden-authentik-secret.yaml
   - postgres.yaml
   - release.yaml
   - ingressroute.yaml

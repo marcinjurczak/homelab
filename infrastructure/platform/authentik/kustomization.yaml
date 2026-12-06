@@ -5,6 +5,7 @@ resources:
   - namespace.yaml
   - authentik-secret.yaml
   - oidc-clients-secret.yaml
+  - vaultwarden-oidc-secret.yaml
   - blueprints.yaml
   - postgres.yaml
   - release.yaml

@@ -117,3 +117,16 @@ spec:
         tailscale.com/expose: "true"
     ingress:
       enabled: false
+    sso:
+      enabled: true
+      existingSecret: vaultwarden-authentik-secret
+      onlySSO: false
+      signupsMatchEmail: true
+      ignoreEmailVerification: false
+      authority: "https://authentik.${CLUSTER_DOMAIN}/application/o/vaultwarden/"
+      scopes: "email profile offline_access"
+      pkce: true
+      clientId:
+        existingSecretKey: CLIENT_ID
+      clientSecret:
+        existingSecretKey: CLIENT_SECRET

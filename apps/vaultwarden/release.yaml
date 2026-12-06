@@ -1,0 +1,119 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: vaultwarden
+  namespace: vaultwarden
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  interval: 10m
+  chart:
+    spec:
+      chart: vaultwarden
+      version: 0.46.4
+      sourceRef:
+        kind: HelmRepository
+        name: guerzon
+        namespace: flux-system
+      interval: 10m
+  releaseName: vaultwarden
+  values:
+    # Required for ReadWriteOnce PVC when running as a Deployment (external DB)
+    strategy:
+      type: Recreate
+    nodeSelector:
+      is-rpi: "true"
+    affinity:
+      nodeAffinity:
+        requiredDuringSchedulingIgnoredDuringExecution:
+          nodeSelectorTerms:
+            - matchExpressions:
+                - key: kubernetes.io/hostname
+                  operator: NotIn
+                  values:
+                    - rpi4-1
+    podSecurityContext:
+      runAsNonRoot: true
+      runAsUser: 1001
+      runAsGroup: 1001
+      fsGroup: 1001
+      fsGroupChangePolicy: OnRootMismatch
+      seccompProfile:
+        type: RuntimeDefault
+    securityContext:
+      allowPrivilegeEscalation: false
+      privileged: false
+      readOnlyRootFilesystem: true
+      runAsNonRoot: true
+      runAsUser: 1001
+      runAsGroup: 1001
+      capabilities:
+        drop:
+          - ALL
+    extraVolumes:
+      - name: tmp
+        emptyDir:
+          sizeLimit: 64Mi
+    extraVolumeMounts:
+      - name: tmp
+        mountPath: /tmp
+    resources:
+      requests:
+        cpu: 50m
+        memory: 64Mi
+      limits:
+        cpu: 500m
+        memory: 256Mi
+    livenessProbe:
+      enabled: true
+      path: /alive
+      initialDelaySeconds: 10
+      periodSeconds: 15
+      timeoutSeconds: 3
+      failureThreshold: 3
+    readinessProbe:
+      enabled: true
+      path: /alive
+      initialDelaySeconds: 5
+      periodSeconds: 10
+      timeoutSeconds: 3
+      failureThreshold: 3
+    startupProbe:
+      enabled: true
+      path: /alive
+      initialDelaySeconds: 5
+      periodSeconds: 5
+      timeoutSeconds: 3
+      failureThreshold: 30
+    domain: "https://vaultwarden.${CLUSTER_DOMAIN}"
+    timeZone: "Europe/Warsaw"
+    # Keep public registration closed; use /admin with the Argon2id token from
+    # vaultwarden-admin-secret to invite users.
+    adminToken:
+      existingSecret: vaultwarden-admin-secret
+      existingSecretKey: ADMIN_TOKEN
+    signupsAllowed: false
+    signupsVerify: "false"
+    invitationsAllowed: true
+    showPassHint: "false"
+    ipHeader: "X-Forwarded-For"
+    database:
+      type: postgresql
+      existingSecret: vaultwarden-postgres-app
+      existingSecretKey: uri
+      enableWal: false
+    storage:
+      data:
+        name: vaultwarden-data
+        size: 2Gi
+        class: longhorn
+        path: /data
+        keepPvc: true
+        accessMode: ReadWriteOnce
+    service:
+      type: ClusterIP
+      annotations:
+        tailscale.com/expose: "true"
+    ingress:
+      enabled: false

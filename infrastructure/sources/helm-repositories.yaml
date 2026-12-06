@@ -215,3 +215,12 @@ metadata:
 spec:
   interval: 1h
   url: https://coredns.github.io/helm
+---
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: HelmRepository
+metadata:
+  name: guerzon
+  namespace: flux-system
+spec:
+  interval: 1h
+  url: https://guerzon.github.io/vaultwarden

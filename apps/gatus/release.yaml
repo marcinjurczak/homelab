@@ -444,6 +444,12 @@ spec:
           <<: *default-endpoint
           conditions: *tcp-100ms
 
+        - name: vaultwarden-postgres
+          group: postgres
+          url: tcp://vaultwarden-postgres-rw.vaultwarden.svc.cluster.local:5432
+          <<: *default-endpoint
+          conditions: *tcp-100ms
+
         - name: n8n
           group: services
           url: http://n8n-main.n8n.svc.cluster.local:5678/healthz
@@ -459,6 +465,12 @@ spec:
         - name: aws-saa-c03-prep
           group: services
           url: http://aws-saa-c03-prep.aws-saa-c03-prep.svc.cluster.local/healthz
+          <<: *default-endpoint
+          conditions: *http-200ms
+
+        - name: vaultwarden
+          group: services
+          url: http://vaultwarden.vaultwarden.svc.cluster.local/alive
           <<: *default-endpoint
           conditions: *http-200ms
 
@@ -590,6 +602,13 @@ spec:
         - name: aws-saa-c03-prep-https
           group: external
           url: https://aws-prep.${CLUSTER_DOMAIN}/healthz
+          <<: *default-endpoint
+          interval: 60s
+          conditions: *https-tls-14d
+
+        - name: vaultwarden-https
+          group: external
+          url: https://vaultwarden.${CLUSTER_DOMAIN}/alive
           <<: *default-endpoint
           interval: 60s
           conditions: *https-tls-14d

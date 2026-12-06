@@ -110,3 +110,11 @@ spec:
           MaintenanceDB: grafana
           Username: grafana
           SSLMode: require
+        vaultwarden:
+          Name: Vaultwarden
+          Group: Homelab
+          Host: vaultwarden-postgres-rw.vaultwarden.svc.cluster.local
+          Port: "5432"
+          MaintenanceDB: vaultwarden
+          Username: vaultwarden
+          SSLMode: require

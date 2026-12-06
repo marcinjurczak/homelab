@@ -885,6 +885,22 @@ data:
           provider: !KeyOf provider-zot
 
       # --- Vaultwarden ---
+      - model: authentik_providers_oauth2.scopemapping
+        id: scope-vaultwarden-email
+        conditions:
+          - !If [!Env [VAULTWARDEN_CLIENT_ID, ""]]
+        identifiers:
+          name: vaultwarden-email-verified
+        attrs:
+          name: vaultwarden-email-verified
+          scope_name: email
+          description: Return email with email_verified=True for Vaultwarden OIDC
+          expression: |
+            return {
+                "email": request.user.email,
+                "email_verified": True,
+            }
+
       - model: authentik_providers_oauth2.oauth2provider
         id: provider-vaultwarden
         conditions:
@@ -908,7 +924,7 @@ data:
               url: https://vaultwarden.${CLUSTER_DOMAIN}/identity/connect/oidc-signin
           property_mappings:
             - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-openid]]
-            - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-email]]
+            - !KeyOf scope-vaultwarden-email
             - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-profile]]
             - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-offline_access]]
 

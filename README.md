@@ -78,8 +78,19 @@ homelab/
 
 FluxCD applies changes in a parallel dependency DAG so operators and CRDs are always ready before downstream consumers:
 
-```text
-bootstrap → infra-sources → {infra-network → infra-gateway, infra-storage → infra-observability, infra-controllers, infra-platform} → infra-configs → apps
+```mermaid
+flowchart LR
+    B[bootstrap] --> S[infra-sources]
+    S --> NET[infra-network]
+    S --> STO[infra-storage]
+    S --> CTL[infra-controllers]
+
+    NET --> GW[infra-gateway]
+    NET & STO --> OBS[infra-observability]
+    NET & STO & CTL --> PLAT[infra-platform]
+
+    CTL & GW & OBS & PLAT --> CFG[infra-configs]
+    CFG --> APPS[apps]
 ```
 
 ### GitHub Webhook Receiver

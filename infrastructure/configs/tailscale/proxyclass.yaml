@@ -18,7 +18,7 @@ spec:
                 topologyKey: kubernetes.io/hostname
       tailscaleContainer:
         # renovate: datasource=docker depName=tailscale/k8s-proxy
-        image: tailscale/k8s-proxy:v1.104.7@sha256:bb86ef8c98ea071612926f766c6f461f3ac22788a3d862397012f423a581bcb8
+        image: tailscale/k8s-proxy:v1.106.4@sha256:0065f3d3fcd7ed09b03a780cff2e66379159f86d062b68890eca42d254208f50
         imagePullPolicy: IfNotPresent
         resources:
           requests:

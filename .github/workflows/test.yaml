@@ -31,6 +31,9 @@ on: # yamllint disable-line rule:truthy
 
 jobs:
   kustomize:
+    # Routing guard for honest fork PRs; actual public-repo security boundary for
+    # self-hosted ARC runners is GitHub's "Require approval for all outside
+    # collaborators" setting + reviewing .github/workflows/** before approving.
     runs-on: >-
       ${{ (github.event_name != 'pull_request' ||
       github.event.pull_request.head.repo.full_name == github.repository) &&

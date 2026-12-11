@@ -57,14 +57,15 @@ spec:
             - receiver: "null"
               matchers:
                 - alertname = "etcdHighCommitDurations"
-            - receiver: n8n-investigator
-              group_by:
-                - alertname
-              matchers:
-                - severity =~ "critical|warning"
-              group_wait: 2m
-              repeat_interval: 6h
-              continue: true
+            # Disabled while n8n alert-triage workflow is paused:
+            # - receiver: n8n-investigator
+            #   group_by:
+            #     - alertname
+            #   matchers:
+            #     - severity =~ "critical|warning"
+            #   group_wait: 2m
+            #   repeat_interval: 6h
+            #   continue: true
             - receiver: discord-receiver
               matchers:
                 - severity = "critical"

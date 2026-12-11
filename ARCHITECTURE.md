@@ -212,6 +212,11 @@ graph TD
 
 - **Scheduler**: Daily at 4:00 AM
 - **Runner**: `self-hosted` (`arc-runner-set-x64`, allowing direct queries to in-cluster Zot registry)
+- **Public-Repo ARC Trust Boundary**: Self-hosted ARC runners (`arc-runner-set-x64`/`arm64`, `maxRunners: 2`) run under PSA `restricted` with
+  `automountServiceAccountToken: false` and `arc-runners-egress-isolation` (blocking RFC1918/Tailscale/metadata/cluster pods except DNS and Zot). Because
+  fork PRs control workflow YAML on `pull_request`, security relies on GitHub's **"Require approval for all outside collaborators"** fork-PR setting
+  (never approve external fork PRs without inspecting `.github/workflows/**` and `scripts/**`), while in-workflow `runs-on:` checks route honest fork PRs
+  to `ubuntu-latest`.
 - **Auto-merge**: Disabled (`automerge: false`); all PRs require manual review
 - **Manual Review**: All updates (minor, patch, pin, digest, and major)
 - **Config**: `renovate.json`

@@ -280,12 +280,12 @@ spec:
                     fi
 
                     if [ -d /workflows ]; then
-                      n8n import:workflow --separate --input=/workflows $PROJECT_ARG \
-                        || echo "[n8n-iac] WARN: workflow import failed" >&2
-                      n8n publish:workflow --id=s22MEFbgiatmoXtm \
-                        || echo "[n8n-iac] WARN: failed to publish triage workflow" >&2
-                      n8n publish:workflow --id=NMv2Ia87afrZeDcv \
-                        || echo "[n8n-iac] WARN: failed to publish reaper workflow" >&2
+                      # Triage & reaper workflows intentionally disabled for public-repo safety;
+                      # keep n8n deployed and explicitly unpublish both workflows on startup.
+                      n8n unpublish:workflow --id=s22MEFbgiatmoXtm \
+                        || echo "[n8n-iac] INFO: triage workflow already unpublished" >&2
+                      n8n unpublish:workflow --id=NMv2Ia87afrZeDcv \
+                        || echo "[n8n-iac] INFO: reaper workflow already unpublished" >&2
                     fi
 
                     exec /docker-entrypoint.sh

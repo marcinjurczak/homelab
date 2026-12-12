@@ -114,18 +114,18 @@ spec:
             equal:
               - namespace
               - alertname
-          # Suppress pod/workload alerts when the host node itself is down
+          # Suppress node-scoped alerts when the host node itself is down
           - source_matchers:
               - alertname = "KubeNodeNotReady"
             target_matchers:
-              - alertname =~ "KubePodNotReady|KubePodCrashLooping|KubeDaemonSetRolloutStuck"
+              - alertname =~ "KubeletDown|NodeTemperatureHigh|NodeMemoryHighUtilization|NodeFilesystemAlmostOutOfSpace|NodeFilesystemSpaceFillingUp"
             equal:
               - node
           # Suppress cascading app/pod alerts in a namespace whose CNPG database is down
           - source_matchers:
               - alertname =~ "CNPGClusterDown|CNPGClusterNotReady"
             target_matchers:
-              - alertname =~ "KubePodNotReady|KubePodCrashLooping|KubeDeploymentReplicasMismatch|TraefikServiceHigh5xxRate"
+              - alertname =~ "KubePodNotReady|KubePodCrashLooping|KubeDeploymentReplicasMismatch"
             equal:
               - namespace
           # Suppress redundant KubePodNotReady when deployment/statefulset replica mismatch is already firing
@@ -212,6 +212,15 @@ spec:
         limits:
           cpu: "500m"
           memory: "2Gi"
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: NotIn
+                    values:
+                      - rpi4-1
       sidecar:
         resources:
           requests:
@@ -384,9 +393,10 @@ spec:
       resources:
         requests:
           memory: "64Mi"
-          cpu: "100m"
+          cpu: "15m"
         limits:
           memory: "128Mi"
+          cpu: "100m"
     prometheusOperator:
       resources:
         requests:
@@ -398,9 +408,10 @@ spec:
       prometheusConfigReloader:
         resources:
           requests:
-            cpu: 200m
+            cpu: 10m
             memory: 50Mi
           limits:
+            cpu: 100m
             memory: 100Mi
     prometheus:
       prometheusSpec:

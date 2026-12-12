@@ -66,8 +66,21 @@ spec:
             - name: qbitt-tmp
               mountPath: /tmp
       terminationGracePeriodSeconds: 15
-      nodeSelector:
-        is-minipc: "true"
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: NotIn
+                    values:
+                      - rpi4-1
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 50
+              preference:
+                matchExpressions:
+                  - key: node-role.kubernetes.io/control-plane
+                    operator: DoesNotExist
       containers:
         - name: qbittorrent
           image: linuxserver/qbittorrent:5.3.1@sha256:1fa2f9692501f27ce51c4fffd771d63ec38f1163cb648941c324344b7c5a3915
@@ -227,6 +240,8 @@ spec:
           hostPath:
             path: /dev/net/tun
         - name: qbitt-tmp
-          emptyDir: {}
+          emptyDir:
+            sizeLimit: 512Mi
         - name: run
-          emptyDir: {}
+          emptyDir:
+            sizeLimit: 32Mi

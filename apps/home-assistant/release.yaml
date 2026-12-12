@@ -43,7 +43,7 @@ spec:
         - 10.43.0.0/16
     resources:
       requests:
-        cpu: 250m
+        cpu: 50m
         memory: 512Mi
       limits:
         cpu: 1000m

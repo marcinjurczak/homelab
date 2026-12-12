@@ -28,6 +28,8 @@ spec:
     oauth:
       secretName: operator-oauth
       secretNamespace: tailscale
+    proxyConfig:
+      defaultProxyClass: default-proxy
     apiServerProxyConfig:
       allowImpersonation: "true"
       mode: "false"

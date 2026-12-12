@@ -32,6 +32,11 @@
       "/(^|/)apps/.+\\.yaml$/"
     ]
   },
+  "ansible-galaxy": {
+    "managerFilePatterns": [
+      "/(^|/)ansible/requirements/.+\\.ya?ml$/"
+    ]
+  },
   "customManagers": [
     {
       "customType": "regex",
@@ -111,6 +116,16 @@
       "registryUrlTemplate": "http://zot.zot.svc.cluster.local:5000",
       "versioningTemplate": "semver",
       "autoReplaceStringTemplate": "image: zot.${CLUSTER_DOMAIN}/{{{depName}}}:{{#if newValue}}{{{newValue}}}{{else}}{{{currentValue}}}{{/if}}{{#if newDigest}}@{{{newDigest}}}{{/if}}"
+    },
+    {
+      "customType": "regex",
+      "description": "Update annotated tool and Flux schema versions in validation scripts",
+      "managerFilePatterns": [
+        "/(^|/)scripts/validate(-helm)?\\.sh$/"
+      ],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>[^\\s]+) depName=(?<depName>[^\\s]+)\\s*\\n[A-Z0-9_]+=\"?(?<currentValue>[^\\s\"]+)\"?"
+      ]
     }
   ],
   "packageRules": [

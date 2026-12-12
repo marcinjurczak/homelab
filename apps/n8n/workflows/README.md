@@ -1,5 +1,8 @@
 # Alertmanager -> n8n -> Ephemeral Google Colab Ollama Triage
 
+> **Status: Disabled / Reference Only.** Both workflows are currently unpublished on `n8n-main` startup and the Alertmanager `n8n-investigator` route is muted
+> (`n8n` itself remains deployed). Keep this document and the JSON files as reference templates if re-enabling later.
+
 Automated, context-aware, credit-safe incident investigation pipeline using your **200 monthly Google Colab Compute Units** (Google AI Pro) on demand.
 
 ## Architecture Overview
@@ -29,7 +32,7 @@ flowchart LR
 
 | File | Purpose |
 | --- | --- |
-| `alertmanager-colab-triage.json` | Main n8n workflow (dedup, deep Prom/Loki/K8s-events + GitOps context, ~60m GPU wait loop, teardown, 4-channel delivery) |
+| `alertmanager-colab-triage.json` | Main n8n workflow (dedup, deep Prom/Loki/K8s-events + GitOps context, 45m GPU wait loop, teardown, 4-channel delivery) |
 | `colab-runtime-reaper.json` | 5-minute watchdog cron reaping orphaned `homelab-triage-*` runtimes > 15m and alerting on OAuth/delete errors |
 | `colab_triage_runner.py` | Reference Python script embedded verbatim into `alertmanager-colab-triage.json` and run via Colab MCP `execute_code` |
 
@@ -43,7 +46,8 @@ flowchart LR
   fallback GitHub Issues omit raw log dumps.
 - **Timeout-safe, quota-friendly GPU acquisition (35–45m)**: Makes at most **one** `create_runtime` request per wait cycle (8 attempts, ~35m nominal wait,
   hard-capped at 45m so executions always finish well before `EXECUTIONS_TIMEOUT_MAX=7200`). Starts on **L4** (`qwen3-coder:30b`) and unlocks **T4**
-  (`qwen3:8b`, thinking enabled) on attempt 2 so L4/A100 scarcity doesn't stall triage for 20+ minutes. After every wait, n8n re-queries Prometheus and
+  (`qwen3:8b`, `think=False` with bounded `num_predict`) on attempt 2 so L4/A100 scarcity doesn't stall triage for 20+ minutes. After every wait,
+  n8n re-queries Prometheus and
   aborts cleanly if the alert already resolved (bypassed for synthetic dry-run tests). HTTP `429` (`Create Runtime requests` quota) triggers a >=8m cooldown,
   while genuine `401`/`403` OAuth errors fail fast. Each attempt stamps a fresh `runtimeId` so the 15-minute reaper never kills a runtime acquired after waiting.
 - **CU-safe accounting**: Daily (`10`) and monthly (`150`) caps only increment once a Colab GPU actually provisions.

@@ -1,17 +1,18 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Render all active Flux HelmReleases with `helm template` and validate the
-# rendered Kubernetes manifests with `kubeconform`.
+# Render all active Flux HelmReleases with `helm template`, apply any
+# `spec.postRenderers` (kustomize patches), and validate the final Kubernetes
+# manifests with `kubeconform`.
 #
-# Prerequisites: yq >= 4.50, helm >= 3.14, kubeconform >= 0.7, python3 (PyYAML)
+# Prerequisites: yq >= 4.50, helm >= 3.14, kustomize >= 5.8, kubeconform >= 0.7, python3 (PyYAML)
 
 KUBE_VERSION="1.36.5"
 SCHEMA_DIR="/tmp/flux-crd-schemas"
+# renovate: datasource=github-releases depName=controlplaneio-fluxcd/flux-operator
 FLUX_OPERATOR_SCHEMA_VERSION="v0.63.1"
-FLUX_OPERATOR_SCHEMA_SHA256="820b0374494c9165610934076ebf444caf435a1cf3a6bdd8758e5ecebf99b2bb"
+# renovate: datasource=github-releases depName=fluxcd/flux2
 FLUX2_SCHEMA_VERSION="v2.10.1"
-FLUX2_SCHEMA_SHA256="20db90059f94d434169de279e3ad1cd3a4378c688ee2c2260f2ec3d7cab1cbe5"
 EXCLUDE_DIRS=(
   "apps/minecraft/"
   "apps/nextcloud/"
@@ -19,7 +20,7 @@ EXCLUDE_DIRS=(
   "apps/media/seerr/"
 )
 
-for cmd in yq helm kubeconform python3 curl; do
+for cmd in yq helm kustomize kubeconform python3 curl; do
   if ! command -v "$cmd" >/dev/null 2>&1; then
     echo "ERROR - $cmd is not installed" >&2
     exit 1
@@ -33,16 +34,31 @@ if [[ ! -d "${SCHEMA_DIR}/master-standalone-strict" ]]; then
   echo "INFO - Downloading Flux OpenAPI schemas"
   schema_tmp="${TMP_DIR}/master-standalone-strict"
   mkdir -p "${schema_tmp}"
+  op_ver="${FLUX_OPERATOR_SCHEMA_VERSION#v}"
+  f2_ver="${FLUX2_SCHEMA_VERSION#v}"
+
+  curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 \
+    "https://github.com/controlplaneio-fluxcd/flux-operator/releases/download/${FLUX_OPERATOR_SCHEMA_VERSION}/flux-operator_${op_ver}_checksums.txt" \
+    -o "${TMP_DIR}/flux-operator.checksums.txt"
+  op_sha="$(awk '$2 == "crd-schemas.tar.gz" {print $1}' "${TMP_DIR}/flux-operator.checksums.txt")"
+  test -n "${op_sha}"
   curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 \
     "https://github.com/controlplaneio-fluxcd/flux-operator/releases/download/${FLUX_OPERATOR_SCHEMA_VERSION}/crd-schemas.tar.gz" \
     -o "${TMP_DIR}/flux-operator.tar.gz"
-  echo "${FLUX_OPERATOR_SCHEMA_SHA256}  ${TMP_DIR}/flux-operator.tar.gz" | sha256sum -c -
+  echo "${op_sha}  ${TMP_DIR}/flux-operator.tar.gz" | sha256sum -c -
   tar zxf "${TMP_DIR}/flux-operator.tar.gz" -C "${schema_tmp}"
+
+  curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 \
+    "https://github.com/fluxcd/flux2/releases/download/${FLUX2_SCHEMA_VERSION}/flux_${f2_ver}_checksums.txt" \
+    -o "${TMP_DIR}/flux2.checksums.txt"
+  f2_sha="$(awk '$2 == "crd-schemas.tar.gz" {print $1}' "${TMP_DIR}/flux2.checksums.txt")"
+  test -n "${f2_sha}"
   curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 \
     "https://github.com/fluxcd/flux2/releases/download/${FLUX2_SCHEMA_VERSION}/crd-schemas.tar.gz" \
     -o "${TMP_DIR}/flux2.tar.gz"
-  echo "${FLUX2_SCHEMA_SHA256}  ${TMP_DIR}/flux2.tar.gz" | sha256sum -c -
+  echo "${f2_sha}  ${TMP_DIR}/flux2.tar.gz" | sha256sum -c -
   tar zxf "${TMP_DIR}/flux2.tar.gz" -C "${schema_tmp}"
+
   mkdir -p "${SCHEMA_DIR}"
   mv "${schema_tmp}" "${SCHEMA_DIR}/master-standalone-strict"
 fi
@@ -51,7 +67,6 @@ python3 - "${TMP_DIR}" "${EXCLUDE_DIRS[@]}" <<'PY'
 import json
 import os
 import re
-import subprocess
 import sys
 import yaml
 
@@ -108,6 +123,13 @@ for root_dir in ("infrastructure", "apps"):
                     with open(values_file, "w", encoding="utf-8") as vf:
                         yaml.safe_dump(values, vf)
 
+                    post_renderers = subst_vars(spec.get("postRenderers") or [])
+                    pr_file = ""
+                    if post_renderers:
+                        pr_file = os.path.join(tmp_dir, f"{ns}-{name}-postrenderers.json")
+                        with open(pr_file, "w", encoding="utf-8") as pf:
+                            json.dump(post_renderers, pf)
+
                     if "chartRef" in spec:
                         ref_name = spec["chartRef"]["name"]
                         url, version = oci_repos[ref_name]
@@ -119,6 +141,7 @@ for root_dir in ("infrastructure", "apps"):
                             "repo": "",
                             "version": version,
                             "values_file": values_file,
+                            "postrenderers_file": pr_file,
                         })
                     else:
                         cs = spec["chart"]["spec"]
@@ -131,6 +154,7 @@ for root_dir in ("infrastructure", "apps"):
                             "repo": helm_repos[repo_name],
                             "version": str(cs.get("version", "")),
                             "values_file": values_file,
+                            "postrenderers_file": pr_file,
                         })
 
 with open(os.path.join(tmp_dir, "releases.json"), "w", encoding="utf-8") as out:
@@ -149,12 +173,13 @@ with open(sys.argv[1]) as f:
             r["repo"] or "-",
             r["version"] or "-",
             r["values_file"],
+            r["postrenderers_file"] or "-",
         ]))
 ' "${TMP_DIR}/releases.json")
 
 echo "INFO - Rendering and validating ${#RELEASES[@]} active HelmReleases"
 for entry in "${RELEASES[@]}"; do
-  IFS='|' read -r path name ns chart repo version values_file <<< "${entry}"
+  IFS='|' read -r path name ns chart repo version values_file postrenderers_file <<< "${entry}"
   echo "INFO - Rendering ${ns}/${name} (${path})"
   cmd=(helm template "${name}" "${chart}" --namespace "${ns}" --kube-version "${KUBE_VERSION}" -f "${values_file}")
   if [[ "${repo}" != "-" ]]; then
@@ -185,9 +210,43 @@ for entry in "${RELEASES[@]}"; do
     exit 1
   done
 
+  validate_file="${rendered_file}"
+  if [[ "${postrenderers_file}" != "-" ]]; then
+    pr_dir="${TMP_DIR}/pr-${ns}-${name}"
+    rm -rf "${pr_dir}"
+    mkdir -p "${pr_dir}"
+    cp "${rendered_file}" "${pr_dir}/rendered.yaml"
+    python3 - "${postrenderers_file}" "${pr_dir}" <<'PY'
+import json, os, sys, yaml
+
+pr_path, pr_dir = sys.argv[1], sys.argv[2]
+with open(pr_path, "r", encoding="utf-8") as f:
+    post_renderers = json.load(f)
+
+patches = []
+for pr in post_renderers:
+    kust = pr.get("kustomize") or {}
+    for p in kust.get("patches") or []:
+        patches.append(p)
+
+kust_doc = {
+    "apiVersion": "kustomize.config.k8s.io/v1beta1",
+    "kind": "Kustomization",
+    "resources": ["rendered.yaml"],
+    "patches": patches,
+}
+with open(os.path.join(pr_dir, "kustomization.yaml"), "w", encoding="utf-8") as f:
+    yaml.safe_dump(kust_doc, f, sort_keys=False)
+PY
+    postrendered_file="${TMP_DIR}/postrendered.yaml"
+    echo "INFO - Applying postRenderers for ${ns}/${name}"
+    kustomize build "${pr_dir}" > "${postrendered_file}"
+    validate_file="${postrendered_file}"
+  fi
+
   kubeconform -skip=Secret -strict -ignore-missing-schemas \
     -schema-location default -schema-location "${SCHEMA_DIR}" \
-    < "${rendered_file}"
+    < "${validate_file}"
 done
 
 echo "INFO - All HelmRelease renders passed"

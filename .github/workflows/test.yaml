@@ -45,14 +45,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Setup yq
-        uses: frenck/action-setup-yq@c4b5be8b4a215c536a41d436757d9feb92836d4f # v1
-        with:
-          # renovate: datasource=github-releases depName=mikefarah/yq
-          version: v4.54.3
-
-      - name: Setup kubeconform and kustomize
+      - name: Setup yq, kubeconform, and kustomize
         env:
+          # renovate: datasource=github-releases depName=mikefarah/yq
+          YQ_VERSION: v4.54.3
           # renovate: datasource=github-releases depName=yannh/kubeconform
           KUBECONFORM_VERSION: v0.8.0
           # renovate: datasource=github-releases depName=kubernetes-sigs/kustomize extractVersion=^kustomize/(?<version>v.*)$
@@ -66,6 +62,21 @@ jobs:
 
           BIN_DIR="${RUNNER_TEMP}/bin"
           mkdir -p "${BIN_DIR}"
+
+          YQ_FILE="yq_linux_${ARCH}"
+          curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 \
+            "https://github.com/mikefarah/yq/releases/download/${YQ_VERSION}/checksums_hashes_order" \
+            -o "${RUNNER_TEMP}/yq.order"
+          curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 \
+            "https://github.com/mikefarah/yq/releases/download/${YQ_VERSION}/checksums" \
+            -o "${RUNNER_TEMP}/yq.checksums"
+          YQ_COL="$(awk '$0 == "SHA-256" {print NR + 1}' "${RUNNER_TEMP}/yq.order")"
+          YQ_SHA256="$(awk -v f="${YQ_FILE}" -v c="${YQ_COL}" '$1 == f {print $c}' "${RUNNER_TEMP}/yq.checksums")"
+          test -n "${YQ_SHA256}"
+          curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 \
+            "https://github.com/mikefarah/yq/releases/download/${YQ_VERSION}/${YQ_FILE}" \
+            -o "${BIN_DIR}/yq"
+          echo "${YQ_SHA256}  ${BIN_DIR}/yq" | sha256sum -c -
 
           KUBECONFORM_FILE="kubeconform-linux-${ARCH}.tar.gz"
           KUBECONFORM_TAR="${RUNNER_TEMP}/${KUBECONFORM_FILE}"
@@ -93,7 +104,7 @@ jobs:
           echo "${KUSTOMIZE_SHA256}  ${KUSTOMIZE_TAR}" | sha256sum -c -
           tar -xz -f "${KUSTOMIZE_TAR}" -C "${BIN_DIR}" kustomize
 
-          chmod +x "${BIN_DIR}/kubeconform" "${BIN_DIR}/kustomize"
+          chmod +x "${BIN_DIR}/yq" "${BIN_DIR}/kubeconform" "${BIN_DIR}/kustomize"
           echo "${BIN_DIR}" >> "${GITHUB_PATH}"
 
       - name: Validate manifests
@@ -108,14 +119,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Setup yq
-        uses: frenck/action-setup-yq@c4b5be8b4a215c536a41d436757d9feb92836d4f # v1
-        with:
-          # renovate: datasource=github-releases depName=mikefarah/yq
-          version: v4.54.3
-
-      - name: Setup kubeconform, kustomize, helm, and PyYAML
+      - name: Setup yq, kubeconform, kustomize, helm, and PyYAML
         env:
+          # renovate: datasource=github-releases depName=mikefarah/yq
+          YQ_VERSION: v4.54.3
           # renovate: datasource=github-releases depName=yannh/kubeconform
           KUBECONFORM_VERSION: v0.8.0
           # renovate: datasource=github-releases depName=kubernetes-sigs/kustomize extractVersion=^kustomize/(?<version>v.*)$
@@ -131,6 +138,21 @@ jobs:
 
           BIN_DIR="${RUNNER_TEMP}/bin"
           mkdir -p "${BIN_DIR}"
+
+          YQ_FILE="yq_linux_${ARCH}"
+          curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 \
+            "https://github.com/mikefarah/yq/releases/download/${YQ_VERSION}/checksums_hashes_order" \
+            -o "${RUNNER_TEMP}/yq.order"
+          curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 \
+            "https://github.com/mikefarah/yq/releases/download/${YQ_VERSION}/checksums" \
+            -o "${RUNNER_TEMP}/yq.checksums"
+          YQ_COL="$(awk '$0 == "SHA-256" {print NR + 1}' "${RUNNER_TEMP}/yq.order")"
+          YQ_SHA256="$(awk -v f="${YQ_FILE}" -v c="${YQ_COL}" '$1 == f {print $c}' "${RUNNER_TEMP}/yq.checksums")"
+          test -n "${YQ_SHA256}"
+          curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 \
+            "https://github.com/mikefarah/yq/releases/download/${YQ_VERSION}/${YQ_FILE}" \
+            -o "${BIN_DIR}/yq"
+          echo "${YQ_SHA256}  ${BIN_DIR}/yq" | sha256sum -c -
 
           KUBECONFORM_FILE="kubeconform-linux-${ARCH}.tar.gz"
           KUBECONFORM_TAR="${RUNNER_TEMP}/${KUBECONFORM_FILE}"
@@ -169,7 +191,7 @@ jobs:
           echo "${HELM_SHA256}  ${HELM_TAR}" | sha256sum -c -
           tar -xz -f "${HELM_TAR}" --strip-components=1 -C "${BIN_DIR}" "linux-${ARCH}/helm"
 
-          chmod +x "${BIN_DIR}/kubeconform" "${BIN_DIR}/kustomize" "${BIN_DIR}/helm"
+          chmod +x "${BIN_DIR}/yq" "${BIN_DIR}/kubeconform" "${BIN_DIR}/kustomize" "${BIN_DIR}/helm"
           echo "${BIN_DIR}" >> "${GITHUB_PATH}"
           python3 -c "import yaml" 2>/dev/null || pip install --quiet pyyaml
 

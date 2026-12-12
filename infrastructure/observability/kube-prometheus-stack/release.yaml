@@ -114,18 +114,18 @@ spec:
             equal:
               - namespace
               - alertname
-          # Suppress pod/workload alerts when the host node itself is down
+          # Suppress node-scoped alerts when the host node itself is down
           - source_matchers:
               - alertname = "KubeNodeNotReady"
             target_matchers:
-              - alertname =~ "KubePodNotReady|KubePodCrashLooping|KubeDaemonSetRolloutStuck"
+              - alertname =~ "KubeletDown|NodeTemperatureHigh|NodeMemoryHighUtilization|NodeFilesystemAlmostOutOfSpace|NodeFilesystemSpaceFillingUp"
             equal:
               - node
           # Suppress cascading app/pod alerts in a namespace whose CNPG database is down
           - source_matchers:
               - alertname =~ "CNPGClusterDown|CNPGClusterNotReady"
             target_matchers:
-              - alertname =~ "KubePodNotReady|KubePodCrashLooping|KubeDeploymentReplicasMismatch|TraefikServiceHigh5xxRate"
+              - alertname =~ "KubePodNotReady|KubePodCrashLooping|KubeDeploymentReplicasMismatch"
             equal:
               - namespace
           # Suppress redundant KubePodNotReady when deployment/statefulset replica mismatch is already firing

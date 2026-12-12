@@ -65,7 +65,22 @@ data:
       }
     }
 
+    // Explicit journal paths cover both persistent (/var/log/journal on Debian 13 minipc-1..3)
+    // and volatile (/run/log/journal on Debian 12 rpi*) journald storage. Without explicit
+    // path, Alloy's default journal reader skips /var/log/journal on minipc-1..3.
     loki.source.journal "node_logs_journal" {
+      path          = "/var/log/journal"
+      max_age       = "24h"
+      relabel_rules = loki.relabel.node_logs_journal.rules
+      labels = {
+        job       = "node/journal",
+        node_name = sys.env("HOSTNAME"),
+      }
+      forward_to = [loki.process.node_logs.receiver]
+    }
+
+    loki.source.journal "node_logs_journal_volatile" {
+      path          = "/run/log/journal"
       max_age       = "24h"
       relabel_rules = loki.relabel.node_logs_journal.rules
       labels = {

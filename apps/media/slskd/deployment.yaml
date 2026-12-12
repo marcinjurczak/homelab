@@ -194,9 +194,11 @@ spec:
           persistentVolumeClaim:
             claimName: media
         - name: gluetun-config
-          emptyDir: {}
+          emptyDir:
+            sizeLimit: 32Mi
         - name: tunnel
           hostPath:
             path: /dev/net/tun
         - name: tmp
-          emptyDir: {}
+          emptyDir:
+            sizeLimit: 512Mi

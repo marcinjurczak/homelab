@@ -68,6 +68,14 @@ spec:
           port: 9090
         - protocol: TCP
           port: 8000
+    # Allow kured to query Prometheus for active-alert reboot gating
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kured
+      ports:
+        - protocol: TCP
+          port: 9090
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy

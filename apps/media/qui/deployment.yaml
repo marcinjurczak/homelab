@@ -156,4 +156,5 @@ spec:
           persistentVolumeClaim:
             claimName: media
         - name: tmp
-          emptyDir: {}
+          emptyDir:
+            sizeLimit: 512Mi

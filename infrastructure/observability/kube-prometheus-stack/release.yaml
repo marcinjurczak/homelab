@@ -212,6 +212,15 @@ spec:
         limits:
           cpu: "500m"
           memory: "2Gi"
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: NotIn
+                    values:
+                      - rpi4-1
       sidecar:
         resources:
           requests:
@@ -384,9 +393,10 @@ spec:
       resources:
         requests:
           memory: "64Mi"
-          cpu: "100m"
+          cpu: "15m"
         limits:
           memory: "128Mi"
+          cpu: "100m"
     prometheusOperator:
       resources:
         requests:
@@ -398,9 +408,10 @@ spec:
       prometheusConfigReloader:
         resources:
           requests:
-            cpu: 200m
+            cpu: 10m
             memory: 50Mi
           limits:
+            cpu: 100m
             memory: 100Mi
     prometheus:
       prometheusSpec:

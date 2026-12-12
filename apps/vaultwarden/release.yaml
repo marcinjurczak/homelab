@@ -113,8 +113,6 @@ spec:
         accessMode: ReadWriteOnce
     service:
       type: ClusterIP
-      annotations:
-        tailscale.com/expose: "true"
     ingress:
       enabled: false
     sso:
@@ -146,6 +144,7 @@ spec:
               spec:
                 template:
                   spec:
+                    automountServiceAccountToken: false
                     containers:
                       - name: vaultwarden
                         env:

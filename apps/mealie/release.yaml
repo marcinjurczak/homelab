@@ -131,8 +131,6 @@ spec:
                     key: username
     service:
       main:
-        annotations:
-          tailscale.com/expose: "true"
         ports:
           http:
             port: 80

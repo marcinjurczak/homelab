@@ -9,6 +9,15 @@ spec:
   entryPoints:
     - websecure
   routes:
+    - match: Host("vaultwarden.${CLUSTER_DOMAIN}") && (PathPrefix("/admin") || PathPrefix("/outpost.goauthentik.io"))
+      kind: Rule
+      priority: 100
+      middlewares:
+        - name: authentik-forward-auth
+          namespace: traefik
+      services:
+        - name: vaultwarden
+          port: 80
     - match: Host("vaultwarden.${CLUSTER_DOMAIN}")
       kind: Rule
       services:

@@ -27,3 +27,29 @@ spec:
           limits:
             cpu: 200m
             memory: 128Mi
+---
+apiVersion: tailscale.com/v1alpha1
+kind: ProxyClass
+metadata:
+  name: default-proxy
+spec:
+  statefulSet:
+    pod:
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchExpressions:
+                    - key: tailscale.com/parent-resource
+                      operator: Exists
+                topologyKey: kubernetes.io/hostname
+      tailscaleContainer:
+        resources:
+          requests:
+            cpu: 20m
+            memory: 32Mi
+          limits:
+            cpu: 200m
+            memory: 128Mi

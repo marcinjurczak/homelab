@@ -40,9 +40,21 @@ spec:
         cpu: 1000m
         memory: 2Gi
 
+    affinity:
+      nodeAffinity:
+        requiredDuringSchedulingIgnoredDuringExecution:
+          nodeSelectorTerms:
+            - matchExpressions:
+                - key: kubernetes.io/hostname
+                  operator: NotIn
+                  values:
+                    - rpi4-1
+
     mode:
       standalone:
         enabled: true
+        strategy:
+          type: Recreate
       distributed:
         enabled: false
 
@@ -53,3 +65,15 @@ spec:
       dataStorageSize: 5Gi
       logStorageSize: 2Gi
       name: longhorn
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              version: v1
+              kind: PersistentVolumeClaim
+              name: "rustfs-.*"
+            patch: |
+              - op: add
+                path: /metadata/annotations
+                value:
+                  helm.sh/resource-policy: keep

@@ -19,8 +19,8 @@ spec:
       healthProbeBindAddress: ":8081"
     resources:
       requests:
-        cpu: "300m"
-        memory: "256Mi"
+        cpu: "25m"
+        memory: "96Mi"
       limits:
         cpu: "500m"
         memory: "512Mi"

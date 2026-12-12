@@ -9,33 +9,75 @@ spec:
   policyTypes:
     - Ingress
   ingress:
+    # Same-namespace traffic (authentik server/worker -> authentik-postgres & replication)
     - from:
         - podSelector: {}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: authentik-app-ingress
+  namespace: authentik
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: authentik
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: monitoring
+              kubernetes.io/metadata.name: traefik
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: gatus
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: k6
-    # Restrict internet-facing ingress proxy to Authentik HTTP server port only
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: traefik
       ports:
         - protocol: TCP
           port: 9000
     - from:
         - namespaceSelector:
             matchLabels:
+              kubernetes.io/metadata.name: monitoring
+      ports:
+        - protocol: TCP
+          port: 9300
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: authentik-postgres-ingress
+  namespace: authentik
+spec:
+  podSelector:
+    matchLabels:
+      cnpg.io/cluster: authentik-postgres
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
               kubernetes.io/metadata.name: pgadmin
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: gatus
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: k6
       ports:
         - protocol: TCP
           port: 5432
-    # Allow CloudNativePG operator to reach instance manager API
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+      ports:
+        - protocol: TCP
+          port: 9187
     - from:
         - namespaceSelector:
             matchLabels:

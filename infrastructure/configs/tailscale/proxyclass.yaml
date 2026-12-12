@@ -6,10 +6,46 @@ metadata:
 spec:
   statefulSet:
     pod:
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchExpressions:
+                    - key: tailscale.com/parent-resource
+                      operator: Exists
+                topologyKey: kubernetes.io/hostname
       tailscaleContainer:
         # renovate: datasource=docker depName=tailscale/k8s-proxy
         image: tailscale/k8s-proxy:v1.104.7@sha256:bb86ef8c98ea071612926f766c6f461f3ac22788a3d862397012f423a581bcb8
         imagePullPolicy: IfNotPresent
+        resources:
+          requests:
+            cpu: 20m
+            memory: 32Mi
+          limits:
+            cpu: 200m
+            memory: 128Mi
+---
+apiVersion: tailscale.com/v1alpha1
+kind: ProxyClass
+metadata:
+  name: default-proxy
+spec:
+  statefulSet:
+    pod:
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchExpressions:
+                    - key: tailscale.com/parent-resource
+                      operator: Exists
+                topologyKey: kubernetes.io/hostname
+      tailscaleContainer:
         resources:
           requests:
             cpu: 20m

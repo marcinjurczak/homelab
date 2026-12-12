@@ -253,6 +253,25 @@ validate_configs_no_releases() {
   fi
 }
 
+validate_runbook_urls() {
+  echo "INFO - Checking PrometheusRule runbook_url references"
+  local alert_dir="${root_dir}/infrastructure/configs/kube-prometheus-stack"
+  [[ -d "${alert_dir}" ]] || return 0
+  local missing=0
+  local url rel_path
+  while IFS= read -r url; do
+    [[ -n "${url}" ]] || continue
+    rel_path="${url#https://github.com/marcinjurczak/homelab/blob/main/}"
+    if [[ ! -f "${root_dir}/${rel_path}" ]]; then
+      echo "ERROR - Missing runbook file referenced by runbook_url: ${rel_path}" >&2
+      missing=1
+    fi
+  done < <(grep -RhoE 'https://github\.com/marcinjurczak/homelab/blob/main/runbooks/[^[:space:]"'\'']+' "${alert_dir}" | sort -u)
+  if [[ ${missing} -ne 0 ]]; then
+    exit 1
+  fi
+}
+
 # Main
 parse_args "$@"
 check_prerequisites
@@ -263,4 +282,5 @@ validate_kubernetes_manifests
 validate_kustomize_overlays
 validate_foundation_waves
 validate_configs_no_releases
+validate_runbook_urls
 echo "INFO - All validations passed"

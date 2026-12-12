@@ -52,6 +52,8 @@ spec:
   postgresql:
     shared_preload_libraries:
       - pg_stat_statements
+    pg_hba:
+      - hostssl all all all scram-sha-256
   storage:
     size: 4Gi
     storageClass: longhorn

@@ -37,7 +37,7 @@ spec:
           expr: flux_resource_info{suspended="True", kind=~"Kustomization|HelmRelease|GitRepository"} == 1
           for: 24h
           labels:
-            severity: info
+            severity: warning
           annotations:
             summary: Flux {{ $labels.kind }} {{ $labels.exported_namespace }}/{{ $labels.name }} has been suspended for >24h
             description: >-

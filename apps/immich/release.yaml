@@ -82,6 +82,7 @@ spec:
                     secretKeyRef:
                       name: immich-postgres-app
                       key: password
+                DB_SSL_MODE: require
                 OIDC_ISSUER: "https://authentik.${CLUSTER_DOMAIN}/application/o/immich/"
                 OIDC_CLIENT_ID:
                   valueFrom:

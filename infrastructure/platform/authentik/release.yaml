@@ -43,6 +43,8 @@ spec:
           value: authentik
         - name: AUTHENTIK_POSTGRESQL__USER
           value: authentik
+        - name: AUTHENTIK_POSTGRESQL__SSLMODE
+          value: require
     authentik:
       existingSecret:
         secretName: authentik-secret

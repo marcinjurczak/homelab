@@ -1,6 +1,7 @@
 # CloudNativePG: Failed or Stuck Major Version Upgrade — Runbook
 
-**Severity**: SEV2 if a single app database (`mealie`, `gatus`, `qui`, `n8n`, `immich`, `grafana`) is halted; SEV1 if `authentik-postgres` is down (blocks SSO).
+**Severity**: SEV2 if a single app database (`mealie`, `gatus`, `qui`, `n8n`, `immich`, `grafana`, `vaultwarden`) is halted; SEV1 if
+`authentik-postgres` is down (blocks SSO).
 **Owner**: Homelab platform operator · **Escalation**: Stop and snapshot the Longhorn PVC before any destructive action if `PGDATA` state is ambiguous.
 **Last verified**: 2026-12-01 against k3s cluster `default` (`v1.36.5+k3s1`, CNPG `1.30.2`, commit `c39111b`).
 
@@ -12,8 +13,8 @@ A CloudNativePG (CNPG) `Cluster` remains in `Phase: Upgrading Postgres major ver
 - **Alerts** ([cnpg-alerts.yaml](../infrastructure/configs/kube-prometheus-stack/cnpg-alerts.yaml)):
   - `CNPGMajorUpgradeFailed` (`critical`, `for: 2m`): `kube_job_status_failed{job_name=~".*-major-upgrade.*"} > 0`
   - `CNPGMajorUpgradeStuck` (`warning`, `for: 15m`): `kube_job_status_active{job_name=~".*-major-upgrade.*"} > 0`
-  - `CNPGClusterNotReady` (`critical`, `for: 3m`): `*-postgres-rw` Service has zero ready EndpointSlice endpoints
-- **Routing**: Evaluated by Prometheus and routed via Alertmanager directly to Discord and `n8n-investigator` — works even when Grafana itself is down.
+  - `CNPGClusterNotReady` (`critical`, `for: 10m`): `*-postgres-rw` Service has zero ready EndpointSlice endpoints
+- **Routing**: Evaluated by Prometheus and routed via Alertmanager directly to Discord — works even when Grafana itself is down.
 - **What this is NOT**:
   - Instance pod is running/restarting with no `*-major-upgrade` Job → use [CNPG Database Unhealthy](cnpg-database-unhealthy.md).
   - Pod is `Pending` due to degraded/faulted storage replicas → use [Longhorn Degraded Volume](longhorn-degraded-volume.md).

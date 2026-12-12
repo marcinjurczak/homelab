@@ -59,8 +59,10 @@ jobs:
       - name: Scan repo-declared container images
         run: |
           set -euo pipefail
+          REPORT_DIR="${RUNNER_TEMP}/trivy-reports"
+          mkdir -p "${REPORT_DIR}"
           IMAGES=$(python3 - <<'PY'
-          import os, re, yaml
+          import os, yaml
 
           excluded = (
               "apps/minecraft/",
@@ -111,7 +113,150 @@ jobs:
               print(img)
           PY
           )
+          idx=0
           for img in ${IMAGES}; do
+            idx=$((idx + 1))
             echo "=== Scanning ${img} ==="
-            trivy image --severity CRITICAL,HIGH --ignore-unfixed --exit-code 0 "${img}" || true
+            out_json="${REPORT_DIR}/img-${idx}.json"
+            if trivy image --severity CRITICAL,HIGH --ignore-unfixed --format json -o "${out_json}" "${img}"; then
+              trivy convert --format table "${out_json}" || true
+            else
+              printf '{"ArtifactName":"%s","ScanError":true}\n' "${img}" > "${out_json}"
+            fi
           done
+
+          python3 - "${REPORT_DIR}" >> "${GITHUB_STEP_SUMMARY}" <<'PY'
+          import glob, json, sys
+
+          report_dir = sys.argv[1]
+          rows = []
+          total_crit = 0
+          total_high = 0
+          for path in sorted(glob.glob(f"{report_dir}/*.json")):
+              with open(path, "r", encoding="utf-8") as f:
+                  data = json.load(f)
+              art = data.get("ArtifactName", path)
+              if data.get("ScanError"):
+                  rows.append((art, "ERR", "ERR"))
+                  continue
+              crit = 0
+              high = 0
+              for res in data.get("Results") or []:
+                  for v in res.get("Vulnerabilities") or []:
+                      sev = v.get("Severity")
+                      if sev == "CRITICAL":
+                          crit += 1
+                      elif sev == "HIGH":
+                          high += 1
+              total_crit += crit
+              total_high += high
+              rows.append((art, crit, high))
+
+          print("## Trivy Image Scan Summary (fixable CRITICAL / HIGH)\n")
+          print(f"- **Images scanned**: {len(rows)}")
+          print(f"- **Fixable CRITICAL**: {total_crit}")
+          print(f"- **Fixable HIGH**: {total_high}\n")
+          print("| Image | Fixable CRITICAL | Fixable HIGH |")
+          print("| --- | ---: | ---: |")
+          for art, crit, high in rows:
+              if crit != 0 or high != 0:
+                  print(f"| `{art}` | {crit} | {high} |")
+          if all(c == 0 and h == 0 for _, c, h in rows):
+              print("| *(all images clean)* | 0 | 0 |")
+          PY
+
+  zot-image-scan:
+    # Only run on scheduled/manual triggers on the internal ARC runner; never PRs.
+    if: github.event_name != 'pull_request'
+    runs-on: [self-hosted, linux, x64]
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Setup Trivy
+        uses: aquasecurity/setup-trivy@81e514348e19b6112ce2a7e3ecbafe19c1e1f567 # v0.3.1
+      - name: Scan in-cluster Zot homelab images
+        env:
+          TRIVY_USERNAME: puller
+          TRIVY_PASSWORD: ${{ secrets.ZOT_PULLER_PASSWORD }}
+        run: |
+          set -euo pipefail
+          REPORT_DIR="${RUNNER_TEMP}/zot-trivy-reports"
+          mkdir -p "${REPORT_DIR}"
+          ZOT_IMAGES=$(python3 - <<'PY'
+          import os, re, yaml
+
+          images = set()
+          pattern = re.compile(r"^zot\.\$\{CLUSTER_DOMAIN\}/(.+)$")
+
+          def walk(obj):
+              if isinstance(obj, dict):
+                  for k in ("image", "imageName"):
+                      v = obj.get(k)
+                      if isinstance(v, str):
+                          m = pattern.match(v.strip())
+                          if m:
+                              images.add(f"zot.zot.svc.cluster.local:5000/{m.group(1)}")
+                  for v in obj.values():
+                      walk(v)
+              elif isinstance(obj, list):
+                  for item in obj:
+                      walk(item)
+
+          for root_dir in ("apps", "infrastructure"):
+              for dirpath, _, filenames in os.walk(root_dir):
+                  for fn in filenames:
+                      if not fn.endswith((".yaml", ".yml")):
+                          continue
+                      path = os.path.join(dirpath, fn)
+                      try:
+                          with open(path, "r", encoding="utf-8") as f:
+                              for doc in yaml.safe_load_all(f):
+                                  if isinstance(doc, dict) and doc.get("kind") == "Secret":
+                                      continue
+                                  walk(doc)
+                      except Exception:
+                          continue
+
+          for img in sorted(images):
+              print(img)
+          PY
+          )
+          idx=0
+          for img in ${ZOT_IMAGES}; do
+            idx=$((idx + 1))
+            echo "=== Scanning ${img} ==="
+            out_json="${REPORT_DIR}/zot-${idx}.json"
+            trivy image --insecure --severity CRITICAL,HIGH --ignore-unfixed --format json -o "${out_json}" "${img}"
+            trivy convert --format table "${out_json}" || true
+          done
+
+          python3 - "${REPORT_DIR}" >> "${GITHUB_STEP_SUMMARY}" <<'PY'
+          import glob, json, sys
+
+          report_dir = sys.argv[1]
+          rows = []
+          for path in sorted(glob.glob(f"{report_dir}/*.json")):
+              with open(path, "r", encoding="utf-8") as f:
+                  data = json.load(f)
+              art = data.get("ArtifactName", path)
+              crit = sum(
+                  1 for r in (data.get("Results") or [])
+                  for v in (r.get("Vulnerabilities") or [])
+                  if v.get("Severity") == "CRITICAL"
+              )
+              high = sum(
+                  1 for r in (data.get("Results") or [])
+                  for v in (r.get("Vulnerabilities") or [])
+                  if v.get("Severity") == "HIGH"
+              )
+              rows.append((art, crit, high))
+
+          print("## Trivy Zot Image Scan Summary (fixable CRITICAL / HIGH)\n")
+          print("| Image | Fixable CRITICAL | Fixable HIGH |")
+          print("| --- | ---: | ---: |")
+          for art, crit, high in rows:
+              print(f"| `{art}` | {crit} | {high} |")
+          PY

@@ -7,6 +7,10 @@
     "helpers:pinGitHubActionDigests"
   ],
   "minimumReleaseAge": "3 days",
+  "internalChecksFilter": "strict",
+  "statusCheckNames": {
+    "minimumReleaseAge": null
+  },
   "hostRules": [
     {
       "matchHost": "http://zot.zot.svc.cluster.local:5000",
@@ -30,6 +34,11 @@
     "managerFilePatterns": [
       "/(^|/)infrastructure/.+\\.yaml$/",
       "/(^|/)apps/.+\\.yaml$/"
+    ]
+  },
+  "ansible-galaxy": {
+    "managerFilePatterns": [
+      "/(^|/)ansible/requirements/.+\\.ya?ml$/"
     ]
   },
   "customManagers": [
@@ -111,6 +120,16 @@
       "registryUrlTemplate": "http://zot.zot.svc.cluster.local:5000",
       "versioningTemplate": "semver",
       "autoReplaceStringTemplate": "image: zot.${CLUSTER_DOMAIN}/{{{depName}}}:{{#if newValue}}{{{newValue}}}{{else}}{{{currentValue}}}{{/if}}{{#if newDigest}}@{{{newDigest}}}{{/if}}"
+    },
+    {
+      "customType": "regex",
+      "description": "Update annotated tool and Flux schema versions in validation scripts",
+      "managerFilePatterns": [
+        "/(^|/)scripts/validate(-helm)?\\.sh$/"
+      ],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>[^\\s]+) depName=(?<depName>[^\\s]+)\\s*\\n[A-Z0-9_]+=\"?(?<currentValue>[^\\s\"]+)\"?"
+      ]
     }
   ],
   "packageRules": [

@@ -236,9 +236,9 @@ graph LR
     style S fill:#fff4e1
 ```
 
-- **OS updates**: Ansible
-  - **Playbook**: `ansible/update_nodes.yml`
-  - **Inventory**: `ansible/inventory.ini`
+- **OS & node management**: Ansible
+  - **Playbooks**: `ansible/update_nodes.yml`, `ansible/networking.yaml`, `ansible/registries.yaml`, `ansible/sysctl.yaml`, `ansible/harden_ssh.yaml`
+  - **Inventory & Config**: `ansible/inventory.ini`, `ansible/ansible.cfg`, `ansible/group_vars/k3s_nodes.yaml`, `ansible/requirements/common.yaml`
 - **k3s upgrades**: [system-upgrade-controller](https://github.com/rancher/system-upgrade-controller) in `system-upgrade` (`server-plan`/`agent-plan`, out-of-band)
 - **Node Labels**: `is-minipc=true`, `is-rpi=true`
 
@@ -309,6 +309,7 @@ graph TD
 - **Alerts**:
   - Prometheus rules → Alertmanager → Discord (includes `flux-alerts` and `observability-alerts`) + Gatus Watchdog deadman switch
   - Flux `notification-controller` → Discord (reconciliation errors) & Grafana (deploy annotations)
+  - Optional automated alert-triage workflow templates live in `apps/n8n/workflows/` (currently disabled/unpublished; Alertmanager route muted)
 
 ## File Structure
 
@@ -347,9 +348,16 @@ homelab/
 │   ├── kind/
 │   └── workflows/             # lint.yaml, test.yaml, e2e.yaml, trivy.yaml, renovate.yaml
 ├── ansible/                   # Node management
+│   ├── ansible.cfg
+│   ├── group_vars/
+│   │   └── k3s_nodes.yaml
+│   ├── harden_ssh.yaml
 │   ├── inventory.ini.example
 │   ├── networking.yaml
 │   ├── registries.yaml
+│   ├── requirements/
+│   │   └── common.yaml
+│   ├── sysctl.yaml
 │   └── update_nodes.yml
 ├── runbooks/                  # Operational incident runbooks
 ├── scripts/                   # Local lint, validate, and E2E scripts

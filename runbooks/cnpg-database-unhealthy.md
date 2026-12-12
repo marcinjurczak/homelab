@@ -6,8 +6,8 @@
 
 ## Symptom
 
-A CloudNativePG `Cluster` (`authentik-postgres`, `grafana-postgres`, `immich-postgres`, `n8n-postgres`, `mealie-postgres`, `gatus-postgres`, or `qui-postgres`)
-is not reporting `Cluster in healthy state`, has a pod in `CrashLoopBackOff`/`Pending`, or is failing replication.
+A CloudNativePG `Cluster` (`authentik-postgres`, `grafana-postgres`, `immich-postgres`, `n8n-postgres`, `mealie-postgres`, `gatus-postgres`,
+`qui-postgres`, or `vaultwarden-postgres`) is not reporting `Cluster in healthy state`, has a pod in `CrashLoopBackOff`/`Pending`, or is failing replication.
 
 ## Triage (Read-Only)
 

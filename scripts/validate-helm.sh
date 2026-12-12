@@ -200,6 +200,11 @@ for entry in "${RELEASES[@]}"; do
       break
     fi
     cat "${err_file}" >&2
+    if grep -qE 'external schema .ref resolution is not supported' "${err_file}"; then
+      echo "WARN - ${ns}/${name} chart schema uses unsupported external ref under Helm >= 4.3.3; retrying with --skip-schema-validation" >&2
+      "${cmd[@]}" --skip-schema-validation >"${rendered_file}"
+      break
+    fi
     if (( attempt < max_attempts )) && grep -qE 'failed to fetch|618 jwt:expired|connection reset|TLS handshake timeout|EOF|50[0234]' "${err_file}"; then
       sleep_sec=$(( attempt * 2 ))
       echo "WARN - Transient helm fetch failure for ${ns}/${name} (attempt ${attempt}/${max_attempts}), retrying in ${sleep_sec}s..." >&2

@@ -90,6 +90,7 @@ spec:
               OIDC_USER_GROUP: mealie-users
               OIDC_ADMIN_GROUP: authentik Admins
               DB_ENGINE: postgres
+              PGSSLMODE: require
               POSTGRES_DB:
                 valueFrom:
                   secretKeyRef:

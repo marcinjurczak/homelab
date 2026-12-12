@@ -9,6 +9,15 @@ spec:
   entryPoints:
     - websecure
   routes:
+    - match: Host("zot.${CLUSTER_DOMAIN}") && PathPrefix("/metrics")
+      kind: Rule
+      priority: 100
+      middlewares:
+        - name: zot-deny-metrics
+          namespace: zot
+      services:
+        - name: zot
+          port: 5000
     - match: Host("zot.${CLUSTER_DOMAIN}")
       kind: Rule
       services:

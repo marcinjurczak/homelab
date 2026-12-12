@@ -9,32 +9,68 @@ spec:
   policyTypes:
     - Ingress
   ingress:
-    # Same-namespace (mealie -> mealie-postgres), Prometheus metrics, and Gatus checks
+    # Same-namespace traffic (mealie -> mealie-postgres)
     - from:
         - podSelector: {}
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: monitoring
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: gatus
-    # Restrict internet-facing ingress proxy to Mealie HTTP server port only
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: mealie-app-ingress
+  namespace: mealie
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: mealie
+  policyTypes:
+    - Ingress
+  ingress:
     - from:
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: traefik
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: gatus
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: k6
       ports:
         - protocol: TCP
           port: 9000
-    # Allow pgAdmin to reach CNPG PostgreSQL
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: mealie-postgres-ingress
+  namespace: mealie
+spec:
+  podSelector:
+    matchLabels:
+      cnpg.io/cluster: mealie-postgres
+  policyTypes:
+    - Ingress
+  ingress:
     - from:
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: pgadmin
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: gatus
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: k6
       ports:
         - protocol: TCP
           port: 5432
-    # Allow CloudNativePG operator to reach instance manager API
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+      ports:
+        - protocol: TCP
+          port: 9187
     - from:
         - namespaceSelector:
             matchLabels:

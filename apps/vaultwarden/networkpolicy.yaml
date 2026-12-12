@@ -9,32 +9,62 @@ spec:
   policyTypes:
     - Ingress
   ingress:
-    # Same-namespace (vaultwarden -> vaultwarden-postgres), Prometheus metrics, and Gatus checks
+    # Same-namespace traffic (vaultwarden -> vaultwarden-postgres)
     - from:
         - podSelector: {}
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: monitoring
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: gatus
-    # Restrict internet-facing ingress proxy to Vaultwarden HTTP server port only
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: vaultwarden-app-ingress
+  namespace: vaultwarden
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: vaultwarden
+  policyTypes:
+    - Ingress
+  ingress:
     - from:
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: traefik
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: gatus
       ports:
         - protocol: TCP
           port: 8080
-    # Allow pgAdmin to reach CNPG PostgreSQL
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: vaultwarden-postgres-ingress
+  namespace: vaultwarden
+spec:
+  podSelector:
+    matchLabels:
+      cnpg.io/cluster: vaultwarden-postgres
+  policyTypes:
+    - Ingress
+  ingress:
     - from:
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: pgadmin
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: gatus
       ports:
         - protocol: TCP
           port: 5432
-    # Allow CloudNativePG operator to reach instance manager API
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+      ports:
+        - protocol: TCP
+          port: 9187
     - from:
         - namespaceSelector:
             matchLabels:

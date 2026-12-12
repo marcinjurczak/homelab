@@ -41,8 +41,22 @@ spec:
           podSelector:
             matchLabels:
               run: e2e-smoke
+        # Allow only the 7 k3s bare-metal nodes (rpi5-1..3, rpi4-1, minipc-1..3)
+        # to reach plaintext NodePort 30500 for containerd pull-through mirroring.
         - ipBlock:
-            cidr: 192.168.0.0/24
+            cidr: 192.168.0.201/32
+        - ipBlock:
+            cidr: 192.168.0.202/32
+        - ipBlock:
+            cidr: 192.168.0.203/32
+        - ipBlock:
+            cidr: 192.168.0.204/32
+        - ipBlock:
+            cidr: 192.168.0.241/32
+        - ipBlock:
+            cidr: 192.168.0.242/32
+        - ipBlock:
+            cidr: 192.168.0.243/32
         # Cross-node NodePort traffic in k3s/Flannel arrives SNAT'd from the
         # originating node's flannel.1 VTEP IP (.0/32 of each node's podCIDR).
         - ipBlock:

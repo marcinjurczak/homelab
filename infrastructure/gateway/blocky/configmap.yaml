@@ -58,10 +58,14 @@ data:
           - ads
       blockType: zeroIP
       blockTTL: 1h
-      refreshPeriod: 4h
-      downloadTimeout: 60s
-      downloadAttempts: 3
-      downloadCooldown: 5s
+      loading:
+        refreshPeriod: 4h
+        downloads:
+          timeout: 60s
+          attempts: 3
+          cooldown: 5s
+        concurrency: 4
+        strategy: fast
 
     caching:
       minTime: 5m

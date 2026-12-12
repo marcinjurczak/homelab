@@ -47,3 +47,84 @@ spec:
             description: >-
               Alloy pod {{ $labels.pod }} has dropped {{ $value | printf "%.1f" }} log entries/sec for 15m.
             runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/logging-pipeline-degraded.md
+
+        - alert: AlloyNodeJournalSilent
+          # Symptom: an Alloy DaemonSet pod read zero host journal lines across both /var/log/journal and /run/log/journal
+          expr: sum by (pod) (increase(loki_source_journal_target_lines_total[6h])) == 0
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: Alloy pod {{ $labels.pod }} shipped zero host journal logs for 6h
+            description: >-
+              Alloy pod {{ $labels.pod }} recorded zero systemd journal lines over the last 6h.
+              Verify host journal mounts (/var/log/journal, /run/log/journal) and Alloy health.
+            runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/logging-pipeline-degraded.md
+
+    - name: observability-self-monitoring
+      rules:
+        - alert: AlertmanagerNotificationFailures
+          # Symptom: Alertmanager failing to deliver notifications to Discord or Watchdog receivers
+          expr: sum by (integration) (increase(alertmanager_notifications_failed_total[15m])) > 0
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: Alertmanager failing to send {{ $labels.integration }} notifications
+            description: >-
+              Alertmanager recorded {{ $value | printf "%.0f" }} failed {{ $labels.integration }}
+              notification deliveries over the last 15m.
+            runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/logging-pipeline-degraded.md
+
+        - alert: PrometheusScrapePoolEmpty
+          # Symptom: a ServiceMonitor/PodMonitor selector matched 0 targets (e.g. label mismatch)
+          expr: prometheus_target_scrape_pool_targets == 0
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: Prometheus scrape pool {{ $labels.scrape_job }} has 0 targets
+            description: >-
+              Scrape pool {{ $labels.scrape_job }} has discovered 0 active targets for 15m.
+              Check the corresponding ServiceMonitor/PodMonitor selector labels and target pods.
+            runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/logging-pipeline-degraded.md
+
+        - alert: GatusDown
+          # Symptom: Gatus uptime monitor is unreachable by Prometheus
+          expr: absent(up{namespace="gatus", service="gatus"} == 1)
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: Gatus health monitor is down
+            description: >-
+              Prometheus has been unable to scrape Gatus (gatus/gatus) for 10m.
+            runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/logging-pipeline-degraded.md
+
+        - alert: ZotDown
+          # Symptom: Zot OCI registry and pull-through mirror is unreachable by Prometheus
+          expr: absent(up{namespace="zot", service="zot"} == 1)
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: Zot OCI registry is down
+            description: >-
+              Prometheus has been unable to scrape Zot (zot/zot) for 10m.
+              Container image pulls from homelab/** and pull-through mirror may be impacted.
+            runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/logging-pipeline-degraded.md
+
+        - alert: ZotHigh5xxRate
+          # Symptom: Zot OCI registry returning >5% HTTP 5xx responses
+          expr: >-
+            (sum(rate(zot_http_requests_total{code=~"5.."}[5m]))
+            / clamp_min(sum(rate(zot_http_requests_total[5m])), 0.001)) > 0.05
+            and sum(rate(zot_http_requests_total[5m])) > 0.05
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: Zot OCI registry returning >5% HTTP 5xx
+            description: >-
+              Zot returned HTTP 5xx on {{ $value | humanizePercentage }} of requests over the last 10m.
+            runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/logging-pipeline-degraded.md

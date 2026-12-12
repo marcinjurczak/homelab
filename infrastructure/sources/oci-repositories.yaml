@@ -1,3 +1,7 @@
+# Supply-chain verification note: flux-operator enforces keyless cosign
+# verification below. The remaining 8 upstream OCI Helm charts were verified
+# against GHCR (2026-12-12) and do not currently publish cosign .sig tags or
+# OCI referrers; re-evaluate spec.verify when upstream adds signing.
 ---
 apiVersion: source.toolkit.fluxcd.io/v1
 kind: OCIRepository

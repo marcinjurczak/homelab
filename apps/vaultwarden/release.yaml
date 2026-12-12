@@ -145,3 +145,8 @@ spec:
                 template:
                   spec:
                     automountServiceAccountToken: false
+                    containers:
+                      - name: vaultwarden
+                        env:
+                          - name: PGSSLMODE
+                            value: "require"

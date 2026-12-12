@@ -23,6 +23,8 @@ spec:
         app.kubernetes.io/name: aws-saa-c03-prep
     spec:
       automountServiceAccountToken: false
+      imagePullSecrets:
+        - name: zot-pull-secret
       terminationGracePeriodSeconds: 15
       affinity:
         podAntiAffinity:

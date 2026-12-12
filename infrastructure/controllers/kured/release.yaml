@@ -22,3 +22,10 @@ spec:
       requests:
         cpu: 50m
         memory: 64Mi
+    configuration:
+      prometheusUrl: http://prometheus-operated.monitoring.svc.cluster.local:9090
+      alertFilterRegexp: "^(Watchdog|InfoInhibitor|etcdHighCommitDurations)$"
+      timeZone: Europe/Warsaw
+      startTime: "03:00"
+      endTime: "05:00"
+      drainGracePeriod: "300"

@@ -25,6 +25,8 @@ spec:
       runAsGroup: 1000
       fsGroup: 1000
       fsGroupChangePolicy: OnRootMismatch
+      seccompProfile:
+        type: RuntimeDefault
     securityContext:
       allowPrivilegeEscalation: false
       readOnlyRootFilesystem: true
@@ -139,10 +141,15 @@ spec:
               },
               "repositories": {
                 "homelab/**": {
-                  "anonymousPolicy": [
-                    "read"
-                  ],
                   "policies": [
+                    {
+                      "users": [
+                        "puller"
+                      ],
+                      "actions": [
+                        "read"
+                      ]
+                    },
                     {
                       "users": [
                         "admin"

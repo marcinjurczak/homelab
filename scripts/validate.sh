@@ -23,10 +23,10 @@ kustomize_config="kustomization.yaml"
 # skip Kubernetes Secrets due to SOPS fields failing validation
 SCHEMA_DIR="$(mktemp -d)"
 trap 'rm -rf "${SCHEMA_DIR}"' EXIT
+# renovate: datasource=github-releases depName=controlplaneio-fluxcd/flux-operator
 FLUX_OPERATOR_SCHEMA_VERSION="v0.63.1"
-FLUX_OPERATOR_SCHEMA_SHA256="820b0374494c9165610934076ebf444caf435a1cf3a6bdd8758e5ecebf99b2bb"
+# renovate: datasource=github-releases depName=fluxcd/flux2
 FLUX2_SCHEMA_VERSION="v2.10.1"
-FLUX2_SCHEMA_SHA256="20db90059f94d434169de279e3ad1cd3a4378c688ee2c2260f2ec3d7cab1cbe5"
 
 kubeconform_flags=("-skip=Secret")
 kubeconform_config=("-strict" "-ignore-missing-schemas" "-schema-location" "default" "-schema-location" "${SCHEMA_DIR}" "-verbose")
@@ -102,15 +102,30 @@ check_prerequisites() {
 download_schemas() {
   echo "INFO - Downloading Flux OpenAPI schemas"
   mkdir -p "${SCHEMA_DIR}/master-standalone-strict"
+  local op_ver="${FLUX_OPERATOR_SCHEMA_VERSION#v}"
+  local f2_ver="${FLUX2_SCHEMA_VERSION#v}"
+  local op_sha f2_sha
+
+  curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 \
+    "https://github.com/controlplaneio-fluxcd/flux-operator/releases/download/${FLUX_OPERATOR_SCHEMA_VERSION}/flux-operator_${op_ver}_checksums.txt" \
+    -o "${SCHEMA_DIR}/flux-operator.checksums.txt"
+  op_sha="$(awk '$2 == "crd-schemas.tar.gz" {print $1}' "${SCHEMA_DIR}/flux-operator.checksums.txt")"
+  test -n "${op_sha}"
   curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 \
     "https://github.com/controlplaneio-fluxcd/flux-operator/releases/download/${FLUX_OPERATOR_SCHEMA_VERSION}/crd-schemas.tar.gz" \
     -o "${SCHEMA_DIR}/flux-operator.tar.gz"
-  echo "${FLUX_OPERATOR_SCHEMA_SHA256}  ${SCHEMA_DIR}/flux-operator.tar.gz" | sha256sum -c -
+  echo "${op_sha}  ${SCHEMA_DIR}/flux-operator.tar.gz" | sha256sum -c -
   tar zxf "${SCHEMA_DIR}/flux-operator.tar.gz" -C "${SCHEMA_DIR}/master-standalone-strict"
+
+  curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 \
+    "https://github.com/fluxcd/flux2/releases/download/${FLUX2_SCHEMA_VERSION}/flux_${f2_ver}_checksums.txt" \
+    -o "${SCHEMA_DIR}/flux2.checksums.txt"
+  f2_sha="$(awk '$2 == "crd-schemas.tar.gz" {print $1}' "${SCHEMA_DIR}/flux2.checksums.txt")"
+  test -n "${f2_sha}"
   curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 \
     "https://github.com/fluxcd/flux2/releases/download/${FLUX2_SCHEMA_VERSION}/crd-schemas.tar.gz" \
     -o "${SCHEMA_DIR}/flux2.tar.gz"
-  echo "${FLUX2_SCHEMA_SHA256}  ${SCHEMA_DIR}/flux2.tar.gz" | sha256sum -c -
+  echo "${f2_sha}  ${SCHEMA_DIR}/flux2.tar.gz" | sha256sum -c -
   tar zxf "${SCHEMA_DIR}/flux2.tar.gz" -C "${SCHEMA_DIR}/master-standalone-strict"
 }
 
@@ -238,6 +253,25 @@ validate_configs_no_releases() {
   fi
 }
 
+validate_runbook_urls() {
+  echo "INFO - Checking PrometheusRule runbook_url references"
+  local alert_dir="${root_dir}/infrastructure/configs/kube-prometheus-stack"
+  [[ -d "${alert_dir}" ]] || return 0
+  local missing=0
+  local url rel_path
+  while IFS= read -r url; do
+    [[ -n "${url}" ]] || continue
+    rel_path="${url#https://github.com/marcinjurczak/homelab/blob/main/}"
+    if [[ ! -f "${root_dir}/${rel_path}" ]]; then
+      echo "ERROR - Missing runbook file referenced by runbook_url: ${rel_path}" >&2
+      missing=1
+    fi
+  done < <(grep -RhoE 'https://github\.com/marcinjurczak/homelab/blob/main/runbooks/[^[:space:]"'\'']+' "${alert_dir}" | sort -u)
+  if [[ ${missing} -ne 0 ]]; then
+    exit 1
+  fi
+}
+
 # Main
 parse_args "$@"
 check_prerequisites
@@ -248,4 +282,5 @@ validate_kubernetes_manifests
 validate_kustomize_overlays
 validate_foundation_waves
 validate_configs_no_releases
+validate_runbook_urls
 echo "INFO - All validations passed"

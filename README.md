@@ -125,15 +125,17 @@ To enable near-instant reconciliation upon pushing changes to GitHub, a webhook 
 
 ### Application Releases
 
-| App            | Purpose                                                                                             |
-| -------------- | --------------------------------------------------------------------------------------------------- |
-| Gatus          | Health checks and uptime dashboard                                                                  |
-| Gotify         | Notification server                                                                                 |
-| Immich         | Photo and video management                                                                          |
-| Mealie         | Recipe management                                                                                   |
-| Home Assistant | Home automation and control                                                                         |
-| n8n            | Workflow automation                                                                                 |
-| Media stack    | Jellyfin, Sonarr, Radarr, Lidarr, Bazarr, Prowlarr, Navidrome, qBittorrent, qui, slskd, and Soularr |
+| App              | Purpose                                                                                             |
+| ---------------- | --------------------------------------------------------------------------------------------------- |
+| AWS SAA-C03 Prep | AWS Solutions Architect Associate exam quiz and study guides                                        |
+| Gatus            | Health checks and uptime dashboard                                                                  |
+| Gotify           | Notification server                                                                                 |
+| Immich           | Photo and video management                                                                          |
+| Mealie           | Recipe management                                                                                   |
+| Home Assistant   | Home automation and control                                                                         |
+| n8n              | Workflow automation                                                                                 |
+| Vaultwarden      | Self-hosted Bitwarden-compatible password manager                                                   |
+| Media stack      | Jellyfin, Sonarr, Radarr, Lidarr, Bazarr, Prowlarr, Navidrome, qBittorrent, qui, slskd, and Soularr |
 
 Staged/optional apps present in the repository but commented out in their Kustomizations: `Seerr`, `Minecraft`, `Nextcloud`, and `Stirling PDF`.
 
@@ -283,7 +285,7 @@ If setting up from scratch, the following must be manually configured on the clu
 | **k3s Addons**      | Skip `coredns.yaml`, `metallb-crds.yaml`, and `rke2-snapshots.yaml` (Flux manages these CRDs/charts; enforced by `ansible/update_nodes.yml`) |
 | **Age Key**         | Secret named `sops-age` in `flux-system` namespace   |
 | **Git Credentials** | Read-only GitHub deploy key Secret `flux-system-ssh` in `flux-system` (keys: `identity`, `identity.pub`, `known_hosts`) |
-| **k3s Upgrades**    | `system-upgrade-controller` (`system-upgrade` namespace) manages k3s upgrades via `server-plan` and `agent-plan` (installed out-of-band) |
+| **k3s Upgrades**    | `system-upgrade-controller` (`system-upgrade` namespace) manages k3s upgrades via `server-plan` and `agent-plan` (`concurrency: 1`, `disableEviction: false` to respect PDBs; installed out-of-band) |
 
 ---
 
@@ -331,7 +333,7 @@ Located in `renovate.json`:
 
 - Groups all non-major updates together
 - Auto-merge is disabled (`automerge: false`); all PRs require manual review
-- Runs daily at 4:00 AM on `ubuntu-latest`
+- Runs daily at 4:00 AM UTC on `self-hosted` (`arc-runner-set-x64`, allowing direct queries to in-cluster Zot registry)
 
 ---
 
@@ -359,8 +361,8 @@ Workflows live in `.github/workflows/` and use path filtering, concurrency group
 | [`lint.yaml`](.github/workflows/lint.yaml) | `push` (`main`), `pull_request`, `workflow_dispatch` | ARC `self-hosted` + `ubuntu-latest`¹ | Path-filtered linting (`actionlint`, `ansible-lint`, `kube-linter`, `markdownlint`, `shellcheck`, `yamllint`), `codespell`, and `gitleaks`, aggregated into a `lint` gate job |
 | [`test.yaml`](.github/workflows/test.yaml) | `push` (`main`), `pull_request`, `workflow_dispatch` (`apps/`, `clusters/`, `infrastructure/`, `scripts/validate*.sh`) | ARC `self-hosted` + `ubuntu-latest`¹ | Validates Kubernetes manifests and Kustomize overlays (`scripts/validate.sh`) and renders all active `HelmRelease`s (`scripts/validate-helm.sh`) |
 | [`e2e.yaml`](.github/workflows/e2e.yaml) | `push` (`main`), `workflow_dispatch` (`clusters/`, `infrastructure/`, `.github/kind/`) | `ubuntu-latest` | Installs Flux Operator + `FluxInstance` in a 3-node Kind cluster via a local OCI registry, waits for core workloads + `cert-manager`/`reflector`, and runs in-cluster smoke tests |
-| [`trivy.yaml`](.github/workflows/trivy.yaml) | `pull_request`, weekly schedule, `workflow_dispatch` (`apps/`, `infrastructure/`) | `ubuntu-latest` | Runs Trivy IaC misconfiguration scan on PRs and container image vulnerability scans on schedule/dispatch |
-| [`renovate.yaml`](.github/workflows/renovate.yaml) | Daily `04:00 UTC` schedule, `workflow_dispatch` | `ubuntu-latest` | Runs Renovate to open update PRs for Helm charts, container images, GitHub Actions, and pinned CI tools |
+| [`trivy.yaml`](.github/workflows/trivy.yaml) | `pull_request`, weekly schedule, `workflow_dispatch` (`apps/`, `infrastructure/`) | `ubuntu-latest` + ARC `self-hosted` | Runs Trivy IaC misconfiguration scan on PRs, container image vulnerability scans (`ubuntu-latest`), and in-cluster Zot image scans (`self-hosted`) on schedule/dispatch |
+| [`renovate.yaml`](.github/workflows/renovate.yaml) | Daily `04:00 UTC` schedule, `workflow_dispatch` | ARC `self-hosted` (`x64`) | Runs Renovate to open update PRs for Helm charts, container images (including in-cluster Zot), GitHub Actions, Ansible collections, and pinned CI tools |
 
 > ¹ ARC `self-hosted` jobs triggered by `pull_request` automatically fall back to `ubuntu-latest` on fork PRs so untrusted code never runs in the cluster.
 
@@ -375,10 +377,15 @@ Cluster nodes are managed via Ansible:
 ansible-playbook ansible/update_nodes.yml
 ```
 
-- **Inventory**: `ansible/inventory.ini`
-- **Playbook**: `ansible/update_nodes.yml`
+- **Inventory & Config**: `ansible/inventory.ini` (`ansible/inventory.ini.example`), `ansible/ansible.cfg`, `ansible/group_vars/k3s_nodes.yaml`, `ansible/requirements/common.yaml`
+- **Playbooks**:
+  - `ansible/update_nodes.yml` — rolling OS package updates & k3s addon exclusions
+  - `ansible/networking.yaml` — static node network & DNS configuration
+  - `ansible/registries.yaml` — k3s `containerd` pull-through mirror configuration via Zot
+  - `ansible/sysctl.yaml` — kernel & network sysctl tuning
+  - `ansible/harden_ssh.yaml` — SSH daemon hardening
 - **Node Types**: `minipc`, `rpi`
-- **k3s Upgrades**: Handled in-cluster by `system-upgrade-controller` (`system-upgrade` namespace, `server-plan` and `agent-plan`)
+- **k3s Upgrades**: Handled in-cluster by `system-upgrade-controller` (`system-upgrade` namespace, `server-plan` and `agent-plan`, `concurrency: 1`)
 
 ---
 

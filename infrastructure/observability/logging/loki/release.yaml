@@ -20,6 +20,8 @@ spec:
   releaseName: loki
   dependsOn:
     - name: rustfs
+    - name: kube-prometheus-stack
+      namespace: monitoring
   values:
     # Disable Loki Canary and its validation test dependency
     lokiCanary:
@@ -38,22 +40,11 @@ spec:
           installOperator: false
 
     gateway:
-      resources:
-        requests:
-          cpu: 10m
-          memory: 32Mi
-        limits:
-          cpu: 100m
-          memory: 128Mi
+      enabled: false
 
     sidecar:
-      resources:
-        requests:
-          cpu: 10m
-          memory: 96Mi
-        limits:
-          cpu: 100m
-          memory: 256Mi
+      rules:
+        enabled: false
 
     loki:
       # Lower Loki's internal server logging verbosity from info to warn
@@ -97,28 +88,18 @@ spec:
         delete_request_store: s3
       ruler:
         enable_api: false
+      query_range:
+        results_cache:
+          cache:
+            embedded_cache:
+              enabled: true
+              max_size_mb: 128
 
     chunksCache:
-      allocatedCPU: 100m
-      allocatedMemory: 512
-      resources:
-        requests:
-          cpu: "50m"
-          memory: "640Mi"
-        limits:
-          cpu: "200m"
-          memory: "640Mi"
+      enabled: false
 
     resultsCache:
-      allocatedCPU: 50m
-      allocatedMemory: 256
-      resources:
-        requests:
-          cpu: "25m"
-          memory: "320Mi"
-        limits:
-          cpu: "100m"
-          memory: "320Mi"
+      enabled: false
 
     deploymentMode: Monolithic
 
@@ -164,6 +145,13 @@ spec:
       initContainers:
         - name: create-loki-bucket
           image: rustfs/rc:v0.1.38@sha256:3c080aff53f0d3b06554fd08711d05c80be40bd7e56001874d7df5e18d5ec88a
+          resources:
+            requests:
+              cpu: "10m"
+              memory: "32Mi"
+            limits:
+              cpu: "100m"
+              memory: "128Mi"
           command:
             - /bin/sh
             - -c

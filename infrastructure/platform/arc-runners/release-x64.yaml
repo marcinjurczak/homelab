@@ -19,6 +19,17 @@ spec:
     githubConfigSecret: arc-auth-secret
     minRunners: 1
     maxRunners: 4
+    listenerTemplate:
+      spec:
+        containers:
+          - name: listener
+            resources:
+              requests:
+                cpu: 10m
+                memory: 32Mi
+              limits:
+                cpu: 100m
+                memory: 128Mi
     controllerServiceAccount:
       namespace: arc-systems
       name: arc-controller-gha-rs-controller

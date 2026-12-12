@@ -28,6 +28,8 @@ spec:
     oauth:
       secretName: operator-oauth
       secretNamespace: tailscale
+    proxyConfig:
+      defaultProxyClass: kube-apiserver-pinned
     apiServerProxyConfig:
       allowImpersonation: "true"
       mode: "false"

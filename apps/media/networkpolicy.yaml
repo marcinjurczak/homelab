@@ -84,14 +84,10 @@ spec:
   policyTypes:
     - Ingress
   ingress:
-    # Tailscale is intentionally permitted for remote access outside LAN
     - from:
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: traefik
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: tailscale
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: gatus
@@ -114,14 +110,10 @@ spec:
   policyTypes:
     - Ingress
   ingress:
-    # Tailscale is intentionally permitted for remote access outside LAN
     - from:
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: traefik
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: tailscale
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: gatus

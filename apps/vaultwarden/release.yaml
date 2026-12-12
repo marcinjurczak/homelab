@@ -113,8 +113,6 @@ spec:
         accessMode: ReadWriteOnce
     service:
       type: ClusterIP
-      annotations:
-        tailscale.com/expose: "true"
     ingress:
       enabled: false
     sso:
@@ -130,3 +128,20 @@ spec:
         existingSecretKey: CLIENT_ID
       clientSecret:
         existingSecretKey: CLIENT_SECRET
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              group: apps
+              version: v1
+              kind: Deployment
+              name: vaultwarden
+            patch: |
+              apiVersion: apps/v1
+              kind: Deployment
+              metadata:
+                name: vaultwarden
+              spec:
+                template:
+                  spec:
+                    automountServiceAccountToken: false

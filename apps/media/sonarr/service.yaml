@@ -4,8 +4,6 @@ kind: Service
 metadata:
   name: sonarr
   namespace: media
-  annotations:
-    tailscale.com/expose: "true"
 spec:
   type: ClusterIP
   ports:

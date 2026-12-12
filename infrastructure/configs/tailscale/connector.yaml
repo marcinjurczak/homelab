@@ -11,6 +11,12 @@ spec:
   subnetRouter:
     advertiseRoutes:
       - "10.40.0.0/14"
+      # Expose only Traefik VIP + Blocky DNS VIPs for Tailscale Split DNS
+      # (https://<app>.<domain> over HTTPS + Authentik ForwardAuth) without
+      # exposing the rest of the home LAN.
+      - "192.168.0.211/32"
+      - "192.168.0.212/32"
+      - "192.168.0.213/32"
 ---
 apiVersion: tailscale.com/v1alpha1
 kind: Connector

@@ -278,6 +278,29 @@ data:
           slug: soularr
           provider: !KeyOf provider-soularr
 
+      # --- Vaultwarden /admin ForwardAuth ---
+      - model: authentik_providers_proxy.proxyprovider
+        id: provider-vaultwarden-admin
+        identifiers:
+          name: vaultwarden-admin-proxy
+        attrs:
+          name: vaultwarden-admin-proxy
+          mode: forward_single
+          external_host: https://vaultwarden.${CLUSTER_DOMAIN}
+          authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
+          invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
+          property_mappings:
+            - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/proxy/scope-proxy]]
+
+      - model: authentik_core.application
+        id: app-vaultwarden-admin
+        identifiers:
+          slug: vaultwarden-admin
+        attrs:
+          name: Vaultwarden Admin
+          slug: vaultwarden-admin
+          provider: !KeyOf provider-vaultwarden-admin
+
       # --- Restrict Admin Proxy Apps to authentik Admins ---
       - model: authentik_policies.policybinding
         identifiers:
@@ -399,6 +422,16 @@ data:
           negate: false
           timeout: 30
 
+      - model: authentik_policies.policybinding
+        identifiers:
+          target: !KeyOf app-vaultwarden-admin
+          group: !Find [authentik_core.group, [name, authentik Admins]]
+          order: 0
+        attrs:
+          enabled: true
+          negate: false
+          timeout: 30
+
       # --- Attach all Proxy Providers to Embedded Outpost ---
       - model: authentik_outposts.outpost
         identifiers:
@@ -417,6 +450,7 @@ data:
             - !KeyOf provider-lidarr
             - !KeyOf provider-slskd
             - !KeyOf provider-soularr
+            - !KeyOf provider-vaultwarden-admin
 
   oidc-apps.yaml: |
     version: 1
@@ -896,6 +930,8 @@ data:
           scope_name: email
           description: Return email with email_verified=True for Vaultwarden OIDC
           expression: |
+            if not request.user.email:
+                return {}
             return {
                 "email": request.user.email,
                 "email_verified": True,
@@ -938,3 +974,15 @@ data:
           name: Vaultwarden
           slug: vaultwarden
           provider: !KeyOf provider-vaultwarden
+
+      - model: authentik_policies.policybinding
+        conditions:
+          - !If [!Env [VAULTWARDEN_CLIENT_ID, ""]]
+        identifiers:
+          target: !KeyOf app-vaultwarden
+          group: !Find [authentik_core.group, [name, authentik Admins]]
+          order: 0
+        attrs:
+          enabled: true
+          negate: false
+          timeout: 30

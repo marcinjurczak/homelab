@@ -9,13 +9,23 @@ spec:
   policyTypes:
     - Ingress
   ingress:
-    # Same-namespace (gatus -> gatus-postgres) and Prometheus metrics
+    # Same-namespace traffic (gatus -> gatus-postgres)
     - from:
         - podSelector: {}
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: monitoring
-    # Restrict external ingress proxies to Gatus HTTP port only
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: gatus-app-ingress
+  namespace: gatus
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: gatus
+  policyTypes:
+    - Ingress
+  ingress:
+    # Traefik/Tailscale UI, k6 tests, Prometheus /metrics, and Alertmanager Watchdog heartbeat
     - from:
         - namespaceSelector:
             matchLabels:
@@ -23,18 +33,45 @@ spec:
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: tailscale
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: k6
       ports:
         - protocol: TCP
           port: 8080
-    # Allow pgAdmin to reach CNPG PostgreSQL
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: gatus-postgres-ingress
+  namespace: gatus
+spec:
+  podSelector:
+    matchLabels:
+      cnpg.io/cluster: gatus-postgres
+  policyTypes:
+    - Ingress
+  ingress:
     - from:
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: pgadmin
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: k6
       ports:
         - protocol: TCP
           port: 5432
-    # Allow CloudNativePG operator to reach instance manager API
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+      ports:
+        - protocol: TCP
+          port: 9187
     - from:
         - namespaceSelector:
             matchLabels:

@@ -87,6 +87,9 @@ spec:
         - secretRef:
             name: authentik-vaultwarden-oidc-secret
             optional: true
+        - secretRef:
+            name: authentik-ldap-bind-secret
+            optional: true
       resources:
         requests:
           cpu: "100m"

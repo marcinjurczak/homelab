@@ -4,8 +4,6 @@ kind: Service
 metadata:
   name: navidrome
   namespace: media
-  annotations:
-    tailscale.com/expose: "true"
 spec:
   type: ClusterIP
   ports:

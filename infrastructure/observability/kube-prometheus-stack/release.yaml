@@ -202,9 +202,6 @@ spec:
             'Viewer'
       admin:
         existingSecret: grafana-secret
-      service:
-        annotations:
-          tailscale.com/expose: "true"
       resources:
         requests:
           cpu: "100m"

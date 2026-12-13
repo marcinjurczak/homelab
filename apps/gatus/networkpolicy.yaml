@@ -25,14 +25,11 @@ spec:
   policyTypes:
     - Ingress
   ingress:
-    # Traefik/Tailscale UI, k6 tests, Prometheus /metrics, and Alertmanager Watchdog heartbeat
+    # Traefik UI, k6 tests, Prometheus /metrics, and Alertmanager Watchdog heartbeat
     - from:
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: traefik
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: tailscale
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: monitoring

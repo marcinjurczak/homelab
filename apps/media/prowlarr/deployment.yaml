@@ -197,7 +197,7 @@ spec:
             sizeLimit: 512Mi
         - name: run
           emptyDir:
-            sizeLimit: 32Mi
+            sizeLimit: 256Mi
         - name: app
           emptyDir:
             sizeLimit: 512Mi

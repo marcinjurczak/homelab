@@ -129,4 +129,4 @@ spec:
             sizeLimit: 512Mi
         - name: run
           emptyDir:
-            sizeLimit: 32Mi
+            sizeLimit: 256Mi

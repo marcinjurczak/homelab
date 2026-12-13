@@ -486,6 +486,54 @@ data:
         attrs:
           name: mealie-admins
 
+      - model: authentik_core.group
+        id: group-invited-users
+        identifiers:
+          name: invited-users
+        attrs:
+          name: invited-users
+          is_superuser: false
+
+      - model: authentik_core.group
+        id: group-gatus-users
+        identifiers:
+          name: gatus-users
+        attrs:
+          name: gatus-users
+          is_superuser: false
+
+      - model: authentik_core.group
+        id: group-immich-users
+        identifiers:
+          name: immich-users
+        attrs:
+          name: immich-users
+          is_superuser: false
+
+      - model: authentik_core.group
+        id: group-nextcloud-users
+        identifiers:
+          name: nextcloud-users
+        attrs:
+          name: nextcloud-users
+          is_superuser: false
+
+      - model: authentik_core.group
+        id: group-stirling-pdf-users
+        identifiers:
+          name: stirling-pdf-users
+        attrs:
+          name: stirling-pdf-users
+          is_superuser: false
+
+      - model: authentik_core.group
+        id: group-jellyfin-users
+        identifiers:
+          name: jellyfin-users
+        attrs:
+          name: jellyfin-users
+          is_superuser: false
+
       # --- Grafana ---
       - model: authentik_providers_oauth2.oauth2provider
         id: provider-grafana
@@ -523,6 +571,43 @@ data:
           name: Grafana
           slug: grafana
           provider: !KeyOf provider-grafana
+          policy_engine_mode: any
+
+      - model: authentik_policies.policybinding
+        conditions:
+          - !If [!Env [GRAFANA_CLIENT_ID, ""]]
+        identifiers:
+          target: !KeyOf app-grafana
+          group: !Find [authentik_core.group, [name, authentik Admins]]
+          order: 0
+        attrs:
+          enabled: true
+          negate: false
+          timeout: 30
+
+      - model: authentik_policies.policybinding
+        conditions:
+          - !If [!Env [GRAFANA_CLIENT_ID, ""]]
+        identifiers:
+          target: !KeyOf app-grafana
+          group: !KeyOf group-grafana-admins
+          order: 10
+        attrs:
+          enabled: true
+          negate: false
+          timeout: 30
+
+      - model: authentik_policies.policybinding
+        conditions:
+          - !If [!Env [GRAFANA_CLIENT_ID, ""]]
+        identifiers:
+          target: !KeyOf app-grafana
+          group: !KeyOf group-grafana-editors
+          order: 20
+        attrs:
+          enabled: true
+          negate: false
+          timeout: 30
 
       - model: authentik_core.applicationentitlement
         id: entitlement-grafana-admins
@@ -576,6 +661,31 @@ data:
           name: Gatus
           slug: gatus
           provider: !KeyOf provider-gatus
+          policy_engine_mode: any
+
+      - model: authentik_policies.policybinding
+        conditions:
+          - !If [!Env [GATUS_CLIENT_ID, ""]]
+        identifiers:
+          target: !KeyOf app-gatus
+          group: !Find [authentik_core.group, [name, authentik Admins]]
+          order: 0
+        attrs:
+          enabled: true
+          negate: false
+          timeout: 30
+
+      - model: authentik_policies.policybinding
+        conditions:
+          - !If [!Env [GATUS_CLIENT_ID, ""]]
+        identifiers:
+          target: !KeyOf app-gatus
+          group: !KeyOf group-gatus-users
+          order: 10
+        attrs:
+          enabled: true
+          negate: false
+          timeout: 30
 
       # --- Gotify ---
       - model: authentik_providers_oauth2.oauth2provider
@@ -665,6 +775,43 @@ data:
           name: Mealie
           slug: mealie
           provider: !KeyOf provider-mealie
+          policy_engine_mode: any
+
+      - model: authentik_policies.policybinding
+        conditions:
+          - !If [!Env [MEALIE_CLIENT_ID, ""]]
+        identifiers:
+          target: !KeyOf app-mealie
+          group: !Find [authentik_core.group, [name, authentik Admins]]
+          order: 0
+        attrs:
+          enabled: true
+          negate: false
+          timeout: 30
+
+      - model: authentik_policies.policybinding
+        conditions:
+          - !If [!Env [MEALIE_CLIENT_ID, ""]]
+        identifiers:
+          target: !KeyOf app-mealie
+          group: !KeyOf group-mealie-users
+          order: 10
+        attrs:
+          enabled: true
+          negate: false
+          timeout: 30
+
+      - model: authentik_policies.policybinding
+        conditions:
+          - !If [!Env [MEALIE_CLIENT_ID, ""]]
+        identifiers:
+          target: !KeyOf app-mealie
+          group: !KeyOf group-mealie-admins
+          order: 20
+        attrs:
+          enabled: true
+          negate: false
+          timeout: 30
 
       - model: authentik_core.applicationentitlement
         id: entitlement-mealie-users
@@ -771,6 +918,31 @@ data:
           name: Immich
           slug: immich
           provider: !KeyOf provider-immich
+          policy_engine_mode: any
+
+      - model: authentik_policies.policybinding
+        conditions:
+          - !If [!Env [IMMICH_CLIENT_ID, ""]]
+        identifiers:
+          target: !KeyOf app-immich
+          group: !Find [authentik_core.group, [name, authentik Admins]]
+          order: 0
+        attrs:
+          enabled: true
+          negate: false
+          timeout: 30
+
+      - model: authentik_policies.policybinding
+        conditions:
+          - !If [!Env [IMMICH_CLIENT_ID, ""]]
+        identifiers:
+          target: !KeyOf app-immich
+          group: !KeyOf group-immich-users
+          order: 10
+        attrs:
+          enabled: true
+          negate: false
+          timeout: 30
 
       # --- Stirling-PDF ---
       - model: authentik_providers_oauth2.oauth2provider
@@ -808,6 +980,31 @@ data:
           name: Stirling-PDF
           slug: stirling-pdf
           provider: !KeyOf provider-stirling-pdf
+          policy_engine_mode: any
+
+      - model: authentik_policies.policybinding
+        conditions:
+          - !If [!Env [STIRLING_PDF_CLIENT_ID, ""]]
+        identifiers:
+          target: !KeyOf app-stirling-pdf
+          group: !Find [authentik_core.group, [name, authentik Admins]]
+          order: 0
+        attrs:
+          enabled: true
+          negate: false
+          timeout: 30
+
+      - model: authentik_policies.policybinding
+        conditions:
+          - !If [!Env [STIRLING_PDF_CLIENT_ID, ""]]
+        identifiers:
+          target: !KeyOf app-stirling-pdf
+          group: !KeyOf group-stirling-pdf-users
+          order: 10
+        attrs:
+          enabled: true
+          negate: false
+          timeout: 30
 
       # --- Nextcloud ---
       - model: authentik_providers_oauth2.oauth2provider
@@ -845,6 +1042,31 @@ data:
           name: Nextcloud
           slug: nextcloud
           provider: !KeyOf provider-nextcloud
+          policy_engine_mode: any
+
+      - model: authentik_policies.policybinding
+        conditions:
+          - !If [!Env [NEXTCLOUD_CLIENT_ID, ""]]
+        identifiers:
+          target: !KeyOf app-nextcloud
+          group: !Find [authentik_core.group, [name, authentik Admins]]
+          order: 0
+        attrs:
+          enabled: true
+          negate: false
+          timeout: 30
+
+      - model: authentik_policies.policybinding
+        conditions:
+          - !If [!Env [NEXTCLOUD_CLIENT_ID, ""]]
+        identifiers:
+          target: !KeyOf app-nextcloud
+          group: !KeyOf group-nextcloud-users
+          order: 10
+        attrs:
+          enabled: true
+          negate: false
+          timeout: 30
 
       # --- qui ---
       - model: authentik_providers_oauth2.oauth2provider
@@ -882,6 +1104,19 @@ data:
           name: qui
           slug: qui
           provider: !KeyOf provider-qui
+          policy_engine_mode: any
+
+      - model: authentik_policies.policybinding
+        conditions:
+          - !If [!Env [QUI_CLIENT_ID, ""]]
+        identifiers:
+          target: !KeyOf app-qui
+          group: !Find [authentik_core.group, [name, authentik Admins]]
+          order: 0
+        attrs:
+          enabled: true
+          negate: false
+          timeout: 30
 
       # --- Zot ---
       - model: authentik_providers_oauth2.oauth2provider
@@ -919,6 +1154,19 @@ data:
           name: Zot Registry
           slug: zot
           provider: !KeyOf provider-zot
+          policy_engine_mode: any
+
+      - model: authentik_policies.policybinding
+        conditions:
+          - !If [!Env [ZOT_CLIENT_ID, ""]]
+        identifiers:
+          target: !KeyOf app-zot
+          group: !Find [authentik_core.group, [name, authentik Admins]]
+          order: 0
+        attrs:
+          enabled: true
+          negate: false
+          timeout: 30
 
       # --- Vaultwarden ---
       - model: authentik_providers_oauth2.scopemapping
@@ -988,3 +1236,396 @@ data:
           enabled: true
           negate: false
           timeout: 30
+
+  enrollment-flow.yaml: |
+    version: 1
+    metadata:
+      name: Homelab - Invite-Only User Enrollment
+    entries:
+      - model: authentik_core.group
+        id: group-invited-users
+        identifiers:
+          name: invited-users
+        attrs:
+          name: invited-users
+          is_superuser: false
+
+      - model: authentik_flows.flow
+        id: flow-invite-enrollment
+        identifiers:
+          slug: homelab-invite-enrollment
+        attrs:
+          name: Homelab Invite Enrollment
+          title: Create your Homelab account
+          slug: homelab-invite-enrollment
+          designation: enrollment
+          authentication: require_unauthenticated
+          compatibility_mode: false
+
+      - model: authentik_stages_invitation.invitationstage
+        id: stage-enrollment-invitation
+        identifiers:
+          name: homelab-enrollment-invitation
+        attrs:
+          name: homelab-enrollment-invitation
+          continue_flow_without_invitation: false
+
+      - model: authentik_stages_prompt.prompt
+        id: prompt-enrollment-username
+        identifiers:
+          name: homelab-enrollment-field-username
+        attrs:
+          name: homelab-enrollment-field-username
+          field_key: username
+          label: Username
+          type: username
+          required: true
+          placeholder: Username
+          order: 10
+
+      - model: authentik_stages_prompt.prompt
+        id: prompt-enrollment-name
+        identifiers:
+          name: homelab-enrollment-field-name
+        attrs:
+          name: homelab-enrollment-field-name
+          field_key: name
+          label: Display Name
+          type: text
+          required: true
+          placeholder: Display Name
+          order: 20
+
+      - model: authentik_stages_prompt.prompt
+        id: prompt-enrollment-email
+        identifiers:
+          name: homelab-enrollment-field-email
+        attrs:
+          name: homelab-enrollment-field-email
+          field_key: email
+          label: Email
+          type: email
+          required: true
+          placeholder: you@example.com
+          order: 30
+
+      - model: authentik_stages_prompt.prompt
+        id: prompt-enrollment-password
+        identifiers:
+          name: homelab-enrollment-field-password
+        attrs:
+          name: homelab-enrollment-field-password
+          field_key: password
+          label: Password
+          type: password
+          required: true
+          placeholder: Password
+          order: 40
+
+      - model: authentik_stages_prompt.prompt
+        id: prompt-enrollment-password-repeat
+        identifiers:
+          name: homelab-enrollment-field-password-repeat
+        attrs:
+          name: homelab-enrollment-field-password-repeat
+          field_key: password_repeat
+          label: Repeat Password
+          type: password
+          required: true
+          placeholder: Repeat Password
+          order: 50
+
+      - model: authentik_policies_password.passwordpolicy
+        id: policy-enrollment-password
+        identifiers:
+          name: homelab-enrollment-password-policy
+        attrs:
+          name: homelab-enrollment-password-policy
+          password_field: password
+          length_min: 12
+          amount_digits: 1
+          amount_lowercase: 1
+          amount_uppercase: 1
+          amount_symbols: 0
+          check_static_rules: true
+          check_zxcvbn: true
+          zxcvbn_score_threshold: 2
+          check_have_i_been_pwned: false
+          error_message: Password must be at least 12 characters with uppercase, lowercase, and a number.
+
+      - model: authentik_policies_expression.expressionpolicy
+        id: policy-enrollment-unique-email
+        identifiers:
+          name: homelab-enrollment-unique-email
+        attrs:
+          name: homelab-enrollment-unique-email
+          expression: |
+            email = (context.get("prompt_data", {}).get("email") or "").strip().lower()
+            if not email:
+                ak_message("A valid email address is required.")
+                return False
+            if ak_user_by(email__iexact=email):
+                ak_message("An account with this email address already exists.")
+                return False
+            return True
+
+      - model: authentik_stages_prompt.promptstage
+        id: stage-enrollment-prompt
+        identifiers:
+          name: homelab-enrollment-prompt
+        attrs:
+          name: homelab-enrollment-prompt
+          fields:
+            - !KeyOf prompt-enrollment-username
+            - !KeyOf prompt-enrollment-name
+            - !KeyOf prompt-enrollment-email
+            - !KeyOf prompt-enrollment-password
+            - !KeyOf prompt-enrollment-password-repeat
+          validation_policies:
+            - !KeyOf policy-enrollment-password
+            - !KeyOf policy-enrollment-unique-email
+
+      - model: authentik_stages_user_write.userwritestage
+        id: stage-enrollment-user-write
+        identifiers:
+          name: homelab-enrollment-user-write
+        attrs:
+          name: homelab-enrollment-user-write
+          user_creation_mode: always_create
+          create_users_as_inactive: false
+          create_users_group: !KeyOf group-invited-users
+          user_type: internal
+
+      - model: authentik_policies_expression.expressionpolicy
+        id: policy-enrollment-assign-invite-groups
+        identifiers:
+          name: homelab-enrollment-assign-invite-groups
+        attrs:
+          name: homelab-enrollment-assign-invite-groups
+          expression: |
+            from authentik.core.models import Group
+
+            invitation = context.get("invitation")
+            fixed_data = getattr(invitation, "fixed_data", None) or {}
+            raw_groups = fixed_data.get("groups", [])
+            if isinstance(raw_groups, str):
+                raw_groups = [raw_groups]
+            if isinstance(raw_groups, list) and raw_groups:
+                names = [str(g).strip() for g in raw_groups if str(g).strip()]
+                if names:
+                    resolved = list(Group.objects.filter(name__in=names, is_superuser=False))
+                    if resolved:
+                        context["groups"] = resolved
+            return True
+
+      - model: authentik_stages_user_login.userloginstage
+        id: stage-enrollment-user-login
+        identifiers:
+          name: homelab-enrollment-user-login
+        attrs:
+          name: homelab-enrollment-user-login
+
+      - model: authentik_flows.flowstagebinding
+        id: binding-enrollment-invitation
+        identifiers:
+          target: !KeyOf flow-invite-enrollment
+          stage: !KeyOf stage-enrollment-invitation
+          order: 10
+        attrs:
+          evaluate_on_plan: true
+          re_evaluate_policies: false
+
+      - model: authentik_flows.flowstagebinding
+        id: binding-enrollment-prompt
+        identifiers:
+          target: !KeyOf flow-invite-enrollment
+          stage: !KeyOf stage-enrollment-prompt
+          order: 20
+        attrs:
+          evaluate_on_plan: true
+          re_evaluate_policies: false
+
+      - model: authentik_flows.flowstagebinding
+        id: binding-enrollment-user-write
+        identifiers:
+          target: !KeyOf flow-invite-enrollment
+          stage: !KeyOf stage-enrollment-user-write
+          order: 30
+        attrs:
+          evaluate_on_plan: false
+          re_evaluate_policies: true
+
+      - model: authentik_policies.policybinding
+        identifiers:
+          target: !KeyOf binding-enrollment-user-write
+          policy: !KeyOf policy-enrollment-assign-invite-groups
+          order: 0
+        attrs:
+          enabled: true
+          negate: false
+          timeout: 30
+
+      - model: authentik_flows.flowstagebinding
+        id: binding-enrollment-user-login
+        identifiers:
+          target: !KeyOf flow-invite-enrollment
+          stage: !KeyOf stage-enrollment-user-login
+          order: 40
+        attrs:
+          evaluate_on_plan: true
+          re_evaluate_policies: false
+
+  ldap-jellyfin.yaml: |
+    version: 1
+    metadata:
+      name: Homelab - Jellyfin LDAP Outpost
+    entries:
+      - model: authentik_core.group
+        id: group-jellyfin-users
+        identifiers:
+          name: jellyfin-users
+        attrs:
+          name: jellyfin-users
+          is_superuser: false
+
+      - model: authentik_rbac.role
+        id: role-ldap-search
+        identifiers:
+          name: Homelab LDAP Search
+        attrs:
+          name: Homelab LDAP Search
+          permissions:
+            - authentik_providers_ldap.search_full_directory
+
+      - model: authentik_core.group
+        id: group-ldap-search-users
+        identifiers:
+          name: ldap-search-users
+        attrs:
+          name: ldap-search-users
+          is_superuser: false
+          roles:
+            - !KeyOf role-ldap-search
+
+      - model: authentik_core.user
+        id: user-jellyfin-ldap-bind
+        conditions:
+          - !If [!Env [JELLYFIN_LDAP_BIND_PASSWORD, ""]]
+        identifiers:
+          username: jellyfin-ldap-bind
+        attrs:
+          username: jellyfin-ldap-bind
+          name: Jellyfin LDAP Bind Service Account
+          type: service_account
+          path: goauthentik.io/service-accounts
+          is_active: true
+          groups:
+            - !KeyOf group-ldap-search-users
+          password: !Env [JELLYFIN_LDAP_BIND_PASSWORD, null]
+
+      - model: authentik_flows.flow
+        id: flow-ldap-auth
+        identifiers:
+          slug: homelab-ldap-authentication-flow
+        attrs:
+          name: Homelab LDAP Authentication
+          title: LDAP Authentication
+          slug: homelab-ldap-authentication-flow
+          designation: authentication
+          authentication: none
+          compatibility_mode: false
+
+      - model: authentik_flows.flowstagebinding
+        identifiers:
+          target: !KeyOf flow-ldap-auth
+          stage: !Find [authentik_stages_identification.identificationstage, [name, default-authentication-identification]]
+          order: 10
+
+      - model: authentik_flows.flowstagebinding
+        identifiers:
+          target: !KeyOf flow-ldap-auth
+          stage: !Find [authentik_stages_password.passwordstage, [name, default-authentication-password]]
+          order: 20
+
+      - model: authentik_flows.flowstagebinding
+        identifiers:
+          target: !KeyOf flow-ldap-auth
+          stage: !Find [authentik_stages_user_login.userloginstage, [name, default-authentication-login]]
+          order: 100
+
+      - model: authentik_providers_ldap.ldapprovider
+        id: provider-jellyfin-ldap
+        identifiers:
+          name: jellyfin-ldap
+        attrs:
+          name: jellyfin-ldap
+          base_dn: dc=ldap,dc=jurczak,dc=site
+          authorization_flow: !KeyOf flow-ldap-auth
+          invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
+          certificate: !Find [authentik_crypto.certificatekeypair, [name, authentik Self-signed Certificate]]
+          tls_server_name: ak-outpost-ldap.authentik.svc.cluster.local
+          bind_mode: direct
+          search_mode: direct
+          mfa_support: false
+
+      - model: authentik_core.application
+        id: app-jellyfin-ldap
+        identifiers:
+          slug: jellyfin-ldap
+        attrs:
+          name: Jellyfin
+          slug: jellyfin-ldap
+          provider: !KeyOf provider-jellyfin-ldap
+          meta_launch_url: https://jellyfin.${CLUSTER_DOMAIN}
+          policy_engine_mode: any
+
+      - model: authentik_policies.policybinding
+        identifiers:
+          target: !KeyOf app-jellyfin-ldap
+          group: !Find [authentik_core.group, [name, authentik Admins]]
+          order: 0
+        attrs:
+          enabled: true
+          negate: false
+          timeout: 30
+
+      - model: authentik_policies.policybinding
+        identifiers:
+          target: !KeyOf app-jellyfin-ldap
+          group: !KeyOf group-jellyfin-users
+          order: 10
+        attrs:
+          enabled: true
+          negate: false
+          timeout: 30
+
+      - model: authentik_policies.policybinding
+        identifiers:
+          target: !KeyOf app-jellyfin-ldap
+          group: !KeyOf group-ldap-search-users
+          order: 20
+        attrs:
+          enabled: true
+          negate: false
+          timeout: 30
+
+      - model: authentik_outposts.outpost
+        id: outpost-ldap
+        identifiers:
+          name: ldap
+        attrs:
+          name: ldap
+          type: ldap
+          service_connection: !Find [authentik_outposts.kubernetesserviceconnection, [local, true]]
+          providers:
+            - !KeyOf provider-jellyfin-ldap
+          config:
+            authentik_host: http://authentik-server.authentik.svc.cluster.local
+            authentik_host_insecure: false
+            log_level: info
+            kubernetes_namespace: authentik
+            kubernetes_replicas: 1
+            kubernetes_service_type: ClusterIP
+            kubernetes_disabled_components:
+              - ingress
+              - traefik middleware

@@ -6,6 +6,7 @@ resources:
   - authentik-secret.yaml
   - oidc-clients-secret.yaml
   - vaultwarden-oidc-secret.yaml
+  - ldap-bind-secret.yaml
   - blueprints.yaml
   - postgres.yaml
   - release.yaml

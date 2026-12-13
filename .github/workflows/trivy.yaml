@@ -186,24 +186,10 @@ jobs:
           REPORT_DIR="${RUNNER_TEMP}/zot-trivy-reports"
           mkdir -p "${REPORT_DIR}"
           ZOT_IMAGES=$(python3 - <<'PY'
-          import os, re, yaml
+          import os, re
 
           images = set()
-          pattern = re.compile(r"^zot\.\$\{CLUSTER_DOMAIN\}/(.+)$")
-
-          def walk(obj):
-              if isinstance(obj, dict):
-                  for k in ("image", "imageName"):
-                      v = obj.get(k)
-                      if isinstance(v, str):
-                          m = pattern.match(v.strip())
-                          if m:
-                              images.add(f"zot.zot.svc.cluster.local:5000/{m.group(1)}")
-                  for v in obj.values():
-                      walk(v)
-              elif isinstance(obj, list):
-                  for item in obj:
-                      walk(item)
+          pattern = re.compile(r"^\s*(?:image|imageName):\s*[\"']?zot\.\$\{CLUSTER_DOMAIN\}/([^\s\"']+)[\"']?")
 
           for root_dir in ("apps", "infrastructure"):
               for dirpath, _, filenames in os.walk(root_dir):
@@ -211,14 +197,11 @@ jobs:
                       if not fn.endswith((".yaml", ".yml")):
                           continue
                       path = os.path.join(dirpath, fn)
-                      try:
-                          with open(path, "r", encoding="utf-8") as f:
-                              for doc in yaml.safe_load_all(f):
-                                  if isinstance(doc, dict) and doc.get("kind") == "Secret":
-                                      continue
-                                  walk(doc)
-                      except Exception:
-                          continue
+                      with open(path, "r", encoding="utf-8", errors="ignore") as f:
+                          for line in f:
+                              m = pattern.match(line)
+                              if m:
+                                  images.add(f"zot.zot.svc.cluster.local:5000/{m.group(1)}")
 
           for img in sorted(images):
               print(img)

@@ -391,9 +391,9 @@ spec:
         requests:
           memory: "64Mi"
           cpu: "15m"
+        # Intentionally no CPU limit: short multi-core scrape bursts hit low CFS quotas and trigger CPUThrottlingHigh.
         limits:
           memory: "128Mi"
-          cpu: "100m"
     prometheusOperator:
       resources:
         requests:
@@ -407,8 +407,8 @@ spec:
           requests:
             cpu: 10m
             memory: 50Mi
+          # Intentionally no CPU limit: config reload bursts hit low CFS quotas and trigger CPUThrottlingHigh.
           limits:
-            cpu: 100m
             memory: 100Mi
     prometheus:
       prometheusSpec:

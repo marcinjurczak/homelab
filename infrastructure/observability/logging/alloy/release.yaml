@@ -59,8 +59,8 @@ spec:
         requests:
           cpu: "10m"
           memory: "16Mi"
+        # Intentionally no CPU limit: config reload bursts hit low CFS quotas and trigger CPUThrottlingHigh.
         limits:
-          cpu: "50m"
           memory: "64Mi"
     controller:
       type: daemonset

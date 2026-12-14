@@ -253,13 +253,14 @@ Each workstation keeps its own local `age` private key in the OS default SOPS pa
 **Add a new device:**
 
 ```bash
-# On the new device (use `-pq=false` on age >= 1.4.0 for classic 62-char X25519 keys):
-age-keygen -pq=false -o ~/.config/sops/age/keys.txt
-chmod 600 ~/.config/sops/age/keys.txt
-age-keygen -y ~/.config/sops/age/keys.txt
+# 1. On the new device — generates a classic X25519 key in the OS default path and adds its pubkey to .sops.yaml:
+./scripts/sops-updatekeys.sh --init-device macbook-air
+
+# 2. Commit & push .sops.yaml, then on an already-authorized device run:
+git pull && ./scripts/sops-updatekeys.sh
 ```
 
-Append the resulting `age1...` public key to `.sops.yaml`, then run `./scripts/sops-updatekeys.sh` from any already-authorized device to re-wrap all secrets.
+Commit and push the re-wrapped secrets, then `git pull` on the new device — `sops` will decrypt automatically with no extra environment variables.
 
 **Revoke a device:** remove its `age1...` entry from `.sops.yaml` and run `./scripts/sops-updatekeys.sh --rotate` (if a device was lost or stolen, also rotate
 the underlying credentials/tokens since Git history retains older ciphertexts).

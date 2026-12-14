@@ -127,7 +127,6 @@ To enable near-instant reconciliation upon pushing changes to GitHub, a webhook 
 
 | App              | Purpose                                                                                             |
 | ---------------- | --------------------------------------------------------------------------------------------------- |
-| AWS SAA-C03 Prep | AWS Solutions Architect Associate exam quiz and study guides                                        |
 | Gatus            | Health checks and uptime dashboard                                                                  |
 | Gotify           | Notification server                                                                                 |
 | Immich           | Photo and video management                                                                          |

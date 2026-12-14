@@ -19,7 +19,7 @@ set -euo pipefail
 if [ -z "${SOPS_AGE_KEY_FILE:-}" ] && [ -f .env ]; then
   env_age_key="$(grep -E '^[[:space:]]*SOPS_AGE_KEY_FILE=' .env | tail -n 1 | cut -d= -f2- | tr -d "\"' \r")"
   if [ -n "${env_age_key}" ]; then
-    SOPS_AGE_KEY_FILE="${env_age_key}"
+    SOPS_AGE_KEY_FILE="${env_age_key/#\~/${HOME}}"
   fi
 fi
 
@@ -47,7 +47,17 @@ KIND_CONFIG="${REPO_SRC}/.github/kind/e2e.yaml"
 NODE_IMAGE="kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5"
 # renovate: datasource=docker depName=busybox
 SMOKE_IMAGE="busybox:1.38.0@sha256:a46257e06c82ad85242d0d38077d0a52d9896389ca60a1a59d3463db586e5fa4"
-SOPS_AGE_KEY_FILE="${SOPS_AGE_KEY_FILE:-$HOME/.config/sops/age/keys.txt}"
+if [ -z "${SOPS_AGE_KEY_FILE:-}" ]; then
+  if [ -n "${XDG_CONFIG_HOME:-}" ] && [ -f "${XDG_CONFIG_HOME}/sops/age/keys.txt" ]; then
+    SOPS_AGE_KEY_FILE="${XDG_CONFIG_HOME}/sops/age/keys.txt"
+  elif [ -f "${HOME}/.config/sops/age/keys.txt" ]; then
+    SOPS_AGE_KEY_FILE="${HOME}/.config/sops/age/keys.txt"
+  elif [ -f "${HOME}/Library/Application Support/sops/age/keys.txt" ]; then
+    SOPS_AGE_KEY_FILE="${HOME}/Library/Application Support/sops/age/keys.txt"
+  else
+    SOPS_AGE_KEY_FILE="${HOME}/.config/sops/age/keys.txt"
+  fi
+fi
 FLUX_KUSTOMIZATION_PATH="./clusters/homelab"
 ### -------------------------------------------------------------------------
 

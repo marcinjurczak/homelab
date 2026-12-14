@@ -242,7 +242,27 @@ sops apps/<app>/<secret>.yaml
 sops -e --in-place new-secret.yaml
 ```
 
-The `.sops.yaml` configuration automatically targets the correct `data` and `stringData` fields for Kubernetes secrets.
+The `.sops.yaml` configuration automatically targets the correct `data` and `stringData` fields for Kubernetes secrets and encrypts to all listed recipients
+(Flux cluster key + per-device workstation keys).
+
+### Multi-Device Key Management
+
+Each workstation keeps its own local `age` private key in the OS default SOPS path (`~/.config/sops/age/keys.txt` on Linux,
+`~/Library/Application Support/sops/age/keys.txt` on macOS) — private keys are never copied between machines.
+
+**Add a new device:**
+
+```bash
+# On the new device (use `-pq=false` on age >= 1.4.0 for classic 62-char X25519 keys):
+age-keygen -pq=false -o ~/.config/sops/age/keys.txt
+chmod 600 ~/.config/sops/age/keys.txt
+age-keygen -y ~/.config/sops/age/keys.txt
+```
+
+Append the resulting `age1...` public key to `.sops.yaml`, then run `./scripts/sops-updatekeys.sh` from any already-authorized device to re-wrap all secrets.
+
+**Revoke a device:** remove its `age1...` entry from `.sops.yaml` and run `./scripts/sops-updatekeys.sh --rotate` (if a device was lost or stolen, also rotate
+the underlying credentials/tokens since Git history retains older ciphertexts).
 
 ---
 

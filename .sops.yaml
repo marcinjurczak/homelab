@@ -1,4 +1,7 @@
 ---
 creation_rules:
   - encrypted_regex: ^(data|stringData)$
-    age: age1rpj7y96m787940zmw9h5xyvmzus596crh7qj2wv50kfgknhspehs659hq4
+    key_groups:
+      - age:
+          - age1rpj7y96m787940zmw9h5xyvmzus596crh7qj2wv50kfgknhspehs659hq4 # flux-cluster
+          - age1fjqj8m9tkn3jhz32ez7x8fy5m4tn695vy69amafyvxtnp9jwfa6sl80kv9 # pc

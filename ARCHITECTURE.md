@@ -184,9 +184,9 @@ graph LR
 ```
 
 - **Tool**: SOPS (Mozilla sops)
-- **Encryption**: Age (age1rpj7y96m787940zmw9h5xyvmzus596crh7qj2wv50kfgknhspehs659hq4)
+- **Encryption**: Multi-recipient Age (`key_groups` in `.sops.yaml`: Flux cluster key + per-device operator keys)
 - **Target Fields**: `data` and `stringData` in Kubernetes secrets
-- **Cluster Key**: Stored as `sops-age` secret in `flux-system` namespace
+- **Cluster Key**: Stored as `sops-age` secret in `flux-system` namespace (dedicated cluster key, separate from workstation keys)
 
 ## Automated Updates
 

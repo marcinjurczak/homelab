@@ -45,6 +45,8 @@ spec:
           value: authentik
         - name: AUTHENTIK_POSTGRESQL__SSLMODE
           value: require
+        - name: AUTHENTIK_WEB__BASE_URL
+          value: https://authentik.${CLUSTER_DOMAIN}
     authentik:
       existingSecret:
         secretName: authentik-secret

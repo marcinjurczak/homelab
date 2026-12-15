@@ -120,8 +120,9 @@ To enable near-instant reconciliation upon pushing changes to GitHub, a webhook 
 | Logging      | Loki, Alloy, RustFS                                   | Logs and S3-compatible log storage             |
 | Registry     | Zot                                                   | OCI container registry & pull-through cache    |
 | GitOps       | Flux Operator                                         | Flux CD distribution management & web UI       |
-| Automation   | ARC controller & runners, kured, reflector, k6        | Runners, reboots, secret sync, load tests      |
-| Identity     | Authentik, pgAdmin                                    | Identity provider, SSO & PostgreSQL admin UI   |
+| Automation   | ARC controller & runners, kured, reflector, k6        | Runners, reboots, secret sync, load tests                       |
+| Hardware     | intel-gpu-plugin                                      | Intel Quick Sync GPU device plugin (`minipc` nodes)             |
+| Identity     | Authentik, pgAdmin                                    | SSO, invite-only enrollment, per-app RBAC, LDAP outpost & DB UI |
 
 ### Application Releases
 
@@ -151,8 +152,10 @@ Staged/optional apps present in the repository but commented out in their Kustom
    ```
 
 2. **Add manifests** (at minimum):
-   - `helmrelease.yaml` - Helm release definition
+   - `namespace.yaml` - Dedicated namespace (with Pod Security Admission labels)
+   - `release.yaml` - Helm release definition (use `release.yaml` so Renovate's `helm-values` manager tracks image tags)
    - `ingressroute.yaml` - Traefik ingress configuration
+   - `networkpolicy.yaml` - Namespace ingress/egress isolation policy
 
 3. **Handle secrets** (if needed):
 
@@ -166,8 +169,10 @@ Staged/optional apps present in the repository but commented out in their Kustom
    apiVersion: kustomize.config.k8s.io/v1beta1
    kind: Kustomization
    resources:
-     - helmrelease.yaml
+     - namespace.yaml
+     - release.yaml
      - ingressroute.yaml
+     - networkpolicy.yaml
      - my-app-secret.yaml # if applicable
    ```
 
@@ -326,16 +331,17 @@ Access dashboards through Grafana, and health status via Gatus.
 
 ## 🔔 Notifications
 
-Flux sends reconciliation error events to Discord (`on-call-errors`; the `on-call-webapp` info alert is currently disabled):
+Flux `notification-controller` sends events via two active `Provider`/`Alert` pairs in `infrastructure/configs/notifications/`:
 
-- **Error Channel**: Errors only (excludes transient GitHub lookup failures)
+- **Discord (`on-call-errors`)**: Reconciliation errors only (excludes transient GitHub lookup failures; the `on-call-webapp` info alert is currently disabled)
+- **Grafana (`grafana-deploy-annotations`)**: Reconciliation and Helm install/upgrade/failure deployment annotations
 
 ### Configuration
 
-Set these environment variables before encrypting `discord-webhook-secret.yaml`:
+Secrets are managed with SOPS in `infrastructure/configs/notifications/`:
 
-- `DISCORD_WEBHOOK_ID` - Discord webhook ID
-- `DISCORD_WEBHOOK_TOKEN` - Discord webhook token
+- `discord-webhook-secret.yaml` (`Secret/discord-webhook`): `stringData.address` set to the Discord webhook URL (`https://discord.com/api/webhooks/<id>/<token>`)
+- `grafana-token-secret.yaml` (`Secret/grafana-annotation-token`): `stringData.token` set to a Grafana service account token with annotation write permissions
 
 ---
 
@@ -343,15 +349,17 @@ Set these environment variables before encrypting `discord-webhook-secret.yaml`:
 
 [Renovate](https://github.com/renovatebot/renovate) automatically creates pull requests for:
 
-- Helm chart versions (via Flux HelmReleases)
-- Container image tags (custom regex on `repository:` + `tag:` patterns)
-- GitHub Actions and pinned CI tool versions
+- Helm chart versions (via Flux `HelmRelease` and `OCIRepository`) and `FluxInstance` distribution versions
+- Container image tags and SHA256 digests (`helm-values`, `kubernetes`, and custom regex managers for CNPG `imageName`, `# renovate:` annotations, and
+  in-cluster Zot `zot.${CLUSTER_DOMAIN}` images)
+- GitHub Actions, Ansible collections, and pinned CI / validation script tool versions
 
 ### Configuration
 
 Located in `renovate.json`:
 
-- Groups all non-major updates together
+- Enforces a 3-day `minimumReleaseAge` globally (with `0 days` for custom `homelab/*` Zot images)
+- Groups non-major updates together, with a dedicated `cloudnative-pg-images` group (automated major PostgreSQL upgrades are disabled)
 - Auto-merge is disabled (`automerge: false`); all PRs require manual review
 - Runs daily at 4:00 AM UTC on `self-hosted` (`arc-runner-set-x64`, allowing direct queries to in-cluster Zot registry)
 
@@ -381,7 +389,7 @@ Workflows live in `.github/workflows/` and use path filtering, concurrency group
 | [`lint.yaml`](.github/workflows/lint.yaml) | `push` (`main`), `pull_request`, `workflow_dispatch` | ARC `self-hosted` + `ubuntu-latest`¹ | Path-filtered linting (`actionlint`, `ansible-lint`, `kube-linter`, `markdownlint`, `shellcheck`, `yamllint`), `codespell`, and `gitleaks`, aggregated into a `lint` gate job |
 | [`test.yaml`](.github/workflows/test.yaml) | `push` (`main`), `pull_request`, `workflow_dispatch` (`apps/`, `clusters/`, `infrastructure/`, `scripts/validate*.sh`) | ARC `self-hosted` + `ubuntu-latest`¹ | Validates Kubernetes manifests and Kustomize overlays (`scripts/validate.sh`) and renders all active `HelmRelease`s (`scripts/validate-helm.sh`) |
 | [`e2e.yaml`](.github/workflows/e2e.yaml) | `push` (`main`), `workflow_dispatch` (`clusters/`, `infrastructure/`, `.github/kind/`) | `ubuntu-latest` | Installs Flux Operator + `FluxInstance` in a 3-node Kind cluster via a local OCI registry, waits for core workloads + `cert-manager`/`reflector`, and runs in-cluster smoke tests |
-| [`trivy.yaml`](.github/workflows/trivy.yaml) | `pull_request`, weekly schedule, `workflow_dispatch` (`apps/`, `infrastructure/`) | `ubuntu-latest` + ARC `self-hosted` | Runs Trivy IaC misconfiguration scan on PRs, container image vulnerability scans (`ubuntu-latest`), and in-cluster Zot image scans (`self-hosted`) on schedule/dispatch |
+| [`trivy.yaml`](.github/workflows/trivy.yaml) | `pull_request`, weekly schedule, `workflow_dispatch` (`apps/`, `infrastructure/`) | `ubuntu-latest` | Runs Trivy IaC misconfiguration scan on PRs and container image vulnerability scans on weekly schedule/dispatch |
 | [`renovate.yaml`](.github/workflows/renovate.yaml) | Daily `04:00 UTC` schedule, `workflow_dispatch` | ARC `self-hosted` (`x64`) | Runs Renovate to open update PRs for Helm charts, container images (including in-cluster Zot), GitHub Actions, Ansible collections, and pinned CI tools |
 
 > ¹ ARC `self-hosted` jobs triggered by `pull_request` automatically fall back to `ubuntu-latest` on fork PRs so untrusted code never runs in the cluster.

@@ -1,0 +1,102 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: soularr-config
+  namespace: media
+  annotations:
+    # Required: config.ini uses $LIDARR_API_KEY / $SLSKD_API_KEY expanded by Soularr's EnvInterpolation.
+    kustomize.toolkit.fluxcd.io/substitute: disabled
+data:
+  config.ini: |
+    [Lidarr]
+    # Get from Lidarr: Settings > General > Security
+    api_key = $LIDARR_API_KEY
+    # Internal Kubernetes service URL (port 80 -> 8686)
+    host_url = http://lidarr.media.svc.cluster.local
+    # Path to slskd downloads inside the Lidarr container
+    download_dir = /media/downloads/slskd
+    # If true, Lidarr won't auto-import from Slskd
+    disable_sync = False
+
+    [Slskd]
+    # Create in slskd Web UI / slskd.yml
+    api_key = $SLSKD_API_KEY
+    # Internal Kubernetes service URL (port 80 -> 5030)
+    host_url = http://slskd.media.svc.cluster.local
+    url_base = /
+    # Download path inside Slskd container (matches SLSKD_DOWNLOADS_DIR)
+    download_dir = /media/downloads/slskd
+    # Delete search after Soularr runs to prevent slskd search.db bloat
+    delete_searches = True
+    # Max seconds to wait for downloads (prevents infinite hangs)
+    stalled_timeout = 3600
+
+    [Release Settings]
+    # Use the release manually selected in Lidarr, ignoring the other release settings below
+    use_selected_lidarr_release = False
+    # Pick release with most common track count
+    use_most_common_tracknum = True
+    allow_multi_disc = True
+    # Accepted release countries
+    accepted_countries = Europe,Japan,United Kingdom,United States,[Worldwide],Australia,Canada
+    # Don't check the region of the release
+    skip_region_check = False
+    # Accepted formats
+    accepted_formats = CD,Digital Media,Vinyl
+
+    [Search Settings]
+    # Search timeout (milliseconds)
+    search_timeout = 5000
+    maximum_peer_queue = 50
+    # Minimum upload speed (bits/sec)
+    minimum_peer_upload_speed = 0
+    # Minimum match ratio between Lidarr track and Soulseek filename
+    minimum_filename_match_ratio = 0.8
+    # Minimum time (seconds) between searches. Set to 0 to disable.
+    minimum_search_interval = 5
+    # Wait this many hours before searching again for an album that wasn't found or failed to download.
+    search_retry_wait_hours = 12
+    # Preferred file types and qualities (most to least preferred)
+    # Use "flac" or "mp3" to ignore quality details
+    allowed_filetypes = flac 24/192,flac 16/44.1,flac,mp3 320,mp3
+    ignored_users =
+    # Prepend artist name when searching for albums
+    album_prepend_artist = False
+    # Search modes: all, incrementing_page, first_page
+    search_type = incrementing_page
+    # Albums to process per run
+    number_of_albums_to_grab = 10
+    # Blacklist words in album or track titles (case-insensitive)
+    title_blacklist =
+    # Blacklist words in search query (case-insensitive)
+    search_blacklist =
+    # Lidarr search source: "missing" or "cutoff_unmet"
+    search_source = missing
+    # Skip re-downloading albums that previously failed to import into Lidarr
+    failed_import_denylist = True
+    # Skip users whose downloads failed (timed out, errored or were rejected) on later runs
+    ignore_failed_users = True
+    # How long a failed user is skipped for, in hours. 0 = until removed from failed_users.json
+    failed_user_ignore_hours = 168
+
+    [Download Settings]
+    download_filtering = True
+    use_extension_whitelist = False
+    extensions_whitelist = lrc,nfo,txt
+    # Rename completed downloads to "Artist - Album (Year)" before Lidarr import
+    rename_download_folders = True
+
+    [Logging]
+    # See: https://docs.python.org/3/library/logging.html
+    level = INFO
+    format = [%(levelname)s|%(module)s|L%(lineno)d] %(asctime)s: %(message)s
+    datefmt = %Y-%m-%dT%H:%M:%S%z
+    # Enable logging to a file in addition to stdout
+    log_to_file = True
+    # Log filename (resolved relative to the data directory)
+    log_file = soularr.log
+    # Maximum log file size in bytes before rotation (default: 1MB)
+    max_bytes = 1048576
+    # Number of rotated log files to keep
+    backup_count = 3

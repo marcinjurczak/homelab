@@ -42,6 +42,7 @@ resources:
   - radarr/ingressroute.yaml
   - radarr/pvc.yaml
   - radarr/service.yaml
+  - slskd/configmap.yaml
   - slskd/deployment.yaml
   - slskd/ingressroute.yaml
   - slskd/pvc.yaml
@@ -52,6 +53,8 @@ resources:
   - sonarr/ingressroute.yaml
   - sonarr/pvc.yaml
   - sonarr/service.yaml
+  - soularr/configmap.yaml
+  - soularr/soularr-secret.yaml
   - soularr/deployment.yaml
   - soularr/ingressroute.yaml
   - soularr/pvc.yaml

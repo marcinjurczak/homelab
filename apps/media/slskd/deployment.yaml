@@ -62,6 +62,8 @@ spec:
               value: "/tmp/.net"
             - name: SLSKD_REMOTE_CONFIGURATION
               value: "false"
+            - name: SLSKD_CONFIG
+              value: "/config/slskd.yml"
             - name: SLSKD_DOWNLOADS_DIR
               value: "/media/downloads/slskd"
             - name: SLSKD_INCOMPLETE_DIR
@@ -102,6 +104,9 @@ spec:
           volumeMounts:
             - name: app
               mountPath: /app
+            - name: slskd-config
+              mountPath: /config
+              readOnly: true
             - name: media
               mountPath: /media
             - name: tmp
@@ -190,6 +195,9 @@ spec:
         - name: app
           persistentVolumeClaim:
             claimName: slskd-app
+        - name: slskd-config
+          configMap:
+            name: slskd-config
         - name: media
           persistentVolumeClaim:
             claimName: media

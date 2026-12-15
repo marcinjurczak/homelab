@@ -1,0 +1,13 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: slskd-config
+  namespace: media
+  annotations:
+    kustomize.toolkit.fluxcd.io/substitute: disabled
+data:
+  slskd.yml: |
+    retention:
+      search: 1440 # 1 day (in minutes)
+      logs: 30 # days

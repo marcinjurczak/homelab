@@ -28,7 +28,7 @@ jobs:
           node-version: "24"
       - name: Install Renovate
         # renovate: datasource=npm depName=renovate
-        run: npm install -g renovate@45.14.1
+        run: npm install -g renovate@45.23.1
       - name: Run Renovate
         env:
           LOG_LEVEL: info

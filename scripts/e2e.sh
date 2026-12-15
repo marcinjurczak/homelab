@@ -38,7 +38,7 @@ assert_kind_context() {
 }
 REGISTRY_NAME="kind-registry"
 # renovate: datasource=docker depName=registry
-REGISTRY_IMAGE="registry:3.1.2@sha256:82f6ff4a7f982960c8aa51617fea3aabc485df6e55cce80d22deb1de36f1bc3c"
+REGISTRY_IMAGE="registry:3.1.3@sha256:29172d09b5bc18e830ee72cb587f969766f6305b479daacab52575e1bbc27469"
 REGISTRY_PORT="5000"
 REPO_SRC="$(pwd)"
 WORKDIR="/tmp/flux-e2e"

@@ -86,10 +86,10 @@ flowchart LR
     S --> CTL[infra-controllers]
 
     NET --> GW[infra-gateway]
-    NET & STO --> OBS[infra-observability]
-    NET & STO & CTL --> PLAT[infra-platform]
+    STO --> OBS[infra-observability]
+    STO & CTL --> PLAT[infra-platform]
 
-    CTL & GW & OBS & PLAT --> CFG[infra-configs]
+    GW & OBS & PLAT --> CFG[infra-configs]
     CFG --> APPS[apps]
 ```
 

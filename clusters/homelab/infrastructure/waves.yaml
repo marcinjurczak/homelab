@@ -61,7 +61,6 @@ metadata:
   namespace: flux-system
 spec:
   dependsOn:
-    - name: infra-network
     - name: infra-storage
   path: ./infrastructure/observability
   prune: true
@@ -73,7 +72,6 @@ metadata:
   namespace: flux-system
 spec:
   dependsOn:
-    - name: infra-network
     - name: infra-storage
     - name: infra-controllers
   path: ./infrastructure/platform
@@ -86,7 +84,6 @@ metadata:
   namespace: flux-system
 spec:
   dependsOn:
-    - name: infra-controllers
     - name: infra-gateway
     - name: infra-observability
     - name: infra-platform

@@ -13,14 +13,11 @@ graph TD
     S --> CTL[infrastructure/controllers]
 
     NET --> GW[infrastructure/gateway]
-    NET --> OBS[infrastructure/observability]
-    NET --> PLAT[infrastructure/platform]
-    STO --> OBS
-    STO --> PLAT
+    STO --> OBS[infrastructure/observability]
+    STO --> PLAT[infrastructure/platform]
     CTL --> PLAT
 
-    CTL --> CFG[infrastructure/configs]
-    GW --> CFG
+    GW --> CFG[infrastructure/configs]
     OBS --> CFG
     PLAT --> CFG
     CFG -->|Configures Services| E[apps]
@@ -92,7 +89,7 @@ graph TD
 - **Git Sync**: Read-only SSH deploy key (`flux-system-ssh`), instant push via GitHub webhook + `30m` fallback poll
 - **Reconciliation Interval**: Every 10 minutes (`20m` Kustomization timeout)
 - **Dependency Chain**: `bootstrap` $\rightarrow$ `infra-sources` $\rightarrow$ `{infra-network, infra-storage, infra-controllers}` $\rightarrow$
-  `{infra-gateway (← network), infra-observability (← network, storage), infra-platform (← network, storage, controllers)}` $\rightarrow$ `infra-configs`
+  `{infra-gateway (← network), infra-observability (← storage), infra-platform (← storage, controllers)}` $\rightarrow$ `infra-configs`
   $\rightarrow$ `apps`
 - **Placement & Priority**: Flux controllers pinned to `minipc` nodes with `system-cluster-critical` priority
 - **Supply Chain**: Keyless Cosign verification on `OCIRepository/flux-operator`

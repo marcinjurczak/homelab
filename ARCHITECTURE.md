@@ -13,8 +13,10 @@ graph TD
     S --> CTL[infrastructure/controllers]
 
     NET --> GW[infrastructure/gateway]
-    STO --> OBS[infrastructure/observability]
-    STO --> PLAT[infrastructure/platform]
+    NET --> OBS[infrastructure/observability]
+    NET --> PLAT[infrastructure/platform]
+    STO --> OBS
+    STO --> PLAT
     CTL --> PLAT
 
     CTL --> CFG[infrastructure/configs]
@@ -48,7 +50,7 @@ graph TD
     OBS --> O1[kube-prometheus-stack + grafana-postgres + kromgo + grafana-mcp]
     OBS --> O2[logging: rustfs + loki + alloy]
 
-    PLAT --> P1[authentik + authentik-postgres]
+    PLAT --> P1[authentik + authentik-postgres + ldap outpost]
     PLAT --> P2[zot]
     PLAT --> P3[arc-runners]
     PLAT --> P4[pgadmin]
@@ -89,8 +91,9 @@ graph TD
 - **Entry Point**: `clusters/homelab/`
 - **Git Sync**: Read-only SSH deploy key (`flux-system-ssh`), instant push via GitHub webhook + `30m` fallback poll
 - **Reconciliation Interval**: Every 10 minutes (`20m` Kustomization timeout)
-- **Dependency Chain**: `bootstrap` $\rightarrow$ `infra-sources` $\rightarrow$ `{infra-network → infra-gateway, infra-storage → infra-observability,
-  infra-controllers, infra-platform}` $\rightarrow$ `infra-configs` $\rightarrow$ `apps`
+- **Dependency Chain**: `bootstrap` $\rightarrow$ `infra-sources` $\rightarrow$ `{infra-network, infra-storage, infra-controllers}` $\rightarrow$
+  `{infra-gateway (← network), infra-observability (← network, storage), infra-platform (← network, storage, controllers)}` $\rightarrow$ `infra-configs`
+  $\rightarrow$ `apps`
 - **Placement & Priority**: Flux controllers pinned to `minipc` nodes with `system-cluster-critical` priority
 - **Supply Chain**: Keyless Cosign verification on `OCIRepository/flux-operator`
 - **Secret Decryption**: SOPS + Age (key stored in `flux-system` namespace)
@@ -105,7 +108,8 @@ Each top-level folder under `infrastructure/` maps 1:1 to a Flux `Kustomization`
 - **controllers** (`infra-controllers`): Stateless node and workload operators (`flux-system`, `arc-systems`, `intel-gpu-plugin`, `k6-operator`, `kured`)
 - **gateway** (`infra-gateway`): MetalLB IP pools, cert-manager issuers & wildcard TLS, `blocky`, `traefik`, and `cloudflared`
 - **observability** (`infra-observability`): `kube-prometheus-stack` (+ `grafana-postgres` + `kromgo`), `grafana-mcp`, and `logging` (`rustfs`, `loki`, `alloy`)
-- **platform** (`infra-platform`): Shared stateful platform & ops services (`authentik` + `authentik-postgres`, `zot`, `arc-runners`, `pgadmin`)
+- **platform** (`infra-platform`): Shared stateful platform & ops services (`authentik` + `authentik-postgres` with declarative ForwardAuth/OIDC blueprints,
+  invite-only enrollment, per-app group RBAC, and the `ak-outpost-ldap` Jellyfin LDAP outpost; `zot`, `arc-runners`, `pgadmin`)
 - **configs** (`infra-configs`, **zero `HelmRelease`s**): Declarative configurations only — `IngressRoute`s, `Middleware`s, `ServiceMonitor`s,
   `PodMonitor`s, `PrometheusRule`s, Grafana `Dashboard`s, Tailscale `Connector`s/`ProxyGroup`s, Flux `Alert`s, `github-webhook`, and `k6` test suites
 
@@ -132,14 +136,17 @@ User-facing services deployed via Flux:
 | Certificates | `cert-manager`                                                                                      | Let's Encrypt and Cloudflare DNS-01         |
 | Databases    | `cnpg`, `pgadmin`                                                                                   | CloudNativePG operator and DB admin UI      |
 | Storage      | `longhorn`, `snapshot-controller`, `nfs-subdir-external-provisioner`                                | Block storage, snapshots, and NFS PVCs      |
-| DNS          | `coredns`, `blocky`                                                                                 | Cluster DNS and network ad blocking         |
-| Networking   | `tailscale-operator`, `metallb`, `cloudflared`                                                        | Tailscale mesh, LoadBalancer IPs, tunnels   |
-| Monitoring   | `kube-prometheus-stack`, `kromgo`, `grafana-mcp`                                                    | Prometheus, Alertmanager, Grafana, MCP      |
-| Logging      | `loki`, `alloy`, `rustfs`                                                                           | Logs and S3-compatible object storage       |
-| Registry     | `zot`                                                                                               | OCI container registry & pull-through cache |
-| GitOps       | `flux-operator`                                                                                     | Flux CD operator and web UI                 |
-| Identity     | `authentik`                                                                                         | Identity provider and SSO platform          |
-| Automation   | `arc-controller`, `arc-runner-set-x64`, `arc-runner-set-arm64`, `kured`, `reflector`, `k6-operator` | CI, reboot, secret sync, test orchestration |
+| DNS          | `coredns`                                                                                           | Cluster DNS (split-horizon via Blocky)                                     |
+| Networking   | `tailscale-operator`, `metallb`, `cloudflare-tunnel`                                                | Tailscale mesh, LoadBalancer IPs, tunnels                                  |
+| Monitoring   | `kube-prometheus-stack`, `kromgo`, `grafana-mcp`                                                    | Prometheus, Alertmanager, Grafana, MCP                                     |
+| Logging      | `loki`, `alloy`, `rustfs`                                                                           | Logs and S3-compatible object storage                                      |
+| Registry     | `zot`                                                                                               | OCI container registry & pull-through cache                                |
+| GitOps       | `flux-operator`                                                                                     | Flux CD operator and web UI                                                |
+| Identity     | `authentik`                                                                                         | SSO, ForwardAuth, invite-only enrollment, per-app RBAC & Jellyfin LDAP outpost |
+| Automation   | `arc-controller`, `arc-runner-set-x64`, `arc-runner-set-arm64`, `kured`, `reflector`, `k6-operator` | CI, reboot, secret sync, test orchestration                                |
+
+Infrastructure also includes manifest-based workloads for Blocky (`infrastructure/gateway/blocky/`) and the Intel GPU device plugin
+(`infrastructure/controllers/intel-gpu-plugin/`).
 
 ### Active Application Releases
 
@@ -250,7 +257,7 @@ graph TD
     GH[GitHub] -->|Webhook| CF[Cloudflare Tunnel]
     CF -->|HTTP:80| FS[webhook-receiver.flux-system.svc]
     FS -->|Route| NC[notification-controller]
-    NC -->|Trigger| B
+    NC -->|Trigger| SC["source-controller / GitRepository"]
 
     E[DNS Queries] -->|192.168.0.212| F[Blocky Primary LoadBalancer]
     E -->|192.168.0.213| F2[Blocky Secondary LoadBalancer]

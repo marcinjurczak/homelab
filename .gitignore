@@ -14,7 +14,7 @@ keys.txt
 .gemini
 .trae
 ansible/inventory.ini
-CLAUDE.md'
+CLAUDE.md
 plans/
 investigations/
 __pycache__/

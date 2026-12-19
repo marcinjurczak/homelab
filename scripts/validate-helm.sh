@@ -10,9 +10,9 @@ set -euo pipefail
 KUBE_VERSION="1.36.5"
 SCHEMA_DIR="/tmp/flux-crd-schemas"
 # renovate: datasource=github-releases depName=controlplaneio-fluxcd/flux-operator
-FLUX_OPERATOR_SCHEMA_VERSION="v0.63.1"
+FLUX_OPERATOR_SCHEMA_VERSION="v0.65.0"
 # renovate: datasource=github-releases depName=fluxcd/flux2
-FLUX2_SCHEMA_VERSION="v2.10.1"
+FLUX2_SCHEMA_VERSION="v2.10.2"
 EXCLUDE_DIRS=(
   "apps/minecraft/"
   "apps/nextcloud/"

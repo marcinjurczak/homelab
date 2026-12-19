@@ -24,9 +24,9 @@ kustomize_config="kustomization.yaml"
 SCHEMA_DIR="$(mktemp -d)"
 trap 'rm -rf "${SCHEMA_DIR}"' EXIT
 # renovate: datasource=github-releases depName=controlplaneio-fluxcd/flux-operator
-FLUX_OPERATOR_SCHEMA_VERSION="v0.63.1"
+FLUX_OPERATOR_SCHEMA_VERSION="v0.65.0"
 # renovate: datasource=github-releases depName=fluxcd/flux2
-FLUX2_SCHEMA_VERSION="v2.10.1"
+FLUX2_SCHEMA_VERSION="v2.10.2"
 
 kubeconform_flags=("-skip=Secret")
 kubeconform_config=("-strict" "-ignore-missing-schemas" "-schema-location" "default" "-schema-location" "${SCHEMA_DIR}" "-verbose")

@@ -1,7 +1,8 @@
 # Longhorn: Degraded, Faulted Volume, or Node Storage Issue — Runbook
 
 **Severity**: SEV1 if `LonghornVolumeFaulted` affects `authentik-postgres`, `vaultwarden-postgres`, or multiple workloads; SEV2 if a single non-critical volume
-is faulted or multiple volumes stay `degraded` past normal rebuild time; SEV3 for `LonghornNodeStorageHigh` or `LonghornNodeNotReady` with healthy volumes.
+is faulted, `LonghornDiskUnhealthy` / `LonghornNVMeCriticalHealth` fires, or multiple volumes stay `degraded` past normal rebuild time; SEV3 for
+`LonghornNodeStorageHigh`, `LonghornNodeNotReady`, `LonghornNVMeWearHigh`, or `LonghornNVMeSpareLow` with healthy volumes.
 **Owner**: Homelab platform operator · **Escalation**: Stop before any volume salvage or replica deletion if a database PVC has no recent snapshot or backup.
 **Last verified**: 2026-12-20 against k3s cluster `default` (`v1.36.5+k3s1`, commit `660878a`).
 
@@ -15,7 +16,12 @@ I/O), a Longhorn storage node exceeds 85% disk usage, or a `longhorn-manager` no
   - `LonghornVolumeDegraded` (`warning`, `for: 15m`): `max by (pvc_namespace, pvc, volume) (longhorn_volume_robustness{state="degraded"}) == 1`
   - `LonghornNodeStorageHigh` (`warning`, `for: 15m`): node Longhorn storage usage `> 85%`
   - `LonghornNodeNotReady` (`warning`, `for: 10m`): `longhorn_node_status{condition="ready"} == 0`
-- **Dashboard / UI**: Longhorn UI (`https://longhorn.jurczak.site`) and Grafana Explore (`longhorn_volume_robustness`, `longhorn_node_storage_usage_bytes`).
+  - `LonghornDiskUnhealthy` (`critical`, `for: 15m`): `min by (node, disk) (longhorn_disk_health) == 0`
+  - `LonghornNVMeWearHigh` (`warning`, `for: 1h`): `max by (node, disk) (longhorn_disk_health_attribute_raw{attribute="PercentageUsed"}) >= 85`
+  - `LonghornNVMeSpareLow` (`warning`, `for: 30m`): `min by (node, disk) (longhorn_disk_health_attribute_raw{attribute="AvailableSpare"}) < 80`
+  - `LonghornNVMeCriticalHealth` (`critical`, `for: 10m`): NVMe SMART `MediaErrors > 0`, `CriticalWarning > 0`, or `AvailableSpare <= 20%`
+- **Dashboard / UI**: Longhorn UI (`https://longhorn.jurczak.site`) and Grafana Explore (`longhorn_volume_robustness`,
+  `longhorn_node_storage_usage_bytes`, `longhorn_disk_health_attribute_raw`).
 - **Topology note**: Active Longhorn storage scheduling is enabled only on `rpi5-1`, `rpi5-2`, and `rpi5-3` (`allowScheduling: true`); `minipc-1..3` and
   `rpi4-1` run `longhorn-manager` with `allowScheduling: false` unless storage topology is later expanded.
 - **What this is NOT**:
@@ -91,6 +97,20 @@ kubectl -n longhorn-system get volumeattachment.longhorn.io <vol> -o yaml
   - **YES** → Follow **Mitigation D** in [CNPG Major Upgrade Failed](cnpg-major-upgrade-failed.md) to clear the orphaned ticket.
 - **Is the volume `faulted` with all replicas in `stopped` / `ERR` state?**
   - **YES** → Go to **Mitigation C** (controlled workload scale-down and Longhorn salvage).
+
+### Step 4: Inspect NVMe/SATA SMART health (`LonghornDiskUnhealthy` / `LonghornNVMe*`)
+
+Inspect Longhorn's disk health metrics in Grafana Explore (`longhorn_disk_health_attribute_raw{node="<node>"}`) or directly on the affected node over SSH:
+
+```bash
+ssh pi@<node-ip> 'sudo smartctl -a /dev/nvme0n1'
+```
+
+- **Did `LonghornNVMeWearHigh` or `LonghornNVMeSpareLow` fire with `MediaErrors == 0` and `CriticalWarning == 0`?**
+  - **YES** → Check for abnormal write amplification or crash-looping host services (e.g., `rate(node_disk_written_bytes_total[1h])`,
+    `systemctl list-units --state=failed,activating`) and schedule a proactive drive replacement before `PercentageUsed` reaches 100%.
+- **Did `LonghornDiskUnhealthy` or `LonghornNVMeCriticalHealth` fire (`MediaErrors > 0`, `CriticalWarning > 0`, or `AvailableSpare <= 20%`)?**
+  - **YES** → Go to **Mitigation D** (evict Longhorn replicas and drain node for immediate drive replacement).
 
 ## Mitigations
 
@@ -180,6 +200,28 @@ kubectl -n longhorn-system get volumes.longhorn.io -w
 - **Rollback**: If the salvaged replica contains filesystem corruption, scale the workload back to `0` immediately, leave Flux suspended, and recover from
   backups or another replica before restarting writes.
 
+---
+
+### Mitigation D — Evict Longhorn replicas and drain node before replacing a failing disk
+
+- **Blast radius**: Migrates Longhorn replicas and pods off the failing `rpi5-*` node onto the remaining healthy storage nodes (`rpi5-*`).
+- **Preconditions**: At least two other `rpi5-*` storage nodes are `READY=True`, `SCHEDULABLE=True`, and have sufficient free space to hold evicted replicas.
+- **When NOT to use this**: Do not evict or drain if another `rpi5-*` node is already offline or volumes are `degraded` without spare replica targets.
+
+⚠️ **Changes state**:
+
+1. In the Longhorn UI (`https://longhorn.jurczak.site` → **Node** → `<node>` → **Edit node and disks**), disable **Scheduling** and enable
+   **Eviction Requested** on the failing disk, then wait until all replicas finish rebuilding on the remaining `rpi5-*` nodes (`ROBUSTNESS=healthy`).
+2. Cordon and drain the node before powering it down to swap the NVMe drive:
+
+   ```bash
+   kubectl cordon <node>
+   kubectl drain <node> --ignore-daemonsets --delete-emptydir-data
+   ```
+
+- **Confirmation**: `kubectl -n longhorn-system get volumes.longhorn.io` reports `ROBUSTNESS=healthy` for every volume with zero active replicas on `<node>`.
+- **Rollback**: Re-enable scheduling (`kubectl uncordon <node>` and toggle **Scheduling** back on in Longhorn UI) if the disk alert was a false positive.
+
 ## Verification
 
 ```bash
@@ -187,8 +229,9 @@ kubectl -n longhorn-system get volumes.longhorn.io
 kubectl -n longhorn-system get nodes.longhorn.io
 ```
 
-Confirm all attached volumes show `STATE=attached` and `ROBUSTNESS=healthy`, all `rpi5-1..3` nodes show `READY=True` and `SCHEDULABLE=True`, and all 4 Longhorn
-alerts (`LonghornVolumeFaulted`, `LonghornVolumeDegraded`, `LonghornNodeStorageHigh`, `LonghornNodeNotReady`) have cleared in Alertmanager.
+Confirm all attached volumes show `STATE=attached` and `ROBUSTNESS=healthy`, all `rpi5-1..3` nodes show `READY=True` and `SCHEDULABLE=True`, and all Longhorn
+alerts (`LonghornVolumeFaulted`, `LonghornVolumeDegraded`, `LonghornNodeStorageHigh`, `LonghornNodeNotReady`, `LonghornDiskUnhealthy`, `LonghornNVMeWearHigh`,
+`LonghornNVMeSpareLow`, `LonghornNVMeCriticalHealth`) have cleared in Alertmanager.
 
 ## Escalation
 

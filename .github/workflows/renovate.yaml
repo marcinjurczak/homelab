@@ -26,14 +26,40 @@ jobs:
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: "24"
+          cache: npm
+          cache-dependency-path: .github/renovate/package-lock.json
       - name: Install Renovate
-        # renovate: datasource=npm depName=renovate
-        run: npm install -g renovate@45.23.1
+        run: npm ci --prefix .github/renovate --ignore-scripts
+      - name: Check GitHub App credentials
+        id: app-creds
+        env:
+          APP_ID: ${{ secrets.RENOVATE_APP_ID }}
+          APP_KEY: ${{ secrets.RENOVATE_APP_PRIVATE_KEY }}
+        run: |
+          if [ -n "${APP_ID}" ] && [ -n "${APP_KEY}" ]; then
+            echo "enabled=true" >> "${GITHUB_OUTPUT}"
+          else
+            echo "enabled=false" >> "${GITHUB_OUTPUT}"
+          fi
+      - name: Mint GitHub App token
+        id: app-token
+        if: steps.app-creds.outputs.enabled == 'true'
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: ${{ secrets.RENOVATE_APP_ID }}
+          private-key: ${{ secrets.RENOVATE_APP_PRIVATE_KEY }}
       - name: Run Renovate
         env:
           LOG_LEVEL: info
           NODE_OPTIONS: "--max-old-space-size=1536"
           RENOVATE_PLATFORM: github
-          RENOVATE_TOKEN: ${{ secrets.RENOVATE_TOKEN }}
+          RENOVATE_TOKEN: ${{ steps.app-token.outputs.token || secrets.RENOVATE_TOKEN }}
           RENOVATE_GIT_AUTHOR: "Renovate Bot <bot@renovateapp.com>"
-        run: renovate "${GITHUB_REPOSITORY}"
+        run: .github/renovate/node_modules/.bin/renovate "${GITHUB_REPOSITORY}"
+      - name: Notify Discord on failure
+        if: failure()
+        uses: ./.github/actions/notify-discord
+        with:
+          webhook-url: ${{ secrets.CI_DISCORD_WEBHOOK_URL }}
+          workflow-name: ${{ github.workflow }}
+          job-name: renovate

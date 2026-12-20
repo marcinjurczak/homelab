@@ -47,6 +47,10 @@ KIND_CONFIG="${REPO_SRC}/.github/kind/e2e.yaml"
 NODE_IMAGE="kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5"
 # renovate: datasource=docker depName=busybox
 SMOKE_IMAGE="busybox:1.38.0@sha256:a46257e06c82ad85242d0d38077d0a52d9896389ca60a1a59d3463db586e5fa4"
+# Default to ephemeral SOPS Age key + synthetic dummy secrets matching CI.
+# Set E2E_USE_REAL_SOPS=1 only if you explicitly want to test with your local SOPS key.
+E2E_USE_REAL_SOPS="${E2E_USE_REAL_SOPS:-0}"
+E2E_AGE_PUBKEY_FILE="${WORKDIR}/.e2e-age.pub"
 if [ -z "${SOPS_AGE_KEY_FILE:-}" ]; then
   if [ -n "${XDG_CONFIG_HOME:-}" ] && [ -f "${XDG_CONFIG_HOME}/sops/age/keys.txt" ]; then
     SOPS_AGE_KEY_FILE="${XDG_CONFIG_HOME}/sops/age/keys.txt"
@@ -81,6 +85,10 @@ check_deps() {
   need rsync
   need yq
   need curl
+  if [ "${E2E_USE_REAL_SOPS}" != "1" ]; then
+    need age-keygen
+    need sops
+  fi
 }
 
 origin_html_url() {
@@ -163,6 +171,86 @@ sync_and_patch_repo() {
       sed_inplace -E "/^[[:space:]]*- ${comp}[[:space:]]*$/d" "${f}"
     done < <(find . -name "kustomization.yaml" -print0)
   done
+
+  if [ "${E2E_USE_REAL_SOPS}" != "1" ]; then
+    if [ ! -f "${E2E_AGE_PUBKEY_FILE}" ]; then
+      echo "ERROR: Ephemeral Age public key '${E2E_AGE_PUBKEY_FILE}' not found. Run '$0 full' first." >&2
+      return 1
+    fi
+    local age_pubkey
+    age_pubkey="$(cat "${E2E_AGE_PUBKEY_FILE}")"
+    echo "==> Replacing retained secrets with synthetic values encrypted for ephemeral E2E Age key"
+    yq -i '
+      del(.sops, .data) |
+      .stringData = {
+        "LETSENCRYPT_EMAIL": "e2e@example.com",
+        "CLOUDFLARE_EMAIL": "e2e@example.com",
+        "CLUSTER_DOMAIN": "e2e.local"
+      }
+    ' infrastructure/bootstrap/cluster-vars.yaml
+    yq -i '
+      del(.sops, .data) |
+      .stringData = {
+        "admin-user": "e2e-admin",
+        "admin-password": "e2e-dummy-password"
+      }
+    ' infrastructure/observability/kube-prometheus-stack/grafana-secret.yaml
+    yq -i '
+      del(.sops, .data) |
+      .stringData = {
+        "GRAFANA_AUTHENTIK_CLIENT_ID": "e2e-dummy-client-id",
+        "GRAFANA_AUTHENTIK_CLIENT_SECRET": "e2e-dummy-client-secret",
+        "GRAFANA_AUTHENTIK_BASE_URL": "https://auth.e2e.local"
+      }
+    ' infrastructure/observability/kube-prometheus-stack/grafana-authentik-secret.yaml
+    yq -i '
+      del(.sops, .data) |
+      .stringData = {
+        "RUSTFS_ACCESS_KEY": "e2e-dummy-access",
+        "RUSTFS_SECRET_KEY": "e2e-dummy-secret"
+      }
+    ' infrastructure/observability/logging/rustfs/rustfs-secret.yaml
+    yq -i '
+      del(.sops, .data) |
+      .stringData = {
+        "GRAFANA_TOKEN": "e2e-dummy-grafana-token",
+        "MCP_GRAFANA_SERVER_TOKEN": "e2e-dummy-mcp-token"
+      }
+    ' infrastructure/observability/grafana-mcp/grafana-mcp-secret.yaml
+    yq -i '
+      del(.sops, .data) |
+      .stringData = {
+        "token": "e2e-dummy-watchdog-token"
+      }
+    ' infrastructure/observability/kube-prometheus-stack/watchdog-secret.yaml
+    yq -i '
+      del(.sops, .data) |
+      .stringData = {
+        "token": "e2e-dummy-n8n-token"
+      }
+    ' infrastructure/observability/kube-prometheus-stack/alertmanager-n8n-secret.yaml
+    # shellcheck disable=SC2016
+    yq -i '
+      del(.sops, .data) |
+      .stringData = {
+        "htpasswd": "admin:$2y$05$vmiurPmJvHylk78HHFWuruFFVePlit9rZWGA/FbZfTEmNRneGJtha",
+        "oidc-credentials.json": "{\"clientid\":\"e2e-dummy-client-id\",\"clientsecret\":\"e2e-dummy-client-secret\"}"
+      }
+    ' infrastructure/platform/zot/zot-htpasswd-secret.yaml
+
+    local secret_file
+    for secret_file in \
+      infrastructure/bootstrap/cluster-vars.yaml \
+      infrastructure/observability/kube-prometheus-stack/grafana-secret.yaml \
+      infrastructure/observability/kube-prometheus-stack/grafana-authentik-secret.yaml \
+      infrastructure/observability/kube-prometheus-stack/watchdog-secret.yaml \
+      infrastructure/observability/kube-prometheus-stack/alertmanager-n8n-secret.yaml \
+      infrastructure/observability/logging/rustfs/rustfs-secret.yaml \
+      infrastructure/observability/grafana-mcp/grafana-mcp-secret.yaml \
+      infrastructure/platform/zot/zot-htpasswd-secret.yaml; do
+      sops --encrypt --age "${age_pubkey}" --encrypted-regex '^(data|stringData)$' --in-place "${secret_file}"
+    done
+  fi
 }
 
 create_cluster() {
@@ -232,23 +320,49 @@ install_flux_operator() {
   test -n "${version}"
 
   echo "==> Installing flux-operator ${version}"
-  hlm upgrade --install flux-operator oci://ghcr.io/controlplaneio-fluxcd/charts/flux-operator \
-    --version "${version}" \
-    --namespace flux-system \
-    --create-namespace \
-    --wait
+  local attempt
+  for attempt in 1 2 3; do
+    if hlm upgrade --install flux-operator oci://ghcr.io/controlplaneio-fluxcd/charts/flux-operator \
+      --version "${version}" \
+      --namespace flux-system \
+      --create-namespace \
+      --wait; then
+      return 0
+    fi
+    if [ "${attempt}" -eq 3 ]; then
+      return 1
+    fi
+    echo "WARN: flux-operator install failed (attempt ${attempt}/3), retrying in $((attempt * 5))s..." >&2
+    sleep "$((attempt * 5))"
+  done
 }
 
 create_sops_secret() {
   assert_kind_context
-  if [ ! -f "${SOPS_AGE_KEY_FILE}" ]; then
-    echo "==> No age key at ${SOPS_AGE_KEY_FILE}, skipping sops-age secret (set SOPS_AGE_KEY_FILE env if needed)"
+  if [ "${E2E_USE_REAL_SOPS}" = "1" ]; then
+    if [ ! -f "${SOPS_AGE_KEY_FILE}" ]; then
+      echo "==> No age key at ${SOPS_AGE_KEY_FILE}, skipping sops-age secret (set SOPS_AGE_KEY_FILE env if needed)"
+      return
+    fi
+    echo "==> WARNING: Creating sops-age secret from real key ${SOPS_AGE_KEY_FILE} (E2E_USE_REAL_SOPS=1)"
+    kctl -n flux-system create secret generic sops-age \
+      --from-file=age.agekey="${SOPS_AGE_KEY_FILE}" \
+      --dry-run=client -o yaml | kctl apply -f -
     return
   fi
-  echo "==> Creating sops-age secret from ${SOPS_AGE_KEY_FILE}"
+
+  echo "==> Creating ephemeral SOPS age secret for Kind cluster"
+  umask 077
+  mkdir -p "${WORKDIR}"
+  chmod 700 "${WORKDIR}"
+  local tmp_key
+  tmp_key="$(mktemp "${WORKDIR}/.e2e-age.XXXXXX")"
+  age-keygen -o "${tmp_key}" >/dev/null 2>&1
+  age-keygen -y "${tmp_key}" > "${E2E_AGE_PUBKEY_FILE}"
   kctl -n flux-system create secret generic sops-age \
-    --from-file=age.agekey="${SOPS_AGE_KEY_FILE}" \
+    --from-file=age.agekey="${tmp_key}" \
     --dry-run=client -o yaml | kctl apply -f -
+  rm -f "${tmp_key}"
 }
 
 apply_flux_instance_and_sync() {
@@ -283,8 +397,28 @@ wait_for_ready() {
   kctl -n flux-system wait kustomization/bootstrap --for=condition=ready --timeout=3m
   kctl -n flux-system wait kustomization/infra-sources --for=condition=ready --timeout=3m
   kctl -n flux-system wait kustomization/infra-network --for=condition=ready --timeout=5m
+
+  # Ensure MetalLB controller and validating webhook have ready endpoints
+  # before infra-gateway reconciles IPAddressPool/homelab.
+  kctl -n metallb-system wait deployment/metallb-controller \
+    --for=condition=Available \
+    --timeout=3m
+  local _
+  for _ in $(seq 1 30); do
+    if kctl -n metallb-system get endpointslices \
+      -l kubernetes.io/service-name=metallb-webhook-service \
+      -o jsonpath='{.items[*].endpoints[?(@.conditions.ready==true)].addresses[*]}' \
+      | grep -q .; then
+      break
+    fi
+    sleep 2
+  done
+
   kctl -n flux-system wait kustomization/infra-storage --for=condition=ready --timeout=5m
   kctl -n flux-system wait kustomization/infra-controllers --for=condition=ready --timeout=5m
+
+  # Nudge infra-gateway in case its first attempt raced MetalLB webhook startup
+  flx reconcile kustomization infra-gateway --timeout=5m || true
   kctl -n flux-system wait kustomization/infra-gateway --for=condition=ready --timeout=5m
   kctl -n flux-system wait kustomization/infra-observability --for=condition=ready --timeout=10m
   kctl -n flux-system wait kustomization/infra-platform --for=condition=ready --timeout=5m

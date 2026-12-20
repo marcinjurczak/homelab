@@ -12,14 +12,6 @@ on: # yamllint disable-line rule:truthy
   workflow_dispatch:
   pull_request:
     branches: [main]
-    paths:
-      - "apps/**"
-      - "clusters/**"
-      - "infrastructure/**"
-      - "runbooks/**"
-      - "scripts/validate.sh"
-      - "scripts/validate-helm.sh"
-      - ".github/workflows/test.yaml"
   push:
     branches: [main]
     paths:
@@ -29,13 +21,56 @@ on: # yamllint disable-line rule:truthy
       - "runbooks/**"
       - "scripts/validate.sh"
       - "scripts/validate-helm.sh"
+      - ".github/actions/setup-k8s-tools/**"
       - ".github/workflows/test.yaml"
 
 jobs:
-  kustomize:
+  changed-files:
     # Routing guard for honest fork PRs; actual public-repo security boundary for
     # self-hosted ARC runners is GitHub's "Require approval for all outside
     # collaborators" setting + reviewing .github/workflows/** before approving.
+    runs-on: >-
+      ${{ (github.event_name != 'pull_request' ||
+      github.event.pull_request.head.repo.full_name == github.repository) &&
+      'self-hosted' || 'ubuntu-latest' }}
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      kustomize: ${{ steps.filter.outputs.kustomize }}
+      helm: ${{ steps.filter.outputs.helm }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Filter changed paths
+        id: filter
+        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4
+        with:
+          filters: |
+            kustomize:
+              - 'apps/**'
+              - 'clusters/**'
+              - 'infrastructure/**'
+              - 'runbooks/**'
+              - 'scripts/validate.sh'
+              - '.github/actions/setup-k8s-tools/**'
+              - '.github/workflows/test.yaml'
+            helm:
+              - 'apps/**'
+              - 'infrastructure/**'
+              - 'scripts/validate-helm.sh'
+              - '.github/actions/setup-k8s-tools/**'
+              - '.github/workflows/test.yaml'
+
+  kustomize:
+    needs: [changed-files]
+    if: >-
+      ${{ github.event_name == 'workflow_dispatch' ||
+      needs.changed-files.outputs.kustomize == 'true' }}
     runs-on: >-
       ${{ (github.event_name != 'pull_request' ||
       github.event.pull_request.head.repo.full_name == github.repository) &&
@@ -48,71 +83,16 @@ jobs:
           persist-credentials: false
 
       - name: Setup yq, kubeconform, and kustomize
-        env:
-          # renovate: datasource=github-releases depName=mikefarah/yq
-          YQ_VERSION: v4.54.3
-          # renovate: datasource=github-releases depName=yannh/kubeconform
-          KUBECONFORM_VERSION: v0.8.0
-          # renovate: datasource=github-releases depName=kubernetes-sigs/kustomize extractVersion=^kustomize/(?<version>v.*)$
-          KUSTOMIZE_VERSION: v5.8.3
-        run: |
-          case "${RUNNER_ARCH}" in
-            X64) ARCH="amd64" ;;
-            ARM64) ARCH="arm64" ;;
-            *) echo "Unsupported architecture: ${RUNNER_ARCH}" >&2; exit 1 ;;
-          esac
-
-          BIN_DIR="${RUNNER_TEMP}/bin"
-          mkdir -p "${BIN_DIR}"
-
-          YQ_FILE="yq_linux_${ARCH}"
-          curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 \
-            "https://github.com/mikefarah/yq/releases/download/${YQ_VERSION}/checksums_hashes_order" \
-            -o "${RUNNER_TEMP}/yq.order"
-          curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 \
-            "https://github.com/mikefarah/yq/releases/download/${YQ_VERSION}/checksums" \
-            -o "${RUNNER_TEMP}/yq.checksums"
-          YQ_COL="$(awk '$0 == "SHA-256" {print NR + 1}' "${RUNNER_TEMP}/yq.order")"
-          YQ_SHA256="$(awk -v f="${YQ_FILE}" -v c="${YQ_COL}" '$1 == f {print $c}' "${RUNNER_TEMP}/yq.checksums")"
-          test -n "${YQ_SHA256}"
-          curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 \
-            "https://github.com/mikefarah/yq/releases/download/${YQ_VERSION}/${YQ_FILE}" \
-            -o "${BIN_DIR}/yq"
-          echo "${YQ_SHA256}  ${BIN_DIR}/yq" | sha256sum -c -
-
-          KUBECONFORM_FILE="kubeconform-linux-${ARCH}.tar.gz"
-          KUBECONFORM_TAR="${RUNNER_TEMP}/${KUBECONFORM_FILE}"
-          curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 \
-            "https://github.com/yannh/kubeconform/releases/download/${KUBECONFORM_VERSION}/CHECKSUMS" \
-            -o "${RUNNER_TEMP}/kubeconform.checksums"
-          KUBECONFORM_SHA256="$(awk -v f="${KUBECONFORM_FILE}" '$2 == f {print $1}' "${RUNNER_TEMP}/kubeconform.checksums")"
-          test -n "${KUBECONFORM_SHA256}"
-          curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 \
-            "https://github.com/yannh/kubeconform/releases/download/${KUBECONFORM_VERSION}/${KUBECONFORM_FILE}" \
-            -o "${KUBECONFORM_TAR}"
-          echo "${KUBECONFORM_SHA256}  ${KUBECONFORM_TAR}" | sha256sum -c -
-          tar -xz -f "${KUBECONFORM_TAR}" -C "${BIN_DIR}" kubeconform
-
-          KUSTOMIZE_FILE="kustomize_${KUSTOMIZE_VERSION}_linux_${ARCH}.tar.gz"
-          KUSTOMIZE_TAR="${RUNNER_TEMP}/${KUSTOMIZE_FILE}"
-          curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 \
-            "https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize/${KUSTOMIZE_VERSION}/checksums.txt" \
-            -o "${RUNNER_TEMP}/kustomize.checksums"
-          KUSTOMIZE_SHA256="$(awk -v f="${KUSTOMIZE_FILE}" '$2 == f {print $1}' "${RUNNER_TEMP}/kustomize.checksums")"
-          test -n "${KUSTOMIZE_SHA256}"
-          curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 \
-            "https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize/${KUSTOMIZE_VERSION}/${KUSTOMIZE_FILE}" \
-            -o "${KUSTOMIZE_TAR}"
-          echo "${KUSTOMIZE_SHA256}  ${KUSTOMIZE_TAR}" | sha256sum -c -
-          tar -xz -f "${KUSTOMIZE_TAR}" -C "${BIN_DIR}" kustomize
-
-          chmod +x "${BIN_DIR}/yq" "${BIN_DIR}/kubeconform" "${BIN_DIR}/kustomize"
-          echo "${BIN_DIR}" >> "${GITHUB_PATH}"
+        uses: ./.github/actions/setup-k8s-tools
 
       - name: Validate manifests
         run: ./scripts/validate.sh
 
   helm:
+    needs: [changed-files]
+    if: >-
+      ${{ github.event_name == 'workflow_dispatch' ||
+      needs.changed-files.outputs.helm == 'true' }}
     runs-on: [ubuntu-latest]
     timeout-minutes: 15
     steps:
@@ -122,80 +102,29 @@ jobs:
           persist-credentials: false
 
       - name: Setup yq, kubeconform, kustomize, helm, and PyYAML
-        env:
-          # renovate: datasource=github-releases depName=mikefarah/yq
-          YQ_VERSION: v4.54.3
-          # renovate: datasource=github-releases depName=yannh/kubeconform
-          KUBECONFORM_VERSION: v0.8.0
-          # renovate: datasource=github-releases depName=kubernetes-sigs/kustomize extractVersion=^kustomize/(?<version>v.*)$
-          KUSTOMIZE_VERSION: v5.8.3
-          # renovate: datasource=github-releases depName=helm/helm
-          HELM_VERSION: v4.3.3
-        run: |
-          case "${RUNNER_ARCH}" in
-            X64) ARCH="amd64" ;;
-            ARM64) ARCH="arm64" ;;
-            *) echo "Unsupported architecture: ${RUNNER_ARCH}" >&2; exit 1 ;;
-          esac
-
-          BIN_DIR="${RUNNER_TEMP}/bin"
-          mkdir -p "${BIN_DIR}"
-
-          YQ_FILE="yq_linux_${ARCH}"
-          curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 \
-            "https://github.com/mikefarah/yq/releases/download/${YQ_VERSION}/checksums_hashes_order" \
-            -o "${RUNNER_TEMP}/yq.order"
-          curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 \
-            "https://github.com/mikefarah/yq/releases/download/${YQ_VERSION}/checksums" \
-            -o "${RUNNER_TEMP}/yq.checksums"
-          YQ_COL="$(awk '$0 == "SHA-256" {print NR + 1}' "${RUNNER_TEMP}/yq.order")"
-          YQ_SHA256="$(awk -v f="${YQ_FILE}" -v c="${YQ_COL}" '$1 == f {print $c}' "${RUNNER_TEMP}/yq.checksums")"
-          test -n "${YQ_SHA256}"
-          curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 \
-            "https://github.com/mikefarah/yq/releases/download/${YQ_VERSION}/${YQ_FILE}" \
-            -o "${BIN_DIR}/yq"
-          echo "${YQ_SHA256}  ${BIN_DIR}/yq" | sha256sum -c -
-
-          KUBECONFORM_FILE="kubeconform-linux-${ARCH}.tar.gz"
-          KUBECONFORM_TAR="${RUNNER_TEMP}/${KUBECONFORM_FILE}"
-          curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 \
-            "https://github.com/yannh/kubeconform/releases/download/${KUBECONFORM_VERSION}/CHECKSUMS" \
-            -o "${RUNNER_TEMP}/kubeconform.checksums"
-          KUBECONFORM_SHA256="$(awk -v f="${KUBECONFORM_FILE}" '$2 == f {print $1}' "${RUNNER_TEMP}/kubeconform.checksums")"
-          test -n "${KUBECONFORM_SHA256}"
-          curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 \
-            "https://github.com/yannh/kubeconform/releases/download/${KUBECONFORM_VERSION}/${KUBECONFORM_FILE}" \
-            -o "${KUBECONFORM_TAR}"
-          echo "${KUBECONFORM_SHA256}  ${KUBECONFORM_TAR}" | sha256sum -c -
-          tar -xz -f "${KUBECONFORM_TAR}" -C "${BIN_DIR}" kubeconform
-
-          KUSTOMIZE_FILE="kustomize_${KUSTOMIZE_VERSION}_linux_${ARCH}.tar.gz"
-          KUSTOMIZE_TAR="${RUNNER_TEMP}/${KUSTOMIZE_FILE}"
-          curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 \
-            "https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize/${KUSTOMIZE_VERSION}/checksums.txt" \
-            -o "${RUNNER_TEMP}/kustomize.checksums"
-          KUSTOMIZE_SHA256="$(awk -v f="${KUSTOMIZE_FILE}" '$2 == f {print $1}' "${RUNNER_TEMP}/kustomize.checksums")"
-          test -n "${KUSTOMIZE_SHA256}"
-          curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 \
-            "https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize/${KUSTOMIZE_VERSION}/${KUSTOMIZE_FILE}" \
-            -o "${KUSTOMIZE_TAR}"
-          echo "${KUSTOMIZE_SHA256}  ${KUSTOMIZE_TAR}" | sha256sum -c -
-          tar -xz -f "${KUSTOMIZE_TAR}" -C "${BIN_DIR}" kustomize
-
-          HELM_FILE="helm-${HELM_VERSION}-linux-${ARCH}.tar.gz"
-          HELM_TAR="${RUNNER_TEMP}/${HELM_FILE}"
-          HELM_SHA256="$(curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 \
-            "https://get.helm.sh/${HELM_FILE}.sha256sum" | awk '{print $1}')"
-          test -n "${HELM_SHA256}"
-          curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 \
-            "https://get.helm.sh/${HELM_FILE}" \
-            -o "${HELM_TAR}"
-          echo "${HELM_SHA256}  ${HELM_TAR}" | sha256sum -c -
-          tar -xz -f "${HELM_TAR}" --strip-components=1 -C "${BIN_DIR}" "linux-${ARCH}/helm"
-
-          chmod +x "${BIN_DIR}/yq" "${BIN_DIR}/kubeconform" "${BIN_DIR}/kustomize" "${BIN_DIR}/helm"
-          echo "${BIN_DIR}" >> "${GITHUB_PATH}"
-          python3 -c "import yaml" 2>/dev/null || pip install --quiet pyyaml
+        uses: ./.github/actions/setup-k8s-tools
+        with:
+          install-helm: "true"
+          ensure-pyyaml: "true"
 
       - name: Render and validate HelmReleases
         run: ./scripts/validate-helm.sh
+
+  test:
+    needs: [changed-files, kustomize, helm]
+    if: always()
+    runs-on: >-
+      ${{ (github.event_name != 'pull_request' ||
+      github.event.pull_request.head.repo.full_name == github.repository) &&
+      'self-hosted' || 'ubuntu-latest' }}
+    timeout-minutes: 5
+    steps:
+      - name: Check test results
+        env:
+          RESULTS: ${{ toJSON(needs.*.result) }}
+        run: |
+          echo "Test job results: ${RESULTS}"
+          if echo "${RESULTS}" | grep -qE '"(failure|cancelled)"'; then
+            echo "One or more test jobs failed or were cancelled."
+            exit 1
+          fi

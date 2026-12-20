@@ -1,0 +1,5 @@
+pathspec==1.1.1
+    # via yamllint
+pyyaml==6.0.5
+    # via yamllint
+yamllint==1.38.0

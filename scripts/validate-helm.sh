@@ -7,12 +7,13 @@ set -euo pipefail
 #
 # Prerequisites: yq >= 4.50, helm >= 3.14, kustomize >= 5.8, kubeconform >= 0.7, python3 (PyYAML)
 
-KUBE_VERSION="1.36.5"
-SCHEMA_DIR="/tmp/flux-crd-schemas"
+# renovate: datasource=github-releases depName=kubernetes/kubernetes extractVersion=^v(?<version>[0-9]+\.[0-9]+\.[0-9]+)$
+KUBE_VERSION="1.37.0"
 # renovate: datasource=github-releases depName=controlplaneio-fluxcd/flux-operator
 FLUX_OPERATOR_SCHEMA_VERSION="v0.63.1"
 # renovate: datasource=github-releases depName=fluxcd/flux2
 FLUX2_SCHEMA_VERSION="v2.10.1"
+SCHEMA_DIR="/tmp/flux-crd-schemas/${FLUX_OPERATOR_SCHEMA_VERSION}-${FLUX2_SCHEMA_VERSION}"
 EXCLUDE_DIRS=(
   "apps/minecraft/"
   "apps/nextcloud/"
@@ -60,7 +61,11 @@ if [[ ! -d "${SCHEMA_DIR}/master-standalone-strict" ]]; then
   tar zxf "${TMP_DIR}/flux2.tar.gz" -C "${schema_tmp}"
 
   mkdir -p "${SCHEMA_DIR}"
-  mv "${schema_tmp}" "${SCHEMA_DIR}/master-standalone-strict"
+  mv "${schema_tmp}" "${SCHEMA_DIR}/master-standalone-strict" 2>/dev/null || true
+  if [[ ! -d "${SCHEMA_DIR}/master-standalone-strict" ]]; then
+    echo "ERROR - Failed to populate Flux OpenAPI schemas in ${SCHEMA_DIR}" >&2
+    exit 1
+  fi
 fi
 
 python3 - "${TMP_DIR}" "${EXCLUDE_DIRS[@]}" <<'PY'
@@ -192,6 +197,7 @@ for entry in "${RELEASES[@]}"; do
   err_file="${TMP_DIR}/helm.err"
   max_attempts=5
   attempt=1
+  skip_schema=0
   while true; do
     if "${cmd[@]}" >"${rendered_file}" 2>"${err_file}"; then
       if [[ -s "${err_file}" ]]; then
@@ -200,10 +206,11 @@ for entry in "${RELEASES[@]}"; do
       break
     fi
     cat "${err_file}" >&2
-    if grep -qE 'external schema .ref resolution is not supported' "${err_file}"; then
+    if (( skip_schema == 0 )) && grep -qE 'external schema .ref resolution is not supported' "${err_file}"; then
       echo "WARN - ${ns}/${name} chart schema uses unsupported external ref under Helm >= 4.3.3; retrying with --skip-schema-validation" >&2
-      "${cmd[@]}" --skip-schema-validation >"${rendered_file}"
-      break
+      cmd+=(--skip-schema-validation)
+      skip_schema=1
+      continue
     fi
     if (( attempt < max_attempts )) && grep -qE 'failed to fetch|618 jwt:expired|connection reset|TLS handshake timeout|EOF|50[0234]' "${err_file}"; then
       sleep_sec=$(( attempt * 2 ))

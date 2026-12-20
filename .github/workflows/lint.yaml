@@ -49,13 +49,16 @@ jobs:
           filters: |
             actions:
               - '.github/workflows/**'
+              - '.github/actions/**'
             ansible:
               - 'ansible/**'
               - '.ansible-lint'
+              - '.github/linters/ansible-requirements.txt'
             markdown:
               - '*.md'
               - '**/*.md'
               - '.markdownlint.yaml'
+              - '.github/linters/markdown/**'
             shell:
               - '*.sh'
               - '**/*.sh'
@@ -71,6 +74,7 @@ jobs:
               - '**/*.yml'
               - '**/*.yaml'
               - '.yamllint'
+              - '.github/linters/yamllint-requirements.txt'
             workflow:
               - '.github/workflows/lint.yaml'
 
@@ -135,10 +139,11 @@ jobs:
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.15"
+          cache: pip
+          cache-dependency-path: .github/linters/ansible-requirements.txt
       - name: Install ansible-lint
         run: |
-          # renovate: datasource=pypi depName=ansible-lint
-          pip install ansible-lint==26.11.1
+          pip install -r .github/linters/ansible-requirements.txt
           ansible-galaxy collection install -r ansible/requirements/common.yaml
       - name: Lint Ansible
         run: ansible-lint ansible/
@@ -184,11 +189,12 @@ jobs:
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 26
+          cache: npm
+          cache-dependency-path: .github/linters/markdown/package-lock.json
       - name: Install markdownlint-cli
-        # renovate: datasource=npm depName=markdownlint-cli
-        run: npm install -g markdownlint-cli@0.50.1
+        run: npm ci --prefix .github/linters/markdown --ignore-scripts
       - name: Lint Markdown
-        run: markdownlint "**/*.md"
+        run: .github/linters/markdown/node_modules/.bin/markdownlint "**/*.md"
 
   shell:
     needs: [changed-files]
@@ -223,9 +229,10 @@ jobs:
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.15"
+          cache: pip
+          cache-dependency-path: .github/linters/yamllint-requirements.txt
       - name: Install yamllint
-        # renovate: datasource=pypi depName=yamllint
-        run: pip install yamllint==1.38.0
+        run: pip install -r .github/linters/yamllint-requirements.txt
       - name: Lint YAML
         run: yamllint .
 
@@ -241,22 +248,19 @@ jobs:
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.15"
+          cache: pip
+          cache-dependency-path: .github/linters/codespell-requirements.txt
       - name: Install codespell
-        # renovate: datasource=pypi depName=codespell
-        run: pip install codespell==2.4.3
+        run: pip install -r .github/linters/codespell-requirements.txt
       - name: Spellcheck
         run: codespell .
 
   secrets:
-    runs-on: >-
-      ${{ (github.event_name != 'pull_request' ||
-      github.event.pull_request.head.repo.full_name == github.repository) &&
-      'self-hosted' || 'ubuntu-latest' }}
+    runs-on: [ubuntu-latest]
     timeout-minutes: 10
     permissions:
       contents: read
       pull-requests: read
-      security-events: write
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -268,33 +272,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Verify all Kubernetes Secrets are SOPS-encrypted
-        run: |
-          python3 - <<'EOF'
-          import pathlib, re, subprocess, sys
-          failed = []
-          for f in subprocess.check_output(["git", "ls-files", "*.yaml", "*.yml"]).decode().splitlines():
-              txt = pathlib.Path(f).read_text(errors="ignore")
-              if re.search(r"(?m)^kind:\s*Secret\s*$", txt):
-                  if not re.search(r"(?m)^sops:\s*$", txt):
-                      failed.append(f"{f}: missing sops metadata block")
-                      continue
-                  in_data = False
-                  for i, line in enumerate(txt.splitlines(), 1):
-                      if re.match(r"^(data|stringData):\s*$", line):
-                          in_data = True
-                          continue
-                      if in_data and line and not line.startswith(" "):
-                          in_data = False
-                      if in_data and ":" in line and not line.lstrip().startswith("#"):
-                          _, val = line.split(":", 1)
-                          val = val.strip()
-                          if val and "ENC[AES256_GCM," not in val:
-                              failed.append(f"{f}:{i}: unencrypted secret value")
-          if failed:
-              print("\n".join(failed), file=sys.stderr)
-              sys.exit(1)
-          print("All tracked Kubernetes Secrets are SOPS-encrypted.")
-          EOF
+        run: python3 scripts/check-sops.py
 
   lint:
     needs:

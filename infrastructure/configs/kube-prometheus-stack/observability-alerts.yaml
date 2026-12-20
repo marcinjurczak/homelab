@@ -74,7 +74,7 @@ spec:
             description: >-
               Alertmanager recorded {{ $value | printf "%.0f" }} failed {{ $labels.integration }}
               notification deliveries over the last 15m.
-            runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/logging-pipeline-degraded.md
+            runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/observability-self-monitoring-degraded.md
 
         - alert: PrometheusScrapePoolEmpty
           # Symptom: a ServiceMonitor/PodMonitor selector matched 0 targets (e.g. label mismatch)
@@ -87,7 +87,7 @@ spec:
             description: >-
               Scrape pool {{ $labels.scrape_job }} has discovered 0 active targets for 15m.
               Check the corresponding ServiceMonitor/PodMonitor selector labels and target pods.
-            runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/logging-pipeline-degraded.md
+            runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/observability-self-monitoring-degraded.md
 
         - alert: GatusDown
           # Symptom: Gatus uptime monitor is unreachable by Prometheus
@@ -99,7 +99,7 @@ spec:
             summary: Gatus health monitor is down
             description: >-
               Prometheus has been unable to scrape Gatus (gatus/gatus) for 10m.
-            runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/logging-pipeline-degraded.md
+            runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/observability-self-monitoring-degraded.md
 
         - alert: ZotDown
           # Symptom: Zot OCI registry and pull-through mirror is unreachable by Prometheus
@@ -112,7 +112,7 @@ spec:
             description: >-
               Prometheus has been unable to scrape Zot (zot/zot) for 10m.
               Container image pulls from homelab/** and pull-through mirror may be impacted.
-            runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/logging-pipeline-degraded.md
+            runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/zot-registry-degraded.md
 
         - alert: ZotHigh5xxRate
           # Symptom: Zot OCI registry returning >5% HTTP 5xx responses
@@ -127,4 +127,4 @@ spec:
             summary: Zot OCI registry returning >5% HTTP 5xx
             description: >-
               Zot returned HTTP 5xx on {{ $value | humanizePercentage }} of requests over the last 10m.
-            runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/logging-pipeline-degraded.md
+            runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/zot-registry-degraded.md

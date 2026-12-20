@@ -87,6 +87,7 @@ jobs:
         with:
           cluster_name: flux
           config: .github/kind/e2e.yaml
+          # renovate: datasource=github-releases depName=kubernetes-sigs/kind
           version: v0.33.0
           # renovate: datasource=docker depName=kindest/node
           node_image: kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
@@ -98,11 +99,20 @@ jobs:
         run: |
           FLUX_OPERATOR_VERSION=$(yq 'select(.metadata.name == "flux-operator") | .spec.ref.tag' infrastructure/sources/oci-repositories.yaml)
           test -n "${FLUX_OPERATOR_VERSION}"
-          helm install flux-operator oci://ghcr.io/controlplaneio-fluxcd/charts/flux-operator \
-            --version "${FLUX_OPERATOR_VERSION}" \
-            --namespace flux-system \
-            --create-namespace \
-            --wait
+          for attempt in 1 2 3; do
+            if helm upgrade --install flux-operator oci://ghcr.io/controlplaneio-fluxcd/charts/flux-operator \
+              --version "${FLUX_OPERATOR_VERSION}" \
+              --namespace flux-system \
+              --create-namespace \
+              --wait; then
+              break
+            fi
+            if [ "${attempt}" -eq 3 ]; then
+              exit 1
+            fi
+            echo "WARN: flux-operator install failed (attempt ${attempt}/3), retrying in $((attempt * 5))s..." >&2
+            sleep "$((attempt * 5))"
+          done
 
       - name: Create ephemeral SOPS age secret
         run: |
@@ -466,3 +476,11 @@ jobs:
             echo "--- deploy/${deploy} ---"
             kubectl -n flux-system logs "deploy/${deploy}" --tail=100 || true
           done
+
+      - name: Notify Discord on failure
+        if: failure() && github.ref == 'refs/heads/main'
+        uses: ./.github/actions/notify-discord
+        with:
+          webhook-url: ${{ secrets.CI_DISCORD_WEBHOOK_URL }}
+          workflow-name: ${{ github.workflow }}
+          job-name: kubernetes

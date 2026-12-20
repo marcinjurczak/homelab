@@ -1,0 +1,7 @@
+{
+  "name": "homelab-renovate",
+  "private": true,
+  "dependencies": {
+    "renovate": "45.23.1"
+  }
+}

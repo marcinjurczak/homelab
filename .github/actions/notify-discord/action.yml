@@ -1,0 +1,61 @@
+---
+name: Notify Discord on CI failure
+description: Sends a Discord webhook embed for failed unattended CI runs
+
+inputs:
+  webhook-url:
+    description: Discord webhook URL
+    required: false
+    default: ""
+  workflow-name:
+    description: Workflow name
+    required: true
+  job-name:
+    description: Failing job or check name
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Send Discord failure alert
+      shell: bash
+      env:
+        WEBHOOK_URL: ${{ inputs.webhook-url }}
+        WORKFLOW_NAME: ${{ inputs.workflow-name }}
+        JOB_NAME: ${{ inputs.job-name }}
+        REPO: ${{ github.repository }}
+        REF_NAME: ${{ github.ref_name }}
+        SHA_SHORT: ${{ github.sha }}
+        EVENT_NAME: ${{ github.event_name }}
+        RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      run: |
+        set -euo pipefail
+        if [ -z "${WEBHOOK_URL}" ]; then
+          echo "CI_DISCORD_WEBHOOK_URL not configured; skipping Discord alert."
+          exit 0
+        fi
+        PAYLOAD="$(python3 - <<'PY'
+        import json, os
+
+        title = f"CI Failed: {os.environ['WORKFLOW_NAME']} ({os.environ['JOB_NAME']})"
+        sha = os.environ["SHA_SHORT"][:7]
+        desc = (
+            f"Repository: `{os.environ['REPO']}`\n"
+            f"Branch: `{os.environ['REF_NAME']}`\n"
+            f"Event: `{os.environ['EVENT_NAME']}`\n"
+            f"Commit: `{sha}`"
+        )
+        print(json.dumps({
+            "embeds": [{
+                "title": title,
+                "url": os.environ["RUN_URL"],
+                "description": desc,
+                "color": 15158332,
+            }]
+        }))
+        PY
+        )"
+        curl -fsS --retry 3 --retry-delay 2 \
+          -H "Content-Type: application/json" \
+          -d "${PAYLOAD}" \
+          "${WEBHOOK_URL}" >/dev/null

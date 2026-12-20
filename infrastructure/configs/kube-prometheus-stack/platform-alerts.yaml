@@ -62,6 +62,60 @@ spec:
               Longhorn reports node {{ $labels.node }} ready condition == 0 for 10m.
             runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/longhorn-degraded-volume.md
 
+        - alert: LonghornDiskUnhealthy
+          # Symptom: Longhorn SMART health check reports a storage disk unhealthy (0 = unhealthy, 1 = healthy)
+          expr: min by (node, disk) (longhorn_disk_health) == 0
+          for: 15m
+          labels:
+            severity: critical
+          annotations:
+            summary: Longhorn disk on {{ $labels.node }} is unhealthy
+            description: >-
+              Longhorn reports SMART health == 0 (unhealthy) for disk {{ $labels.disk }} on node {{ $labels.node }}
+              for 15m. Inspect NVMe/SATA SMART attributes and plan immediate drive replacement.
+            runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/longhorn-degraded-volume.md
+
+        - alert: LonghornNVMeWearHigh
+          # Symptom: NVMe SMART PercentageUsed >= 85% approaches manufacturer TBW endurance limit
+          expr: max by (node, disk) (longhorn_disk_health_attribute_raw{attribute="PercentageUsed"}) >= 85
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: NVMe disk on {{ $labels.node }} wear is at {{ $value | printf "%.0f" }}%
+            description: >-
+              NVMe disk {{ $labels.disk }} on node {{ $labels.node }} has reached {{ $value | printf "%.0f" }}%
+              SMART PercentageUsed. Plan a proactive drive replacement and check for runaway disk writes.
+            runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/longhorn-degraded-volume.md
+
+        - alert: LonghornNVMeSpareLow
+          # Symptom: NVMe SMART AvailableSpare dropped below 80% (threshold is 10%)
+          expr: min by (node, disk) (longhorn_disk_health_attribute_raw{attribute="AvailableSpare"}) < 80
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: NVMe disk on {{ $labels.node }} available spare blocks at {{ $value | printf "%.0f" }}%
+            description: >-
+              NVMe disk {{ $labels.disk }} on node {{ $labels.node }} has only {{ $value | printf "%.0f" }}%
+              SMART AvailableSpare remaining. Monitor closely and plan drive replacement.
+            runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/longhorn-degraded-volume.md
+
+        - alert: LonghornNVMeCriticalHealth
+          # Symptom: NVMe SMART hardware failure indicator (MediaErrors > 0, CriticalWarning > 0, or AvailableSpare <= 20%)
+          expr: >-
+            (max by (node, disk, attribute) (longhorn_disk_health_attribute_raw{attribute=~"MediaErrors|CriticalWarning"}) > 0)
+            or (min by (node, disk, attribute) (longhorn_disk_health_attribute_raw{attribute="AvailableSpare"}) <= 20)
+          for: 10m
+          labels:
+            severity: critical
+          annotations:
+            summary: NVMe disk on {{ $labels.node }} critical SMART error ({{ $labels.attribute }})
+            description: >-
+              NVMe disk {{ $labels.disk }} on node {{ $labels.node }} reported SMART
+              {{ $labels.attribute }}={{ $value | printf "%.0f" }} for 10m. Drain node and replace the drive.
+            runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/longhorn-degraded-volume.md
+
     - name: dns-health
       rules:
         - alert: CoreDNSHighServfailRate

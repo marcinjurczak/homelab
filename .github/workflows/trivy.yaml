@@ -14,6 +14,12 @@ on: # yamllint disable-line rule:truthy
     - cron: "30 5 * * 1"
   pull_request:
     branches: [main]
+  push:
+    branches: [main]
+    paths:
+      - "apps/**"
+      - "infrastructure/**"
+      - ".github/workflows/trivy.yaml"
 
 jobs:
   changed-files:
@@ -57,15 +63,10 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+      - name: Setup Trivy
+        uses: aquasecurity/setup-trivy@81e514348e19b6112ce2a7e3ecbafe19c1e1f567 # v0.3.1
       - name: Run Trivy misconfiguration scan (SARIF - CRITICAL & HIGH)
-        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
-        with:
-          scan-type: config
-          scan-ref: .
-          severity: CRITICAL,HIGH
-          exit-code: "0"
-          format: sarif
-          output: trivy-config.sarif
+        run: trivy config --severity CRITICAL,HIGH --format sarif -o trivy-config.sarif .
       - name: Upload Trivy config SARIF to GitHub Code Scanning
         if: >-
           always() && (github.event_name != 'pull_request' ||
@@ -75,16 +76,10 @@ jobs:
           sarif_file: trivy-config.sarif
           category: trivy-config
       - name: Run Trivy misconfiguration scan (CRITICAL - blocking)
-        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
-        with:
-          scan-type: config
-          scan-ref: .
-          severity: CRITICAL
-          exit-code: "1"
-          format: table
+        run: trivy config --severity CRITICAL --exit-code 1 --format table .
 
   image-scan:
-    if: github.event_name != 'pull_request'
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: [ubuntu-latest]
     timeout-minutes: 30
     permissions:

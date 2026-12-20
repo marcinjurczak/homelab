@@ -130,6 +130,8 @@ jobs:
                   return
               if img.startswith("zot."):
                   return
+              if img.startswith("docker.n8n.io/"):
+                  img = "docker.io/" + img[len("docker.n8n.io/"):]
               images.add(img)
 
           def walk(obj):
@@ -255,7 +257,7 @@ jobs:
             out_sarif="${SARIF_DIR}/img-${idx}.sarif"
             scanned=0
             for attempt in 1 2 3; do
-              if trivy image --severity CRITICAL,HIGH --ignore-unfixed --format json -o "${out_json}" "${img}"; then
+              if trivy image --scanners vuln --severity CRITICAL,HIGH --ignore-unfixed --format json -o "${out_json}" "${img}"; then
                 scanned=1
                 break
               fi

@@ -1,17 +1,19 @@
 # Operational Runbooks
 
-Concise incident-response procedures for alerts fired by Prometheus and Alertmanager in this homelab cluster.
+Concise 03:00 incident-response procedures for alerts fired by Prometheus and Alertmanager in this homelab cluster.
 
 ## Index
 
-| Runbook | Alerts Covered | Primary Scope |
-| --- | --- | --- |
-| [Flux Reconciliation Failure](flux-reconciliation-failure.md) | `FluxReconciliationFailure`, `FluxReconciliationStuck`, `FluxResourceSuspended`, `FluxControllerReconcileErrors`, `FluxInstanceNotReady`, `FluxControllerDown` | `flux-system` GitOps controllers & Kustomizations |
-| [Node Temperature High](node-temperature-high.md) | `NodeTemperatureHigh` | Hardware thermal sensors on `minipc-*` and `rpi*` nodes |
-| [Longhorn Degraded Volume](longhorn-degraded-volume.md) | Longhorn volume/node degradation alerts | `longhorn-system` replicated block storage |
-| [CNPG Database Unhealthy](cnpg-database-unhealthy.md) | `CNPGClusterDown`, `CNPGClusterNotReady`, `CNPGHighConnectionUsage`, `CNPGDeadlocksDetected`, `CNPGHighLongRunningTransactions` | `cnpg-system` and PostgreSQL clusters |
-| [CNPG Major Upgrade Failed](cnpg-major-upgrade-failed.md) | `CNPGMajorUpgradeFailed`, `CNPGMajorUpgradeStuck`, `CNPGClusterNotReady` | Stuck/failed CNPG in-place major version upgrades (verified 2026-12-01) |
-| [Cert-Manager Expiry](cert-manager-expiry.md) | `CertManagerCertExpiringSoon`, `CertManagerCertNotReady`, `CertManagerAbsent` | `cert-manager` wildcard TLS issuance & Reflector sync |
-| [DNS Degraded](dns-degraded.md) | `CoreDNSDown`, `BlockyDown`, `BlockyUpstreamErrors` | Cluster CoreDNS & LAN Blocky HA VIPs (`192.168.0.212`/`.213`) |
-| [Logging Pipeline Degraded](logging-pipeline-degraded.md) | `LokiChunkFlushFailures`, `LokiDiscardingLogs`, `AlloyDroppedLogEntries`, `AlloyNodeJournalSilent`, `AlertmanagerNotificationFailures`, `PrometheusScrapePoolEmpty`, `GatusDown`, `ZotDown`, `ZotHigh5xxRate` | `logging` (Loki/Alloy/RustFS), `monitoring`, `gatus`, and `zot` |
-| [Traefik High 5xx / Latency](traefik-5xx.md) | `TraefikServiceHigh5xxRate`, `TraefikEntrypointHighLatency` | `traefik` ingress (`192.168.0.211`), Authentik ForwardAuth & backends |
+| Runbook | Severity | Alerts Covered | Primary Scope | Owner | Last verified |
+| --- | --- | --- | --- | --- | --- |
+| [Flux Reconciliation Failure](flux-reconciliation-failure.md) | SEV2–SEV3 | `FluxReconciliationFailure`, `FluxReconciliationStuck`, `FluxResourceSuspended`, `FluxControllerReconcileErrors`, `FluxInstanceNotReady`, `FluxControllerDown` | `flux-system` GitOps controllers & Kustomizations | Homelab platform operator | 2026-12-20 |
+| [Node Temperature High](node-temperature-high.md) | SEV2–SEV3 | `NodeTemperatureHigh` | Hardware thermal sensors on `minipc-*` and `rpi*` nodes | Homelab platform operator | 2026-12-20 |
+| [Longhorn Degraded Volume](longhorn-degraded-volume.md) | SEV1–SEV3 | `LonghornVolumeFaulted`, `LonghornVolumeDegraded`, `LonghornNodeStorageHigh`, `LonghornNodeNotReady` | `longhorn-system` replicated block storage (`rpi5-1..3`) | Homelab platform operator | 2026-12-20 |
+| [CNPG Database Unhealthy](cnpg-database-unhealthy.md) | SEV1–SEV3 | `CNPGClusterDown`, `CNPGClusterNotReady`, `CNPGHighConnectionUsage`, `CNPGDeadlocksDetected`, `CNPGHighLongRunningTransactions` | `cnpg-system` and 8 PostgreSQL clusters | Homelab platform operator | 2026-12-20 |
+| [CNPG Major Upgrade Failed](cnpg-major-upgrade-failed.md) | SEV1–SEV2 | `CNPGMajorUpgradeFailed`, `CNPGMajorUpgradeStuck`, `CNPGClusterNotReady` | Stuck/failed CNPG in-place major version upgrades | Homelab platform operator | 2026-12-01 |
+| [Cert-Manager Expiry](cert-manager-expiry.md) | SEV1–SEV2 | `CertManagerCertExpiringSoon`, `CertManagerCertExpiryCritical`, `CertManagerCertNotReady`, `CertManagerAbsent` | `cert-manager` wildcard TLS issuance & Reflector sync | Homelab platform operator | 2026-12-20 |
+| [DNS Degraded](dns-degraded.md) | SEV1–SEV3 | `CoreDNSDown`, `CoreDNSHighServfailRate`, `BlockyDown`, `BlockyUpstreamErrors`, `BlockyHighErrorRate`, `BlockyListRefreshStale` | Cluster CoreDNS & LAN Blocky HA VIPs (`192.168.0.212`/`.213`) | Homelab platform operator | 2026-12-20 |
+| [Logging Pipeline Degraded](logging-pipeline-degraded.md) | SEV2–SEV3 | `LokiChunkFlushFailures`, `LokiDiscardingLogs`, `AlloyDroppedLogEntries`, `AlloyNodeJournalSilent` | `logging` namespace (Loki, RustFS S3, Alloy DaemonSet) | Homelab platform operator | 2026-12-20 |
+| [Observability Self-Monitoring Degraded](observability-self-monitoring-degraded.md) | SEV1–SEV3 | `AlertmanagerNotificationFailures`, `PrometheusScrapePoolEmpty`, `GatusDown` | Alertmanager delivery, Prometheus scrape pools & Gatus | Homelab platform operator | 2026-12-20 |
+| [Zot Registry Degraded](zot-registry-degraded.md) | SEV2–SEV3 | `ZotDown`, `ZotHigh5xxRate` | `zot` OCI container registry & pull-through cache | Homelab platform operator | 2026-12-20 |
+| [Traefik High 5xx / Latency](traefik-5xx.md) | SEV1–SEV2 | `TraefikServiceHigh5xxRate`, `TraefikEntrypointHighLatency` | `traefik` ingress (`192.168.0.211`), Authentik ForwardAuth & backends | Homelab platform operator | 2026-12-20 |

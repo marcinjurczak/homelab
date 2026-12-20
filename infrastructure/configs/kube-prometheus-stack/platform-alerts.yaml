@@ -50,6 +50,18 @@ spec:
               Longhorn storage on node {{ $labels.node }} is at {{ $value | humanizePercentage }}.
             runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/longhorn-degraded-volume.md
 
+        - alert: LonghornNodeNotReady
+          # Symptom: a Longhorn node manager is not Ready (offline or storage disk fault)
+          expr: longhorn_node_status{condition="ready"} == 0
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: Longhorn node {{ $labels.node }} is not Ready
+            description: >-
+              Longhorn reports node {{ $labels.node }} ready condition == 0 for 10m.
+            runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/longhorn-degraded-volume.md
+
     - name: dns-health
       rules:
         - alert: CoreDNSHighServfailRate
@@ -89,4 +101,49 @@ spec:
             summary: Blocky DNS proxy experiencing elevated errors
             description: >-
               Blocky is logging {{ $value | printf "%.2f" }} DNS errors/sec over the last 10m.
+            runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/dns-degraded.md
+
+        - alert: CoreDNSDown
+          # Symptom: cluster DNS unreachable or 0 available CoreDNS replicas
+          expr: >-
+            absent(up{namespace="kube-system", job="coredns"} == 1)
+            or (kube_deployment_status_replicas_available{namespace="kube-system", deployment="coredns"} == 0)
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: CoreDNS cluster DNS is down
+            description: >-
+              CoreDNS has 0 available replicas or Prometheus cannot scrape job="coredns" for 5m.
+            runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/dns-degraded.md
+
+        - alert: BlockyDown
+          # Symptom: LAN/split-horizon DNS unreachable or 0 available Blocky replicas
+          expr: >-
+            absent(up{namespace="blocky", job="blocky-http"} == 1)
+            or (kube_deployment_status_replicas_available{namespace="blocky", deployment="blocky"} == 0)
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: Blocky DNS proxy is down
+            description: >-
+              Blocky has 0 available replicas or Prometheus cannot scrape blocky/blocky-http for 5m.
+            runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/dns-degraded.md
+
+        - alert: BlockyUpstreamErrors
+          # Symptom: >5% of Blocky DNS queries are failing even during low nighttime traffic
+          # (complements BlockyHighErrorRate which catches absolute >0.1/s spikes)
+          expr: >-
+            (sum(rate(blocky_error_total[5m]))
+            / clamp_min(sum(rate(blocky_query_total[5m])), 0.001)) > 0.05
+            and sum(rate(blocky_query_total[5m])) > 0.1
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: Blocky upstream DNS error ratio above 5%
+            description: >-
+              Blocky failed {{ $value | humanizePercentage }} of DNS queries over the last 10m.
+              Check WAN connectivity and upstream DoT/DoH resolvers (1.1.1.1/9.9.9.9).
             runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/dns-degraded.md

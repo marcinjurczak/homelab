@@ -48,3 +48,17 @@ spec:
               cert-manager reports certificate {{ $labels.exported_namespace }}/{{ $labels.name }}
               has not been Ready=True for 30m.
             runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/cert-manager-expiry.md
+
+        - alert: CertManagerAbsent
+          # Symptom: cert-manager controller down or metrics unscraped (would blind expiry alerts)
+          expr: >-
+            absent(up{namespace="cert-manager", job="cert-manager"} == 1)
+            or (kube_deployment_status_replicas_available{namespace="cert-manager", deployment="cert-manager"} == 0)
+          for: 10m
+          labels:
+            severity: critical
+          annotations:
+            summary: cert-manager controller is absent or down
+            description: >-
+              cert-manager has 0 available replicas or Prometheus cannot scrape cert-manager/cert-manager for 10m.
+            runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/cert-manager-expiry.md

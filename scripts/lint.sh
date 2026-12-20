@@ -27,6 +27,7 @@ fi
 run_linter "Linting YAML" yamllint .
 run_linter "Spellchecking" codespell .
 run_linter "Secret Scanning" gitleaks detect --source . --config .gitleaks.toml
+run_linter "Verifying SOPS Secrets" python3 scripts/check-sops.py
 
 echo ""
 if [ "$exit_code" -ne 0 ]; then

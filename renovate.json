@@ -41,6 +41,11 @@
       "/(^|/)ansible/requirements/.+\\.ya?ml$/"
     ]
   },
+  "pip_requirements": {
+    "managerFilePatterns": [
+      "/(^|/)\\.github/linters/.+-requirements\\.txt$/"
+    ]
+  },
   "customManagers": [
     {
       "customType": "regex",
@@ -56,9 +61,10 @@
     },
     {
       "customType": "regex",
-      "description": "Update pinned tool versions in GitHub Actions workflows",
+      "description": "Update pinned tool versions in GitHub Actions workflows and composite actions",
       "managerFilePatterns": [
-        "/(^|/)\\.github/workflows/.+\\.ya?ml$/"
+        "/(^|/)\\.github/workflows/.+\\.ya?ml$/",
+        "/(^|/)\\.github/actions/.+\\.ya?ml$/"
       ],
       "matchStrings": [
         "# renovate: datasource=(?<datasource>[^\\s]+) depName=(?<depName>[^\\s]+)(?: extractVersion=(?<extractVersion>[^\\s]+))?\\s*\\n\\s*(?:[A-Z0-9_]+|version):\\s*\"?(?<currentValue>[^\\s\"]+)\"?",
@@ -128,7 +134,7 @@
         "/(^|/)scripts/validate(-helm)?\\.sh$/"
       ],
       "matchStrings": [
-        "# renovate: datasource=(?<datasource>[^\\s]+) depName=(?<depName>[^\\s]+)\\s*\\n[A-Z0-9_]+=\"?(?<currentValue>[^\\s\"]+)\"?"
+        "# renovate: datasource=(?<datasource>[^\\s]+) depName=(?<depName>[^\\s]+)(?: extractVersion=(?<extractVersion>[^\\s]+))?\\s*\\n[A-Z0-9_]+=\"?(?<currentValue>[^\\s\"]+)\"?"
       ]
     }
   ],
@@ -233,6 +239,17 @@
         "node"
       ],
       "allowedVersions": "<25.0.0"
+    },
+    {
+      "description": "Pin exact npm CLI versions in CI lockfile manifests",
+      "matchManagers": [
+        "npm"
+      ],
+      "matchFileNames": [
+        ".github/renovate/package.json",
+        ".github/linters/markdown/package.json"
+      ],
+      "rangeStrategy": "pin"
     },
     {
       "description": "Immediately open dedicated PRs for custom homelab images hosted in Zot (semver vX.Y.Z tags only)",

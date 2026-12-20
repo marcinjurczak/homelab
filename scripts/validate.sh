@@ -254,20 +254,62 @@ validate_configs_no_releases() {
 }
 
 validate_runbook_urls() {
-  echo "INFO - Checking PrometheusRule runbook_url references"
+  echo "INFO - Checking PrometheusRule runbook_url references, alert parity, and runbook hygiene"
   local alert_dir="${root_dir}/infrastructure/configs/kube-prometheus-stack"
-  [[ -d "${alert_dir}" ]] || return 0
-  local missing=0
-  local url rel_path
-  while IFS= read -r url; do
-    [[ -n "${url}" ]] || continue
-    rel_path="${url#https://github.com/marcinjurczak/homelab/blob/main/}"
-    if [[ ! -f "${root_dir}/${rel_path}" ]]; then
-      echo "ERROR - Missing runbook file referenced by runbook_url: ${rel_path}" >&2
-      missing=1
+  local runbooks_dir="${root_dir}/runbooks"
+  local url_prefix="https://github.com/marcinjurczak/homelab/blob/main/"
+  local failed=0
+
+  if [[ -d "${alert_dir}" ]]; then
+    local alert_name url rel_path
+    while IFS='|' read -r alert_name url; do
+      [[ -n "${alert_name}" ]] || continue
+      if [[ -z "${url}" ]]; then
+        echo "ERROR - Alert ${alert_name} is missing annotations.runbook_url" >&2
+        failed=1
+        continue
+      fi
+      if [[ "${url}" != "${url_prefix}runbooks/"* ]]; then
+        echo "ERROR - Alert ${alert_name} has unexpected runbook_url (must point under ${url_prefix}runbooks/): ${url}" >&2
+        failed=1
+        continue
+      fi
+      rel_path="${url#"${url_prefix}"}"
+      if [[ ! -f "${root_dir}/${rel_path}" ]]; then
+        echo "ERROR - Missing runbook file referenced by alert ${alert_name}: ${rel_path}" >&2
+        failed=1
+        continue
+      fi
+      if ! grep -Fq "${alert_name}" "${root_dir}/${rel_path}"; then
+        echo "ERROR - Alert ${alert_name} is not documented in its target runbook ${rel_path}" >&2
+        failed=1
+      fi
+    done < <(yq -N 'select(.kind == "PrometheusRule") | .spec.groups[].rules[] | select(.alert != null) | .alert + "|" + (.annotations.runbook_url // "")' "${alert_dir}"/*.yaml)
+  fi
+
+  if [[ -d "${runbooks_dir}" ]]; then
+    local readme="${runbooks_dir}/README.md"
+    if [[ ! -f "${readme}" ]]; then
+      echo "ERROR - Missing runbooks index: runbooks/README.md" >&2
+      failed=1
     fi
-  done < <(grep -RhoE 'https://github\.com/marcinjurczak/homelab/blob/main/runbooks/[^[:space:]"'\'']+' "${alert_dir}" | sort -u)
-  if [[ ${missing} -ne 0 ]]; then
+    local file base
+    for file in "${runbooks_dir}"/*.md; do
+      [[ -f "${file}" ]] || continue
+      base="$(basename "${file}")"
+      [[ "${base}" == "README.md" ]] && continue
+      if [[ -f "${readme}" ]] && ! grep -Fq "${base}" "${readme}"; then
+        echo "ERROR - Runbook runbooks/${base} is not linked in runbooks/README.md" >&2
+        failed=1
+      fi
+      if ! grep -Eq '^\*\*Last verified\*\*: [0-9]{4}-[0-9]{2}-[0-9]{2}' "${file}"; then
+        echo "ERROR - Runbook runbooks/${base} is missing '**Last verified**: YYYY-MM-DD' header" >&2
+        failed=1
+      fi
+    done
+  fi
+
+  if [[ ${failed} -ne 0 ]]; then
     exit 1
   fi
 }

@@ -15,7 +15,7 @@ throttling, degraded `etcd`/Longhorn latency, or abrupt hardware thermal shutdow
 - **Dashboard / Explore**: Grafana Explore (`max by (kubernetes_node, chip, sensor) (node_hwmon_temp_celsius)`).
 - **What this is NOT**:
   - High CPU/latency with normal temperatures (`< 75°C`) → inspect workload logs or [Traefik High 5xx / Latency](traefik-5xx.md).
-  - Node already `NotReady` / powered off → check physical power/cooling, `etcd` quorum (if `minipc-*`), or
+  - Node already `NotReady` / powered off → check physical power/cooling, [k3s Embedded etcd Quorum Degraded](etcd-quorum-degraded.md) (if `minipc-*`), or
     [Longhorn Degraded Volume](longhorn-degraded-volume.md) (if `rpi5-*`).
 
 ## First 60 seconds
@@ -173,6 +173,7 @@ Escalate / power down the affected node safely (after verifying quorum/replica s
 
 ## Related
 
+- [k3s Embedded etcd Quorum Degraded](etcd-quorum-degraded.md)
 - [Longhorn Degraded Volume](longhorn-degraded-volume.md)
 - [Node Temperature Alert](../infrastructure/configs/kube-prometheus-stack/alerts.yaml)
 - [Architecture Overview](../ARCHITECTURE.md)

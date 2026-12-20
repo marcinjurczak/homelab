@@ -23,7 +23,8 @@ One or more Flux `Kustomization`, `HelmRelease`, `GitRepository`, or `FluxInstan
 - **What this is NOT**:
   - `infra-observability` failing health check specifically because `grafana-postgres` is stuck in a major upgrade → use
     [CNPG Major Upgrade Failed](cnpg-major-upgrade-failed.md).
-  - GitHub webhook delivery failing while periodic polling still works → inspect `cloudflare` tunnel pods (`kubectl -n cloudflare get pods`).
+  - GitHub webhook delivery failing while periodic polling still works → use
+    [Remote Ingress: Tailscale & Cloudflare Down](remote-ingress-tailscale-cloudflare-down.md).
 
 ## First 60 seconds
 
@@ -170,7 +171,8 @@ Confirm all 11 Kustomizations and all HelmReleases report `READY=True` and `SUSP
 
 Escalate / pause further merges to `main` if:
 
-- `FluxControllerDown` or `FluxInstanceNotReady` persists for >15 minutes (check control-plane `etcd` and node health immediately); OR
+- `FluxControllerDown` or `FluxInstanceNotReady` persists for >15 minutes (check `etcd` health via
+  [k3s Embedded etcd Quorum Degraded](etcd-quorum-degraded.md)); OR
 - SOPS decryption fails cluster-wide (`sops-age` secret in `flux-system` missing or corrupted — do NOT recreate without the escrowed Age key).
 
 Collect `flux get all -A`, `kubectl -n flux-system get events --sort-by='.lastTimestamp'`, and `flux logs --level=error --since=1h`.
@@ -183,5 +185,7 @@ Collect `flux get all -A`, `kubectl -n flux-system get events --sort-by='.lastTi
 ## Related
 
 - [CNPG Major Upgrade Failed](cnpg-major-upgrade-failed.md)
+- [k3s Embedded etcd Quorum Degraded](etcd-quorum-degraded.md)
+- [Remote Ingress: Tailscale & Cloudflare Down](remote-ingress-tailscale-cloudflare-down.md)
 - [Flux PrometheusRule Alerts](../infrastructure/configs/kube-prometheus-stack/flux-alerts.yaml)
 - [Architecture Overview](../ARCHITECTURE.md)

@@ -15,8 +15,8 @@ A backend exposed via Traefik (`192.168.0.211`, entrypoint `websecure`) returns 
   - `TraefikEntrypointHighLatency` (`warning`, `for: 10m`): `websecure` p95 duration `> 2s`
 - **Dashboard / Explore**: Grafana Explore (`traefik_service_requests_total`, `traefik_entrypoint_request_duration_seconds_bucket`).
 - **What this is NOT**:
-  - Client cannot connect to `192.168.0.211:443` at all (TCP timeout / ARP issue) → check MetalLB speakers (`kubectl -n metallb-system get pods -o wide`)
-    and DNS via [DNS Degraded](dns-degraded.md).
+  - Client cannot connect to `192.168.0.211:443` at all (TCP timeout / ARP issue) → use
+    [MetalLB L2 VIP & kube-vip Outage](metallb-kube-vip-outage.md) and [DNS Degraded](dns-degraded.md).
   - TLS handshake fails with expired certificate → use [Cert-Manager Expiry](cert-manager-expiry.md).
 
 ## First 60 seconds
@@ -65,7 +65,7 @@ kubectl -n <namespace> logs <pod-name> --tail=80
 ### Step 1: Distinguish Authentik ForwardAuth outage from single-backend failure
 
 - **Are multiple Authentik-protected apps returning 502/504 simultaneously, or is `authentik-server` unhealthy?**
-  - **YES** → Inspect `kubectl -n authentik logs -l app.kubernetes.io/component=server --tail=60` and check `authentik-postgres` via
+  - **YES** → Follow [Authentik SSO & LDAP Outage](authentik-sso-outage.md) and check `authentik-postgres` via
     [CNPG Database Unhealthy](cnpg-database-unhealthy.md).
 - **Is only a single `<namespace>/<service>` returning 502/503?**
   - **YES** → Go to **Step 2**.
@@ -180,6 +180,8 @@ Escalate / pause deployments if:
 
 ## Related
 
+- [Authentik SSO & LDAP Outage](authentik-sso-outage.md)
+- [MetalLB L2 VIP & kube-vip Outage](metallb-kube-vip-outage.md)
 - [Cert-Manager Expiry](cert-manager-expiry.md)
 - [CNPG Database Unhealthy](cnpg-database-unhealthy.md)
 - [DNS Degraded](dns-degraded.md)

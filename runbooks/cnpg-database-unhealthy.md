@@ -199,5 +199,6 @@ Collect `kubectl -n <namespace> describe cluster <cluster-name>`, `kubectl -n <n
 
 - [CNPG Major Upgrade Failed](cnpg-major-upgrade-failed.md)
 - [Longhorn Degraded Volume](longhorn-degraded-volume.md)
+- [Authentik SSO & LDAP Outage](authentik-sso-outage.md)
 - [CNPG PrometheusRule Alerts](../infrastructure/configs/kube-prometheus-stack/cnpg-alerts.yaml)
 - [Architecture Overview](../ARCHITECTURE.md)

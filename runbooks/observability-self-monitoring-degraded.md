@@ -180,6 +180,7 @@ Escalate / check alternate notification channels (Gotify / Grafana UI) immediate
 
 ## Related
 
+- [Alertmanager & Watchdog Outage](alertmanager-watchdog-down.md)
 - [Logging Pipeline Degraded](logging-pipeline-degraded.md)
 - [Zot Registry Degraded](zot-registry-degraded.md)
 - [CNPG Database Unhealthy](cnpg-database-unhealthy.md)

@@ -147,3 +147,34 @@ spec:
               Blocky failed {{ $value | humanizePercentage }} of DNS queries over the last 10m.
               Check WAN connectivity and upstream DoT/DoH resolvers (1.1.1.1/9.9.9.9).
             runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/dns-degraded.md
+
+    - name: authentik-sso
+      rules:
+        - alert: AuthentikServerDown
+          # Symptom: Authentik core server down or metrics unscraped (blocks SSO & Traefik ForwardAuth)
+          expr: >-
+            absent(up{namespace="authentik", job="authentik-server-metrics"} == 1)
+            or (kube_deployment_status_replicas_available{namespace="authentik", deployment="authentik-server"} == 0)
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: Authentik SSO server is down
+            description: >-
+              Authentik server has 0 available replicas or Prometheus cannot scrape authentik/authentik-server-metrics for 5m.
+              Traefik ForwardAuth-protected services will fail authentication.
+            runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/authentik-sso-outage.md
+
+        - alert: AuthentikLDAPOutpostDown
+          # Symptom: Authentik LDAP outpost down or metrics unscraped (blocks Jellyfin LDAP login)
+          expr: >-
+            absent(up{namespace="authentik", job="ak-outpost-ldap-metrics"} == 1)
+            or (kube_deployment_status_replicas_available{namespace="authentik", deployment="ak-outpost-ldap"} == 0)
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: Authentik LDAP outpost is down
+            description: >-
+              Authentik LDAP outpost has 0 available replicas or Prometheus cannot scrape authentik/ak-outpost-ldap-metrics for 10m.
+            runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/authentik-sso-outage.md

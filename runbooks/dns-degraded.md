@@ -20,8 +20,8 @@ high `SERVFAIL`/upstream errors, or failing to refresh ad-block lists.
 - **Dashboard / Explore**: Grafana Explore (`coredns_dns_responses_total`, `blocky_error_total`, `blocky_query_total`,
   `blocky_last_list_group_refresh_timestamp_seconds`).
 - **What this is NOT**:
-  - Both Blocky pods are `Running` and answer locally, but `192.168.0.212`/`.213` are unreachable from LAN → check MetalLB L2 speakers
-    (`kubectl -n metallb-system get pods -o wide`).
+  - Both Blocky pods are `Running` and answer locally, but `192.168.0.212`/`.213` are unreachable from LAN → use
+    [MetalLB L2 VIP & kube-vip Outage](metallb-kube-vip-outage.md).
   - DNS resolves `*.jurczak.site` to `192.168.0.211` properly, but HTTPS returns 502/503/504 → use [Traefik High 5xx / Latency](traefik-5xx.md).
 
 ## First 60 seconds
@@ -70,7 +70,7 @@ kubectl -n metallb-system logs -l app.kubernetes.io/component=speaker --tail=50
 - **Does `dig @192.168.0.1 cloudflare.com +short` ALSO fail while `nas.local` succeeds on `.212`?**
   - **YES** → Upstream ISP / WAN outage (not a cluster bug). Confirm WAN status on router `192.168.0.1`; LAN split-horizon DNS continues serving local records.
 - **Are Blocky pods `Running` but `dig @192.168.0.212` times out from LAN?**
-  - **YES** → MetalLB L2 speaker / ARP announcement issue. Inspect `kubectl -n metallb-system get pods,ipaddresspools,l2advertisements -o wide`.
+  - **YES** → MetalLB L2 speaker / ARP announcement issue. Follow [MetalLB L2 VIP & kube-vip Outage](metallb-kube-vip-outage.md).
 - **Are Blocky pods in `CrashLoopBackOff` or logging upstream DoT/DoH / blocklist download errors?**
   - **YES** → Go to **Mitigation A** (check `blocky-config` / restart stuck pod) or **Mitigation C** (upstream DoT/DoH / denylist source).
 - **Is `CoreDNSDown` or `CoreDNSHighServfailRate` firing?**
@@ -159,6 +159,7 @@ Escalate / fail LAN clients over to router DNS (`192.168.0.1`) temporarily if:
 
 ## Related
 
+- [MetalLB L2 VIP & kube-vip Outage](metallb-kube-vip-outage.md)
 - [Traefik High 5xx / Latency](traefik-5xx.md)
 - [Flux Reconciliation Failure](flux-reconciliation-failure.md)
 - [Platform PrometheusRule Alerts](../infrastructure/configs/kube-prometheus-stack/platform-alerts.yaml)

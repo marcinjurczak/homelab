@@ -35,6 +35,9 @@ spec:
         app: intel-gpu-plugin
     spec:
       automountServiceAccountToken: false
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
       nodeSelector:
         is-minipc: "true"
       containers:

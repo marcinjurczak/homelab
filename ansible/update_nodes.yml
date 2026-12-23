@@ -32,7 +32,7 @@
         path: /var/lib/rancher/k3s/server/manifests
       register: k3s_manifests_dir
 
-    - name: Disable K3s server manifests managed by Flux
+    - name: Disable K3s server manifests managed by Flux or overridden externally
       ansible.builtin.file:
         path: "/var/lib/rancher/k3s/server/manifests/{{ item }}.skip"
         state: touch
@@ -43,6 +43,8 @@
         - coredns.yaml
         - metallb-crds.yaml
         - rke2-snapshots.yaml
+        # Prevent k3s upgrades from re-marking local-path as a second default StorageClass.
+        - local-storage.yaml
       when: k3s_manifests_dir.stat.exists and k3s_manifests_dir.stat.isdir
 
     - name: Check if reboot is required

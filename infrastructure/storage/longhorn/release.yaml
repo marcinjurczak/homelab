@@ -21,6 +21,9 @@ spec:
   values:
     persistence:
       defaultClass: true
+      # Preserve newly provisioned Longhorn PVs on accidental PVC deletion;
+      # see DISASTER_RECOVERY.md for live StorageClass/PV reconciliation steps.
+      reclaimPolicy: Retain
     longhornManager:
       tolerations:
         - key: node-role.kubernetes.io/master

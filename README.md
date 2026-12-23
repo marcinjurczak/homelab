@@ -307,7 +307,7 @@ If setting up from scratch, the following must be manually configured on the clu
 | ------------------- | ---------------------------------------------------- |
 | **Node Labels**     | `is-minipc=true`, `is-rpi=true`                      |
 | **MetalLB IPs**     | `192.168.0.211` (Traefik), `192.168.0.212` (Blocky Primary), `192.168.0.213` (Blocky Secondary) |
-| **k3s Addons**      | Skip `coredns.yaml`, `metallb-crds.yaml`, and `rke2-snapshots.yaml` (Flux manages these CRDs/charts; enforced by `ansible/update_nodes.yml`) |
+| **k3s Addons**      | Skip `coredns.yaml`, `metallb-crds.yaml`, `rke2-snapshots.yaml`, and `local-storage.yaml` (enforced by `ansible/update_nodes.yml`; prevents dual-default `local-path` StorageClass) |
 | **Age Key**         | Secret named `sops-age` in `flux-system` namespace   |
 | **Git Credentials** | Read-only GitHub deploy key Secret `flux-system-ssh` in `flux-system` (keys: `identity`, `identity.pub`, `known_hosts`) |
 | **k3s Upgrades**    | `system-upgrade-controller` (`system-upgrade` namespace) manages k3s upgrades via `server-plan` and `agent-plan` (`concurrency: 1`, `disableEviction: false` to respect PDBs; installed out-of-band) |
@@ -420,6 +420,7 @@ ansible-playbook ansible/update_nodes.yml
 ## 📖 Documentation
 
 - **[ARCHITECTURE.md](ARCHITECTURE.md)** - Detailed architecture diagrams and component relationships
+- **[DISASTER_RECOVERY.md](DISASTER_RECOVERY.md)** - Recovery tiers (RPO/RTO), storage guardrails, SOPS key escrow, and cold-bootstrap procedures
 - **[runbooks/README.md](runbooks/README.md)** - Operational incident runbooks for alerts and recovery
 - **[FluxCD Documentation](https://fluxcd.io/docs/)** - GitOps operator documentation
 - **[Kubernetes Documentation](https://kubernetes.io/docs/)** - Cluster orchestration

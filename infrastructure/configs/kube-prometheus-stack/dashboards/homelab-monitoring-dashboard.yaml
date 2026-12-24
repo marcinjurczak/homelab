@@ -980,7 +980,7 @@ data:
                           "kind": "DataQuery",
                           "spec": {
                             "editorMode": "code",
-                            "expr": "(\n  rate(node_disk_write_time_seconds_total{kubernetes_node=~\"$HOST\", device!~\"loop.*|ram.*|dm-.*|nbd.*|sr.*\"}[$__rate_interval])\n  /\n  rate(node_disk_writes_completed_total{kubernetes_node=~\"$HOST\", device!~\"loop.*|ram.*|dm-.*|nbd.*|sr.*\"}[$__rate_interval])\n)\nand on (kubernetes_node, device)\n(\n  rate(node_disk_writes_completed_total{kubernetes_node=~\"$HOST\", device!~\"loop.*|ram.*|dm-.*|nbd.*|sr.*\"}[$__rate_interval]) > 0\n)",
+                            "expr": "(\n  max by (kubernetes_node, device) (rate(node_disk_write_time_seconds_total{kubernetes_node=~\"$HOST\", device!~\"loop.*|ram.*|dm-.*|nbd.*|sr.*\"}[$__rate_interval]))\n  /\n  max by (kubernetes_node, device) (rate(node_disk_writes_completed_total{kubernetes_node=~\"$HOST\", device!~\"loop.*|ram.*|dm-.*|nbd.*|sr.*\"}[$__rate_interval]))\n)\nand on (kubernetes_node, device)\n(\n  max by (kubernetes_node, device) (rate(node_disk_writes_completed_total{kubernetes_node=~\"$HOST\", device!~\"loop.*|ram.*|dm-.*|nbd.*|sr.*\"}[$__rate_interval])) > 0\n)",
                             "instant": false,
                             "legendFormat": "{{kubernetes_node}} {{device}}",
                             "range": true
@@ -1215,7 +1215,7 @@ data:
                           "kind": "DataQuery",
                           "spec": {
                             "editorMode": "code",
-                            "expr": "100 * max by (node) (longhorn_node_storage_usage_bytes) / clamp_min(max by (node) (longhorn_node_storage_capacity_bytes), 1)",
+                            "expr": "100 * max by (node) (longhorn_node_storage_usage_bytes{node=~\"$HOST\"}) / (max by (node) (longhorn_node_storage_capacity_bytes{node=~\"$HOST\"}) > 0)",
                             "format": "time_series",
                             "instant": true,
                             "legendFormat": "{{node}}",
@@ -1231,7 +1231,7 @@ data:
                   "transformations": []
                 }
               },
-              "description": "Longhorn disk usage per node, deduplicated by node. Shows no data if Longhorn metrics are not scraped.",
+              "description": "Longhorn disk usage per storage node, filtered by $HOST and deduplicated by node. Orange threshold (85%) matches LonghornNodeStorageHigh alert.",
               "id": 19,
               "links": [],
               "title": "Longhorn Node Storage Used",
@@ -1260,7 +1260,7 @@ data:
                           },
                           {
                             "color": "orange",
-                            "value": 80
+                            "value": 85
                           },
                           {
                             "color": "red",
@@ -1412,7 +1412,7 @@ data:
                           "kind": "DataQuery",
                           "spec": {
                             "editorMode": "code",
-                            "expr": "count(longhorn_volume_robustness{state=~\"degraded|faulted\"} == 1) or vector(0)",
+                            "expr": "count(max by (pvc_namespace, pvc, volume) (longhorn_volume_robustness{state=~\"degraded|faulted\"}) == 1) or vector(0)",
                             "format": "time_series",
                             "instant": true,
                             "legendFormat": "",
@@ -1428,7 +1428,7 @@ data:
                   "transformations": []
                 }
               },
-              "description": "Volumes with robustness degraded (2) or faulted (3). Shows no data if Longhorn metrics are not scraped.",
+              "description": "Count of unique Longhorn volumes reporting state=\"degraded\" or state=\"faulted\" (matches LonghornVolumeDegraded/LonghornVolumeFaulted alerts).",
               "id": 20,
               "links": [],
               "title": "Longhorn Volumes Degraded/Faulted",
@@ -1509,7 +1509,7 @@ data:
                           "kind": "DataQuery",
                           "spec": {
                             "editorMode": "code",
-                            "expr": "histogram_quantile(0.99, sum by (le, kubernetes_node) (max by (le, kubernetes_node) (rate(etcd_disk_wal_fsync_duration_seconds_bucket[$__rate_interval]))))",
+                            "expr": "histogram_quantile(0.99, max by (le, kubernetes_node) (rate(etcd_disk_wal_fsync_duration_seconds_bucket[$__rate_interval])))",
                             "instant": false,
                             "legendFormat": "{{kubernetes_node}}",
                             "range": true
@@ -1626,7 +1626,7 @@ data:
                           "kind": "DataQuery",
                           "spec": {
                             "editorMode": "code",
-                            "expr": "histogram_quantile(0.99, sum by (le, kubernetes_node) (max by (le, kubernetes_node) (rate(etcd_disk_backend_commit_duration_seconds_bucket[$__rate_interval]))))",
+                            "expr": "histogram_quantile(0.99, max by (le, kubernetes_node) (rate(etcd_disk_backend_commit_duration_seconds_bucket[$__rate_interval])))",
                             "instant": false,
                             "legendFormat": "{{kubernetes_node}}",
                             "range": true
@@ -1743,7 +1743,7 @@ data:
                           "kind": "DataQuery",
                           "spec": {
                             "editorMode": "code",
-                            "expr": "sum(increase(etcd_server_leader_changes_seen_total[$__rate_interval]))",
+                            "expr": "max(increase(etcd_server_leader_changes_seen_total[$__rate_interval]))",
                             "instant": false,
                             "legendFormat": "leader changes",
                             "range": true
@@ -2048,7 +2048,7 @@ data:
                           "kind": "DataQuery",
                           "spec": {
                             "editorMode": "code",
-                            "expr": "sum by (kind) (flux_resource_info{ready=\"False\"})",
+                            "expr": "sum by (kind) (flux_resource_info{ready=\"False\", suspended=\"False\"} == 1)",
                             "instant": false,
                             "legendFormat": "{{kind}}",
                             "range": true
@@ -2063,7 +2063,7 @@ data:
                   "transformations": []
                 }
               },
-              "description": "Flux objects with Ready=False. Shows no data if Flux controller metrics are not scraped.",
+              "description": "Active (non-suspended) Flux objects with Ready=False (matches FluxReconciliationFailure alert). Empty when all active Flux resources are Ready.",
               "id": 26,
               "links": [],
               "title": "Flux Resources Not Ready",
@@ -2259,7 +2259,7 @@ data:
                           "kind": "DataQuery",
                           "spec": {
                             "editorMode": "code",
-                            "expr": "sum(sum_over_time((max by (namespace, pod, container) (changes(kube_pod_container_status_last_terminated_timestamp[1m])) * on (namespace, pod, container) group_left() max by (namespace, pod, container) (kube_pod_container_status_last_terminated_reason{reason=\"OOMKilled\"}))[24h:1m])) or vector(0)",
+                            "expr": "count((max by (namespace, pod, container) (kube_pod_container_status_last_terminated_timestamp) > (time() - 86400)) and on (namespace, pod, container) (max by (namespace, pod, container) (kube_pod_container_status_last_terminated_reason{reason=\"OOMKilled\"}) == 1)) or vector(0)",
                             "format": "time_series",
                             "instant": true,
                             "legendFormat": "",
@@ -2275,7 +2275,7 @@ data:
                   "transformations": []
                 }
               },
-              "description": "Estimated count of OOMKilled last-termination timestamp changes over the last 24h. This depends on scrape history and retained pod/container metrics; it is not a durable event log.",
+              "description": "Unique containers whose last termination was OOMKilled within the last 24h (from kube-state-metrics last_terminated_timestamp/reason; rapid repeated terminations between scrapes collapse to the latest state).",
               "id": 28,
               "links": [],
               "title": "OOMKilled Containers (24h)",
@@ -2561,7 +2561,7 @@ data:
                           "kind": "DataQuery",
                           "spec": {
                             "editorMode": "code",
-                            "expr": "rate(node_disk_written_bytes_total{kubernetes_node=~\"$HOST\", device!~\"loop.*|ram.*|dm-.*|nbd.*|sr.*\"}[$__rate_interval])",
+                            "expr": "max by (kubernetes_node, device) (rate(node_disk_written_bytes_total{kubernetes_node=~\"$HOST\", device!~\"loop.*|ram.*|dm-.*|nbd.*|sr.*\"}[$__rate_interval]))",
                             "instant": false,
                             "legendFormat": "{{kubernetes_node}} {{device}} write",
                             "range": true
@@ -2583,7 +2583,7 @@ data:
                           "kind": "DataQuery",
                           "spec": {
                             "editorMode": "code",
-                            "expr": "rate(node_disk_read_bytes_total{kubernetes_node=~\"$HOST\", device!~\"loop.*|ram.*|dm-.*|nbd.*|sr.*\"}[$__rate_interval])",
+                            "expr": "max by (kubernetes_node, device) (rate(node_disk_read_bytes_total{kubernetes_node=~\"$HOST\", device!~\"loop.*|ram.*|dm-.*|nbd.*|sr.*\"}[$__rate_interval]))",
                             "instant": false,
                             "legendFormat": "{{kubernetes_node}} {{device}} read",
                             "range": true
@@ -2708,7 +2708,7 @@ data:
                           "kind": "DataQuery",
                           "spec": {
                             "editorMode": "code",
-                            "expr": "rate(node_pressure_io_stalled_seconds_total{kubernetes_node=~\"$HOST\"}[$__rate_interval])",
+                            "expr": "max by (kubernetes_node) (rate(node_pressure_io_waiting_seconds_total{kubernetes_node=~\"$HOST\"}[$__rate_interval]))",
                             "instant": false,
                             "legendFormat": "{{kubernetes_node}}",
                             "range": true
@@ -2935,7 +2935,7 @@ data:
                           "kind": "DataQuery",
                           "spec": {
                             "editorMode": "code",
-                            "expr": "histogram_quantile(0.99, sum by (le, kubernetes_node) (max by (le, kubernetes_node) (rate(etcd_network_peer_round_trip_time_seconds_bucket[$__rate_interval]))))",
+                            "expr": "histogram_quantile(0.99, max by (le, kubernetes_node) (rate(etcd_network_peer_round_trip_time_seconds_bucket[$__rate_interval])))",
                             "instant": false,
                             "legendFormat": "{{kubernetes_node}}",
                             "range": true
@@ -3749,7 +3749,7 @@ data:
                           "kind": "DataQuery",
                           "spec": {
                             "editorMode": "code",
-                            "expr": "sum(kube_pod_status_phase{phase=~\"Pending|Failed|Unknown\"})",
+                            "expr": "sum(max by (namespace, pod, phase) (kube_pod_status_phase{phase=~\"Pending|Failed|Unknown\"})) or vector(0)",
                             "format": "time_series",
                             "instant": true,
                             "legendFormat": "",
@@ -3845,7 +3845,7 @@ data:
                           "kind": "DataQuery",
                           "spec": {
                             "editorMode": "code",
-                            "expr": "sum by (namespace, pod) (max by (namespace, pod, container) (changes(kube_pod_container_status_last_terminated_timestamp[$__rate_interval])) * on (namespace, pod, container) group_left() max by (namespace, pod, container) (kube_pod_container_status_last_terminated_reason{reason=\"OOMKilled\"})) > 0",
+                            "expr": "count by (namespace, pod) (((max by (namespace, pod, container) (changes(kube_pod_container_status_last_terminated_timestamp[$__rate_interval])) > 0) or ((time() - max by (namespace, pod, container) (kube_pod_container_status_last_terminated_timestamp)) <= 300)) and on (namespace, pod, container) (max by (namespace, pod, container) (kube_pod_container_status_last_terminated_reason{reason=\"OOMKilled\"}) == 1))",
                             "format": "time_series",
                             "instant": false,
                             "legendFormat": "{{namespace}}/{{pod}}",
@@ -3861,7 +3861,7 @@ data:
                   "transformations": []
                 }
               },
-              "description": "Shows pods with a change in container last-termination timestamp during the interval, filtered to samples whose recorded last termination reason is OOMKilled. Spikes indicate observed OOMKilled terminations. kube-state-metrics exposes the last termination state, not a durable event stream, so rapid repeated terminations between scrapes may be missed.",
+              "description": "Pods with an OOMKilled container termination in the interval (catches both first-time OOMKills within 5m and repeated timestamp changes across longer ranges). kube-state-metrics exposes the last termination state, not a durable event stream.",
               "id": 40,
               "links": [],
               "title": "OOMKilled Pods",
@@ -4153,29 +4153,6 @@ data:
                           "kind": "DataQuery",
                           "spec": {
                             "editorMode": "code",
-                            "expr": "max(node_hwmon_temp_celsius{kubernetes_node=\"rpi4-1\", kubernetes_node=~\"$HOST\"})",
-                            "format": "time_series",
-                            "instant": true,
-                            "legendFormat": "rpi4-1",
-                            "range": false
-                          },
-                          "version": "v0"
-                        },
-                        "refId": "G"
-                      }
-                    },
-                    {
-                      "kind": "PanelQuery",
-                      "spec": {
-                        "hidden": false,
-                        "query": {
-                          "datasource": {
-                            "name": "${datasource}"
-                          },
-                          "group": "prometheus",
-                          "kind": "DataQuery",
-                          "spec": {
-                            "editorMode": "code",
                             "expr": "max(node_hwmon_temp_celsius{kubernetes_node=\"rpi5-1\", kubernetes_node=~\"$HOST\"})",
                             "format": "time_series",
                             "instant": true,
@@ -4231,6 +4208,29 @@ data:
                           "version": "v0"
                         },
                         "refId": "F"
+                      }
+                    },
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "datasource": {
+                            "name": "${datasource}"
+                          },
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "editorMode": "code",
+                            "expr": "max(node_hwmon_temp_celsius{kubernetes_node=\"rpi4-1\", kubernetes_node=~\"$HOST\"})",
+                            "format": "time_series",
+                            "instant": true,
+                            "legendFormat": "rpi4-1",
+                            "range": false
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "G"
                       }
                     }
                   ],
@@ -4316,7 +4316,7 @@ data:
                           "kind": "DataQuery",
                           "spec": {
                             "editorMode": "code",
-                            "expr": "sum(max by (namespace, pod, container) (increase(kube_pod_container_status_restarts_total[1h])))",
+                            "expr": "sum(max by (namespace, pod, container) (increase(kube_pod_container_status_restarts_total[1h]))) or vector(0)",
                             "format": "time_series",
                             "instant": true,
                             "legendFormat": "",
@@ -4413,7 +4413,7 @@ data:
                           "kind": "DataQuery",
                           "spec": {
                             "editorMode": "code",
-                            "expr": "sum(increase(etcd_server_leader_changes_seen_total[24h]))",
+                            "expr": "max(increase(etcd_server_leader_changes_seen_total[24h]))",
                             "format": "time_series",
                             "instant": true,
                             "legendFormat": "",
@@ -4757,29 +4757,6 @@ data:
                           "kind": "DataQuery",
                           "spec": {
                             "editorMode": "code",
-                            "expr": "max(kube_node_status_condition{condition=\"Ready\",status=\"true\",node=\"rpi4-1\",node=~\"$HOST\"})",
-                            "format": "time_series",
-                            "instant": true,
-                            "legendFormat": "rpi4-1",
-                            "range": false
-                          },
-                          "version": "v0"
-                        },
-                        "refId": "G"
-                      }
-                    },
-                    {
-                      "kind": "PanelQuery",
-                      "spec": {
-                        "hidden": false,
-                        "query": {
-                          "datasource": {
-                            "name": "${datasource}"
-                          },
-                          "group": "prometheus",
-                          "kind": "DataQuery",
-                          "spec": {
-                            "editorMode": "code",
                             "expr": "max(kube_node_status_condition{condition=\"Ready\",status=\"true\",node=\"rpi5-1\",node=~\"$HOST\"})",
                             "format": "time_series",
                             "instant": true,
@@ -4835,6 +4812,29 @@ data:
                           "version": "v0"
                         },
                         "refId": "F"
+                      }
+                    },
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "hidden": false,
+                        "query": {
+                          "datasource": {
+                            "name": "${datasource}"
+                          },
+                          "group": "prometheus",
+                          "kind": "DataQuery",
+                          "spec": {
+                            "editorMode": "code",
+                            "expr": "max(kube_node_status_condition{condition=\"Ready\",status=\"true\",node=\"rpi4-1\",node=~\"$HOST\"})",
+                            "format": "time_series",
+                            "instant": true,
+                            "legendFormat": "rpi4-1",
+                            "range": false
+                          },
+                          "version": "v0"
+                        },
+                        "refId": "G"
                       }
                     }
                   ],

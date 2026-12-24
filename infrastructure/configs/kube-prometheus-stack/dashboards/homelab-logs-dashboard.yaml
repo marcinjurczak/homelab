@@ -104,7 +104,7 @@ data:
                 "uid": "${datasource}"
               },
               "editorMode": "code",
-              "expr": "sum(count_over_time({job=~\".+\", namespace=~\"$namespace\", app=~\"$app\", container=~\"$container\", pod=~\"$pod\"} !~ `(?i)$exclude` [$__range]))",
+              "expr": "sum(count_over_time({job=~\"$job\", namespace=~\"$namespace\", app=~\"$app\", container=~\"$container\", pod=~\"$pod\"} !~ `(?i)$exclude` [$__range]))",
               "queryType": "instant",
               "refId": "A"
             }
@@ -165,7 +165,7 @@ data:
                 "uid": "${datasource}"
               },
               "editorMode": "code",
-              "expr": "sum(count_over_time({job=~\".+\", namespace=~\"$namespace\", app=~\"$app\", container=~\"$container\", pod=~\"$pod\"} |~ `(?i)$search` !~ `(?i)$exclude` [$__range]))",
+              "expr": "sum(count_over_time({job=~\"$job\", namespace=~\"$namespace\", app=~\"$app\", container=~\"$container\", pod=~\"$pod\"} |~ `(?i)$search` !~ `(?i)$exclude` [$__range]))",
               "queryType": "instant",
               "refId": "A"
             }
@@ -235,7 +235,7 @@ data:
                 "uid": "${datasource}"
               },
               "editorMode": "code",
-              "expr": "sum(count_over_time({job=~\".+\", namespace=~\"$namespace\", app=~\"$app\", container=~\"$container\", pod=~\"$pod\"} |~ `(?i)$search` !~ `(?i)$exclude` [$__range])) / sum(count_over_time({job=~\".+\", namespace=~\"$namespace\", app=~\"$app\", container=~\"$container\", pod=~\"$pod\"} !~ `(?i)$exclude` [$__range])) * 100",
+              "expr": "sum(count_over_time({job=~\"$job\", namespace=~\"$namespace\", app=~\"$app\", container=~\"$container\", pod=~\"$pod\"} |~ `(?i)$search` !~ `(?i)$exclude` [$__range])) / sum(count_over_time({job=~\"$job\", namespace=~\"$namespace\", app=~\"$app\", container=~\"$container\", pod=~\"$pod\"} !~ `(?i)$exclude` [$__range])) * 100",
               "queryType": "instant",
               "refId": "A"
             }
@@ -244,8 +244,8 @@ data:
         {
           "type": "timeseries",
           "id": 5,
-          "title": "Log volume by app (top 10)",
-          "description": "Lines per interval, after exclude filter. Legend is sorted by total.",
+          "title": "Log volume by job (top 10)",
+          "description": "Lines per interval by Alloy job (<namespace>/<container>, node/journal, cluster events), after exclude filter. Legend is sorted by total.",
           "datasource": {
             "type": "loki",
             "uid": "${datasource}"
@@ -301,18 +301,18 @@ data:
                 "uid": "${datasource}"
               },
               "editorMode": "code",
-              "expr": "topk(10, sum by (app) (count_over_time({job=~\".+\", namespace=~\"$namespace\", app=~\"$app\", container=~\"$container\", pod=~\"$pod\"} !~ `(?i)$exclude` [$__auto])))",
+              "expr": "topk(10, sum by (job) (count_over_time({job=~\"$job\", namespace=~\"$namespace\", app=~\"$app\", container=~\"$container\", pod=~\"$pod\"} !~ `(?i)$exclude` [$__auto])))",
               "queryType": "range",
               "refId": "A",
-              "legendFormat": "{{app}}"
+              "legendFormat": "{{job}}"
             }
           ]
         },
         {
           "type": "timeseries",
           "id": 6,
-          "title": "Matches by app (top 10)",
-          "description": "Lines matching the search pattern, after exclude filter. Legend is sorted by total.",
+          "title": "Matches by job (top 10)",
+          "description": "Lines matching the search pattern by Alloy job, after exclude filter. Legend is sorted by total.",
           "datasource": {
             "type": "loki",
             "uid": "${datasource}"
@@ -368,10 +368,10 @@ data:
                 "uid": "${datasource}"
               },
               "editorMode": "code",
-              "expr": "topk(10, sum by (app) (count_over_time({job=~\".+\", namespace=~\"$namespace\", app=~\"$app\", container=~\"$container\", pod=~\"$pod\"} |~ `(?i)$search` !~ `(?i)$exclude` [$__auto])))",
+              "expr": "topk(10, sum by (job) (count_over_time({job=~\"$job\", namespace=~\"$namespace\", app=~\"$app\", container=~\"$container\", pod=~\"$pod\"} |~ `(?i)$search` !~ `(?i)$exclude` [$__auto])))",
               "queryType": "range",
               "refId": "A",
-              "legendFormat": "{{app}}"
+              "legendFormat": "{{job}}"
             }
           ]
         },
@@ -420,7 +420,7 @@ data:
                 "uid": "${datasource}"
               },
               "editorMode": "code",
-              "expr": "{job=~\".+\", namespace=~\"$namespace\", app=~\"$app\", container=~\"$container\", pod=~\"$pod\"} |~ `(?i)$search` !~ `(?i)$exclude`",
+              "expr": "{job=~\"$job\", namespace=~\"$namespace\", app=~\"$app\", container=~\"$container\", pod=~\"$pod\"} |~ `(?i)$search` !~ `(?i)$exclude`",
               "queryType": "range",
               "refId": "A"
             }
@@ -498,7 +498,7 @@ data:
                     "uid": "${datasource}"
                   },
                   "editorMode": "code",
-                  "expr": "topk(10, sum by (pod) (count_over_time({job=~\".+\", namespace=~\"$namespace\", app=~\"$app\", container=~\"$container\", pod=~\"$pod\"} !~ `(?i)$exclude` [$__auto])))",
+                  "expr": "topk(10, sum by (pod) (count_over_time({job=~\"$job\", namespace=~\"$namespace\", app=~\"$app\", container=~\"$container\", pod=~\"$pod\"} !~ `(?i)$exclude` [$__auto])))",
                   "queryType": "range",
                   "refId": "A",
                   "legendFormat": "{{pod}}"
@@ -565,7 +565,7 @@ data:
                     "uid": "${datasource}"
                   },
                   "editorMode": "code",
-                  "expr": "topk(10, sum by (pod) (count_over_time({job=~\".+\", namespace=~\"$namespace\", app=~\"$app\", container=~\"$container\", pod=~\"$pod\"} |~ `(?i)$search` !~ `(?i)$exclude` [$__auto])))",
+                  "expr": "topk(10, sum by (pod) (count_over_time({job=~\"$job\", namespace=~\"$namespace\", app=~\"$app\", container=~\"$container\", pod=~\"$pod\"} |~ `(?i)$search` !~ `(?i)$exclude` [$__auto])))",
                   "queryType": "range",
                   "refId": "A",
                   "legendFormat": "{{pod}}"
@@ -585,7 +585,32 @@ data:
             "refresh": 1,
             "multi": false,
             "includeAll": false,
-            "current": {},
+            "current": {
+              "text": "Loki",
+              "value": "loki"
+            },
+            "options": [],
+            "regex": ""
+          },
+          {
+            "type": "query",
+            "name": "job",
+            "label": "Job",
+            "datasource": {
+              "type": "loki",
+              "uid": "${datasource}"
+            },
+            "definition": "label_values(job)",
+            "query": "label_values(job)",
+            "refresh": 2,
+            "sort": 1,
+            "multi": true,
+            "includeAll": true,
+            "allValue": ".+",
+            "current": {
+              "text": "All",
+              "value": "$__all"
+            },
             "options": [],
             "regex": ""
           },
@@ -597,8 +622,8 @@ data:
               "type": "loki",
               "uid": "${datasource}"
             },
-            "definition": "label_values({job=~\".+\"}, namespace)",
-            "query": "label_values({job=~\".+\"}, namespace)",
+            "definition": "label_values({job=~\"$job\"}, namespace)",
+            "query": "label_values({job=~\"$job\"}, namespace)",
             "refresh": 2,
             "sort": 1,
             "multi": true,
@@ -619,8 +644,8 @@ data:
               "type": "loki",
               "uid": "${datasource}"
             },
-            "definition": "label_values({job=~\".+\", namespace=~\"$namespace\"}, app)",
-            "query": "label_values({job=~\".+\", namespace=~\"$namespace\"}, app)",
+            "definition": "label_values({job=~\"$job\", namespace=~\"$namespace\"}, app)",
+            "query": "label_values({job=~\"$job\", namespace=~\"$namespace\"}, app)",
             "refresh": 2,
             "sort": 1,
             "multi": true,
@@ -641,8 +666,8 @@ data:
               "type": "loki",
               "uid": "${datasource}"
             },
-            "definition": "label_values({job=~\".+\", namespace=~\"$namespace\", app=~\"$app\"}, container)",
-            "query": "label_values({job=~\".+\", namespace=~\"$namespace\", app=~\"$app\"}, container)",
+            "definition": "label_values({job=~\"$job\", namespace=~\"$namespace\", app=~\"$app\"}, container)",
+            "query": "label_values({job=~\"$job\", namespace=~\"$namespace\", app=~\"$app\"}, container)",
             "refresh": 2,
             "sort": 1,
             "multi": true,
@@ -663,8 +688,8 @@ data:
               "type": "loki",
               "uid": "${datasource}"
             },
-            "definition": "label_values({job=~\".+\", namespace=~\"$namespace\", app=~\"$app\", container=~\"$container\"}, pod)",
-            "query": "label_values({job=~\".+\", namespace=~\"$namespace\", app=~\"$app\", container=~\"$container\"}, pod)",
+            "definition": "label_values({job=~\"$job\", namespace=~\"$namespace\", app=~\"$app\", container=~\"$container\"}, pod)",
+            "query": "label_values({job=~\"$job\", namespace=~\"$namespace\", app=~\"$app\", container=~\"$container\"}, pod)",
             "refresh": 2,
             "sort": 1,
             "multi": true,
@@ -682,16 +707,16 @@ data:
             "name": "search",
             "label": "Search (regex, case-insensitive)",
             "description": "Heuristic for error-level lines across common log formats (logfmt, JSON, [ERR]). Drives 'Matching lines', 'Matches' panels and the log stream. Empty = match everything.",
-            "query": "level=(error|fatal|crit)|\"level\":\"(error|fatal|crit)|\\[(error|err|fatal)\\]|panic|exception",
+            "query": "(level|lvl)=(error|fatal|crit)|\"level\":\"(error|fatal|crit)|\\[(error|err|fatal)\\]|panic|exception",
             "current": {
-              "text": "level=(error|fatal|crit)|\"level\":\"(error|fatal|crit)|\\[(error|err|fatal)\\]|panic|exception",
-              "value": "level=(error|fatal|crit)|\"level\":\"(error|fatal|crit)|\\[(error|err|fatal)\\]|panic|exception"
+              "text": "(level|lvl)=(error|fatal|crit)|\"level\":\"(error|fatal|crit)|\\[(error|err|fatal)\\]|panic|exception",
+              "value": "(level|lvl)=(error|fatal|crit)|\"level\":\"(error|fatal|crit)|\\[(error|err|fatal)\\]|panic|exception"
             },
             "options": [
               {
                 "selected": true,
-                "text": "level=(error|fatal|crit)|\"level\":\"(error|fatal|crit)|\\[(error|err|fatal)\\]|panic|exception",
-                "value": "level=(error|fatal|crit)|\"level\":\"(error|fatal|crit)|\\[(error|err|fatal)\\]|panic|exception"
+                "text": "(level|lvl)=(error|fatal|crit)|\"level\":\"(error|fatal|crit)|\\[(error|err|fatal)\\]|panic|exception",
+                "value": "(level|lvl)=(error|fatal|crit)|\"level\":\"(error|fatal|crit)|\\[(error|err|fatal)\\]|panic|exception"
               }
             ]
           },
@@ -700,16 +725,16 @@ data:
             "name": "exclude",
             "label": "Exclude (regex, case-insensitive)",
             "description": "Lines matching this are dropped from every panel. Default hides Loki's own query-log lines (roundtrip.go / metrics.go); set to '.^' (matches nothing) to show them. Do NOT leave empty: an empty regex matches every line.",
-            "query": "caller=(roundtrip|metrics).go",
+            "query": "caller=(roundtrip|metrics)\\.go",
             "current": {
-              "text": "caller=(roundtrip|metrics).go",
-              "value": "caller=(roundtrip|metrics).go"
+              "text": "caller=(roundtrip|metrics)\\.go",
+              "value": "caller=(roundtrip|metrics)\\.go"
             },
             "options": [
               {
                 "selected": true,
-                "text": "caller=(roundtrip|metrics).go",
-                "value": "caller=(roundtrip|metrics).go"
+                "text": "caller=(roundtrip|metrics)\\.go",
+                "value": "caller=(roundtrip|metrics)\\.go"
               }
             ]
           }

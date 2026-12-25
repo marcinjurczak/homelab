@@ -1,0 +1,14 @@
+# Managed by ansible/etcd_s3_snapshots.yaml — do not edit manually.
+# Permissions must remain 0600 (root:root) because this drop-in holds AWS IAM credentials.
+etcd-s3: true
+etcd-s3-bucket: "{{ etcd_s3_bucket }}"
+etcd-s3-region: "{{ etcd_s3_region }}"
+etcd-s3-folder: "{{ etcd_s3_folder }}"
+etcd-s3-access-key: "{{ etcd_s3_access_key }}"
+etcd-s3-secret-key: "{{ etcd_s3_secret_key }}"
+# S3 retention is global across all etcd servers (3 nodes x 2/day x 14 days = 84)
+etcd-s3-retention: {{ etcd_s3_retention | int }}
+etcd-snapshot-schedule-cron: "{{ etcd_snapshot_schedule_cron }}"
+# Local snapshot retention is per server node
+etcd-snapshot-retention: {{ etcd_snapshot_retention | int }}
+etcd-snapshot-compress: {{ etcd_snapshot_compress | bool | lower }}

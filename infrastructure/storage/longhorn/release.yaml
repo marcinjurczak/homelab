@@ -39,6 +39,10 @@ spec:
     defaultSettings:
       taintToleration: node-role.kubernetes.io/master=true:NoSchedule
       replicaDataLocality: best-effort
+      # Reclaim idle reserved CPU across rpi5-1..3 instance-managers (default 12%)
+      guaranteedInstanceManagerCPU: "5"
+      # Allow RWO Deployment and StatefulSet pods to fail over automatically on node loss
+      nodeDownPodDeletionPolicy: delete-both-statefulset-and-deployment-pod
     networkPolicies:
       metricsScrapeSources:
         - namespaceSelector:

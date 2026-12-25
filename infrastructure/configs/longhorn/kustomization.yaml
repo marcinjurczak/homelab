@@ -4,4 +4,7 @@ kind: Kustomization
 resources:
   - middleware.yaml
   - ingressroute.yaml
+  - recurringjobs.yaml
   - servicemonitor.yaml
+  - storageclasses.yaml
+  - volumesnapshotclass.yaml

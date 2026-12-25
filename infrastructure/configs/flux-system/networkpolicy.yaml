@@ -22,3 +22,14 @@ spec:
       ports:
         - port: 9080
           protocol: TCP
+    # Prometheus ServiceMonitor (flux-operator) and Gatus metrics health probe
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: gatus
+      ports:
+        - port: 8080
+          protocol: TCP

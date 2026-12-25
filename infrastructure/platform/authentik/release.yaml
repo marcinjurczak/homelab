@@ -101,3 +101,15 @@ spec:
           memory: "1Gi"
     postgresql:
       enabled: false
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              group: policy
+              version: v1
+              kind: PodDisruptionBudget
+              name: authentik-server
+            patch: |
+              - op: add
+                path: /spec/unhealthyPodEvictionPolicy
+                value: AlwaysAllow

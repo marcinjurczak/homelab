@@ -410,6 +410,7 @@ ansible-playbook ansible/update_nodes.yml
   - `ansible/update_nodes.yml` — rolling OS package updates & k3s addon exclusions
   - `ansible/networking.yaml` — static node network & DNS configuration
   - `ansible/registries.yaml` — k3s `containerd` pull-through mirror configuration via Zot
+  - `ansible/etcd_s3_snapshots.yaml` — rolling (`serial: 1`) k3s off-node `etcd` S3 snapshot configuration (`minipc` control-plane nodes)
   - `ansible/sysctl.yaml` — kernel & network sysctl tuning
   - `ansible/harden_ssh.yaml` — SSH daemon hardening
 - **Node Types**: `minipc`, `rpi`

@@ -71,7 +71,8 @@ homelab/
 │   ├── platform/                  # Shared platform services (Authentik, Zot, pgAdmin, ARC runners)
 │   └── configs/                   # Release-free declarative configs (IngressRoutes, Monitors, Alerts, k6)
 ├── runbooks/                      # Operational incident runbooks
-└── scripts/                       # Maintenance scripts
+├── scripts/                       # Maintenance scripts
+└── terraform/                     # AWS S3 DR backup infrastructure (Standard + Glacier Deep Archive)
 ```
 
 ### Reconciliation Order
@@ -389,7 +390,8 @@ Workflows live in `.github/workflows/` and use path filtering, concurrency group
 | [`lint.yaml`](.github/workflows/lint.yaml) | `push` (`main`), `pull_request`, `workflow_dispatch` | ARC `self-hosted` + `ubuntu-latest`¹ | Path-filtered linting (`actionlint`, `ansible-lint`, `kube-linter`, `markdownlint`, `shellcheck`, `yamllint`), `codespell`, and `gitleaks`, aggregated into a `lint` gate job |
 | [`test.yaml`](.github/workflows/test.yaml) | `push` (`main`), `pull_request`, `workflow_dispatch` (`apps/`, `clusters/`, `infrastructure/`, `runbooks/`, `scripts/validate*.sh`) | ARC `self-hosted` + `ubuntu-latest`¹ | Validates Kubernetes manifests, Kustomize overlays, and runbook/alert parity (`scripts/validate.sh`), and renders all active `HelmRelease`s (`scripts/validate-helm.sh`) |
 | [`e2e.yaml`](.github/workflows/e2e.yaml) | `push` (`main`), `workflow_dispatch` (`clusters/`, `infrastructure/`, `.github/kind/`) | `ubuntu-latest` | Installs Flux Operator + `FluxInstance` in a 3-node Kind cluster via a local OCI registry, waits for core workloads + `cert-manager`/`reflector`, and runs in-cluster smoke tests |
-| [`trivy.yaml`](.github/workflows/trivy.yaml) | `pull_request`, weekly schedule, `workflow_dispatch` (`apps/`, `infrastructure/`) | `ubuntu-latest` | Runs Trivy IaC misconfiguration scan on PRs and container image vulnerability scans on weekly schedule/dispatch |
+| [`trivy.yaml`](.github/workflows/trivy.yaml) | `pull_request`, weekly schedule, `workflow_dispatch` (`apps/`, `infrastructure/`, `terraform/`) | `ubuntu-latest` | Runs Trivy IaC misconfiguration scan (Kubernetes & Terraform) on PRs and container image vulnerability scans on weekly schedule/dispatch |
+| [`terraform.yaml`](.github/workflows/terraform.yaml) | `push` (`main`), `pull_request`, `workflow_dispatch` (`terraform/**`) | `ubuntu-latest` | Validates Terraform formatting (`terraform fmt -check`), syntax (`terraform validate`), and security checks (`trivy config`) |
 | [`renovate.yaml`](.github/workflows/renovate.yaml) | Daily `04:00 UTC` schedule, `workflow_dispatch` | ARC `self-hosted` (`x64`) | Runs Renovate to open update PRs for Helm charts, container images (including in-cluster Zot), GitHub Actions, Ansible collections, and pinned CI tools |
 
 > ¹ ARC `self-hosted` jobs triggered by `pull_request` automatically fall back to `ubuntu-latest` on fork PRs so untrusted code never runs in the cluster.
@@ -421,6 +423,7 @@ ansible-playbook ansible/update_nodes.yml
 
 - **[ARCHITECTURE.md](ARCHITECTURE.md)** - Detailed architecture diagrams and component relationships
 - **[runbooks/README.md](runbooks/README.md)** - Operational incident runbooks for alerts and recovery
+- **[terraform/aws-backups/README.md](terraform/aws-backups/README.md)** - AWS S3 DR backup buckets, Object Lock, and least-privilege IAM stack
 - **[FluxCD Documentation](https://fluxcd.io/docs/)** - GitOps operator documentation
 - **[Kubernetes Documentation](https://kubernetes.io/docs/)** - Cluster orchestration
 

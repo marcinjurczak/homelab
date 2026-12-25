@@ -7,6 +7,7 @@ resources:
   - gatus-authentik-secret.yaml
   - gatus-watchdog-secret.yaml
   - postgres.yaml
+  - postgres-backup.yaml
   - release.yaml
   - ingressroute.yaml
   - networkpolicy.yaml

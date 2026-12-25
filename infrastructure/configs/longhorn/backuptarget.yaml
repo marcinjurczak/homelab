@@ -1,0 +1,12 @@
+---
+apiVersion: longhorn.io/v1beta2
+kind: BackupTarget
+metadata:
+  name: default
+  namespace: longhorn-system
+spec:
+  # Isolated Longhorn prefix in the S3 Standard + Object Lock (14d GOVERNANCE) bucket.
+  # BACKUP_S3_BUCKET is injected via Flux postBuild substituteFrom (cluster-vars).
+  backupTargetURL: "s3://${BACKUP_S3_BUCKET}@eu-north-1/longhorn"
+  credentialSecret: longhorn-s3-backup-secret
+  pollInterval: "5m0s"

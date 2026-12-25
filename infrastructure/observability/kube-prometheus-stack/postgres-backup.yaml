@@ -1,0 +1,51 @@
+---
+apiVersion: barmancloud.cnpg.io/v1
+kind: ObjectStore
+metadata:
+  name: grafana-postgres-s3-store
+  namespace: monitoring
+spec:
+  retentionPolicy: "30d"
+  configuration:
+    destinationPath: s3://${BACKUP_S3_BUCKET}/cnpg
+    s3Credentials:
+      accessKeyId:
+        name: cnpg-s3-backup-secret
+        key: AWS_ACCESS_KEY_ID
+      secretAccessKey:
+        name: cnpg-s3-backup-secret
+        key: AWS_SECRET_ACCESS_KEY
+      region:
+        name: cnpg-s3-backup-secret
+        key: AWS_DEFAULT_REGION
+    wal:
+      compression: zstd
+      maxParallel: 2
+    data:
+      compression: zstd
+      jobs: 2
+  instanceSidecarConfiguration:
+    retentionPolicyIntervalSeconds: 1800
+    resources:
+      requests:
+        cpu: 25m
+        memory: 64Mi
+      limits:
+        cpu: 250m
+        memory: 256Mi
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: ScheduledBackup
+metadata:
+  name: grafana-postgres-daily
+  namespace: monitoring
+spec:
+  # 00:30 UTC daily (6-field robfig/cron: sec min hour dom mon dow)
+  schedule: "0 30 0 * * *"
+  backupOwnerReference: self
+  immediate: true
+  method: plugin
+  pluginConfiguration:
+    name: barman-cloud.cloudnative-pg.io
+  cluster:
+    name: grafana-postgres

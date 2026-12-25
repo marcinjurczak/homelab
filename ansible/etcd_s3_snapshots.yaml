@@ -1,0 +1,138 @@
+---
+- name: Configure K3s off-node etcd S3 snapshots on control-plane nodes
+  hosts: minipc
+  become: true
+  serial: 1
+  vars:
+    # Credentials and bucket must be provided at runtime via environment variables
+    # or -e extra vars — never commit plaintext credentials to Git.
+    etcd_s3_bucket: "{{ lookup('env', 'ETCD_S3_BUCKET') }}"
+    etcd_s3_region: "{{ lookup('env', 'ETCD_S3_REGION') | default('eu-north-1', true) }}"
+    etcd_s3_folder: "{{ lookup('env', 'ETCD_S3_FOLDER') | default('etcd', true) }}"
+    etcd_s3_access_key: "{{ lookup('env', 'ETCD_S3_ACCESS_KEY') }}"
+    etcd_s3_secret_key: "{{ lookup('env', 'ETCD_S3_SECRET_KEY') }}"
+    # Global S3 snapshot count across all 3 minipc servers:
+    # 3 nodes x 2 snapshots/day x 14 days = 84 (matches S3 Object Lock 14d window)
+    etcd_s3_retention: 84
+    etcd_snapshot_schedule_cron: "0 */12 * * *"
+    etcd_snapshot_retention: 5
+    etcd_snapshot_compress: true
+    # Pass -e run_test_snapshot=true to trigger an immediate S3 verification snapshot
+    run_test_snapshot: false
+
+  tasks:
+    - name: Validate required S3 snapshot variables are provided at runtime
+      ansible.builtin.assert:
+        that:
+          - etcd_s3_bucket | length > 0
+          - etcd_s3_region | length > 0
+          - etcd_s3_folder | length > 0
+          - etcd_s3_access_key | length > 0
+          - etcd_s3_secret_key | length > 0
+        fail_msg: >-
+          Missing required runtime variables. Export ETCD_S3_BUCKET, ETCD_S3_ACCESS_KEY,
+          and ETCD_S3_SECRET_KEY (or pass via -e) before running this playbook.
+        quiet: true
+      no_log: true
+
+    - name: Verify all control-plane nodes are Ready before modifying k3s config
+      ansible.builtin.command:
+        argv:
+          - kubectl
+          - wait
+          - --for=condition=Ready
+          - "node/{{ item }}"
+          - --timeout=30s
+      loop: "{{ groups['minipc'] }}"
+      delegate_to: localhost
+      become: false
+      changed_when: false
+
+    - name: Ensure /etc/rancher/k3s/config.yaml.d directory exists
+      ansible.builtin.file:
+        path: /etc/rancher/k3s/config.yaml.d
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Write K3s etcd S3 snapshot drop-in configuration
+      ansible.builtin.template:
+        src: templates/50-etcd-s3.yaml.j2
+        dest: /etc/rancher/k3s/config.yaml.d/50-etcd-s3.yaml
+        owner: root
+        group: root
+        mode: "0600"
+        backup: false
+      no_log: true
+      notify:
+        - Restart k3s server
+        - Wait for local Kubernetes apiserver readyz
+        - Wait for all control-plane nodes to report Ready after k3s restart
+
+    - name: Flush handlers before advancing serial batch or running test snapshot
+      ansible.builtin.meta: flush_handlers
+
+    - name: Trigger on-demand S3 etcd snapshot verification on first control-plane node
+      ansible.builtin.command:
+        argv:
+          - k3s
+          - etcd-snapshot
+          - save
+          - --name
+          - verify-s3-setup
+      when:
+        - run_test_snapshot | bool
+        - inventory_hostname == groups['minipc'][0]
+      changed_when: true
+
+    - name: List etcd snapshots (local and S3) on first control-plane node
+      ansible.builtin.command:
+        argv:
+          - k3s
+          - etcd-snapshot
+          - ls
+      register: etcd_snapshot_list
+      when:
+        - run_test_snapshot | bool
+        - inventory_hostname == groups['minipc'][0]
+      changed_when: false
+
+    - name: Show etcd snapshot list output
+      ansible.builtin.debug:
+        var: etcd_snapshot_list.stdout_lines
+      when:
+        - run_test_snapshot | bool
+        - inventory_hostname == groups['minipc'][0]
+
+  handlers:
+    - name: Restart k3s server
+      ansible.builtin.systemd:
+        name: k3s
+        state: restarted
+
+    - name: Wait for local Kubernetes apiserver readyz
+      ansible.builtin.command:
+        argv:
+          - k3s
+          - kubectl
+          - get
+          - --raw=/readyz
+      register: apiserver_readyz
+      until: apiserver_readyz.rc == 0 and (apiserver_readyz.stdout | trim) == 'ok'
+      retries: 36
+      delay: 5
+      changed_when: false
+
+    - name: Wait for all control-plane nodes to report Ready after k3s restart
+      ansible.builtin.command:
+        argv:
+          - kubectl
+          - wait
+          - --for=condition=Ready
+          - "node/{{ item }}"
+          - --timeout=180s
+      loop: "{{ groups['minipc'] }}"
+      delegate_to: localhost
+      become: false
+      changed_when: false

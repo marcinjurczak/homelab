@@ -369,8 +369,10 @@ Located in `renovate.json`:
 
 Before committing changes, you can run several local checks to ensure the manifests are correct:
 
-- **Linting**: Run `./scripts/lint.sh` to check for formatting, shell, YAML, and markdown errors.
-- **Validation**: Run `./scripts/validate.sh` to validate Flux CRDs and Kustomize overlays, and `./scripts/validate-helm.sh` to render and validate all active `HelmRelease`s.
+- **Linting**: Run `./scripts/lint.sh` to check formatting, shell, YAML, markdown, and policy coverage (`scripts/check-policy-coverage.py`).
+- **Validation**: Run `./scripts/validate.sh` to validate Flux CRDs and Kustomize overlays, and `./scripts/validate-helm.sh` to render all active `HelmRelease`s.
+- **Policy Coverage**: Run `python3 scripts/check-policy-coverage.py` to enforce namespace `NetworkPolicy` coverage and `kured`-safe PDBs
+  (`unhealthyPodEvictionPolicy: AlwaysAllow`).
 - **End-to-End (E2E)**: Use `./scripts/e2e.sh` to reproduce the CI flow locally with Kind and a local OCI registry:
   - `./scripts/e2e.sh full` - Create the Kind cluster, push patched manifests to the local OCI registry, reconcile Flux, and run smoke tests.
   - `./scripts/e2e.sh resync` - Re-patch local changes, push a new OCI artifact, and force-reconcile.
@@ -387,7 +389,7 @@ Workflows live in `.github/workflows/` and use path filtering, concurrency group
 | Workflow | Triggers | Runners | Purpose |
 | -------- | -------- | ------- | ------- |
 | [`lint.yaml`](.github/workflows/lint.yaml) | `push` (`main`), `pull_request`, `workflow_dispatch` | ARC `self-hosted` + `ubuntu-latest`¹ | Path-filtered linting (`actionlint`, `ansible-lint`, `kube-linter`, `markdownlint`, `shellcheck`, `yamllint`), `codespell`, and `gitleaks`, aggregated into a `lint` gate job |
-| [`test.yaml`](.github/workflows/test.yaml) | `push` (`main`), `pull_request`, `workflow_dispatch` (`apps/`, `clusters/`, `infrastructure/`, `runbooks/`, `scripts/validate*.sh`) | ARC `self-hosted` + `ubuntu-latest`¹ | Validates Kubernetes manifests, Kustomize overlays, and runbook/alert parity (`scripts/validate.sh`), and renders all active `HelmRelease`s (`scripts/validate-helm.sh`) |
+| [`test.yaml`](.github/workflows/test.yaml) | `push` (`main`), `pull_request`, `workflow_dispatch` (`apps/`, `clusters/`, `infrastructure/`, `runbooks/`, `scripts/`) | ARC `self-hosted` + `ubuntu-latest`¹ | Validates Kubernetes manifests, Kustomize overlays, runbook/alert parity (`scripts/validate.sh`), NetworkPolicy & `kured`-safe PDB coverage (`scripts/check-policy-coverage.py`), and renders all active `HelmRelease`s (`scripts/validate-helm.sh`) |
 | [`e2e.yaml`](.github/workflows/e2e.yaml) | `push` (`main`), `workflow_dispatch` (`clusters/`, `infrastructure/`, `.github/kind/`) | `ubuntu-latest` | Installs Flux Operator + `FluxInstance` in a 3-node Kind cluster via a local OCI registry, waits for core workloads + `cert-manager`/`reflector`, and runs in-cluster smoke tests |
 | [`trivy.yaml`](.github/workflows/trivy.yaml) | `pull_request`, weekly schedule, `workflow_dispatch` (`apps/`, `infrastructure/`) | `ubuntu-latest` | Runs Trivy IaC misconfiguration scan on PRs and container image vulnerability scans on weekly schedule/dispatch |
 | [`renovate.yaml`](.github/workflows/renovate.yaml) | Daily `04:00 UTC` schedule, `workflow_dispatch` | ARC `self-hosted` (`x64`) | Runs Renovate to open update PRs for Helm charts, container images (including in-cluster Zot), GitHub Actions, Ansible collections, and pinned CI tools |

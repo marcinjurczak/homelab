@@ -17,7 +17,7 @@ spec:
           port: 53
         - protocol: TCP
           port: 53
-    # Restrict Blocky HTTP API/metrics (:4000) to Prometheus, Gatus, and e2e-smoke
+    # Restrict Blocky HTTP API/metrics (:4000) to Prometheus, Gatus, k6, and e2e-smoke
     - from:
         - namespaceSelector:
             matchLabels:
@@ -25,6 +25,9 @@ spec:
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: gatus
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: k6
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: default

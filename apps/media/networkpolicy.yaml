@@ -293,3 +293,28 @@ spec:
       ports:
         - protocol: TCP
           port: 8265
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: media-seerr-ingress
+  namespace: media
+spec:
+  # Chart labels and containerPort 5055 verified via helm template (seerr-chart v3.11.0)
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: seerr-chart
+      app.kubernetes.io/instance: seerr
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: traefik
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: gatus
+      ports:
+        - protocol: TCP
+          port: 5055

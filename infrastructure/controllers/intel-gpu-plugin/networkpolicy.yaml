@@ -1,0 +1,12 @@
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: intel-gpu-plugin-deny-all-ingress
+  namespace: intel-gpu-plugin
+spec:
+  # Device plugin communicates only over hostPath Unix sockets (/var/lib/kubelet/device-plugins).
+  podSelector: {}
+  policyTypes:
+    - Ingress
+  ingress: []

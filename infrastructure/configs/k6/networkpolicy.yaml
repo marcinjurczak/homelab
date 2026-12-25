@@ -1,0 +1,14 @@
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: k6-ingress-isolation
+  namespace: k6
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+  ingress:
+    # Allow intra-namespace k6-operator starter -> runner (:6565) coordination while blocking all cross-namespace ingress
+    - from:
+        - podSelector: {}

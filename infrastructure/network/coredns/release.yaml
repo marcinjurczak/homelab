@@ -44,6 +44,7 @@ spec:
           k8s-app: kube-dns
     podDisruptionBudget:
       minAvailable: 1
+      unhealthyPodEvictionPolicy: AlwaysAllow
     resources:
       requests:
         cpu: 100m

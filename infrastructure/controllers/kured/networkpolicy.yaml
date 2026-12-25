@@ -1,0 +1,12 @@
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: kured-deny-all-ingress
+  namespace: kured
+spec:
+  # kured only queries Prometheus (:9090) and kube-apiserver outbound; no ServiceMonitor scrapes :8080.
+  podSelector: {}
+  policyTypes:
+    - Ingress
+  ingress: []

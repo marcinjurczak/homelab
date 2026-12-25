@@ -63,7 +63,10 @@ spec:
           middlewares:
             - traefik-default-headers@kubernetescrd
         http3:
-          enabled: true
+          # Disabled: container listens on :8443 while LB exposes :443 (which
+          # emitted a broken `alt-svc: h3=":8443"` header), and QUIC/UDP over
+          # Tailscale (MTU 1280 / DERP) stalls Safari/Firefox media streaming.
+          enabled: false
       # Disabled while apps/minecraft is commented out in apps/kustomization.yaml
       # minecraft:
       #   port: 25565

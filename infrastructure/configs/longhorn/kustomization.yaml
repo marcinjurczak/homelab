@@ -5,3 +5,5 @@ resources:
   - middleware.yaml
   - ingressroute.yaml
   - servicemonitor.yaml
+  - backuptarget.yaml
+  - backup-recurringjobs.yaml

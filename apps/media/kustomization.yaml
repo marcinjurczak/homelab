@@ -33,6 +33,7 @@ resources:
   - qbittorrent/service.yaml
   - qui/qui-authentik-secret.yaml
   - qui/postgres.yaml
+  - qui/postgres-backup.yaml
   - qui/networkpolicy.yaml
   - qui/deployment.yaml
   - qui/ingressroute.yaml

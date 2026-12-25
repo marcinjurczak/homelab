@@ -140,9 +140,11 @@ sync_and_patch_repo() {
     del(.spec.values.alertmanager.config.receivers[] | select(.name == "discord-receiver")) |
     del(.spec.values.alertmanager.alertmanagerSpec.secrets[] | select(. == "alertmanager-discord-webhook-secret"))
   ' infrastructure/observability/kube-prometheus-stack/release.yaml
-  yq -i 'del(.resources[] | select(. == "alertmanager-secret.yaml"))' \
+  yq -i 'del(.resources[] | select(. == "alertmanager-secret.yaml" or . == "postgres-backup.yaml"))' \
     infrastructure/observability/kube-prometheus-stack/kustomization.yaml
-  rm -f infrastructure/observability/kube-prometheus-stack/alertmanager-secret.yaml
+  rm -f infrastructure/observability/kube-prometheus-stack/alertmanager-secret.yaml \
+    infrastructure/observability/kube-prometheus-stack/postgres-backup.yaml
+  yq -i 'del(.spec.plugins)' infrastructure/observability/kube-prometheus-stack/postgres.yaml
 
   yq -i '.resources = ["issuers/letsencrypt-staging.yaml", "certificates/staging/homelab-tls.yaml"]' \
     infrastructure/gateway/cert-manager/kustomization.yaml
@@ -185,7 +187,8 @@ sync_and_patch_repo() {
       .stringData = {
         "LETSENCRYPT_EMAIL": "e2e@example.com",
         "CLOUDFLARE_EMAIL": "e2e@example.com",
-        "CLUSTER_DOMAIN": "e2e.local"
+        "CLUSTER_DOMAIN": "e2e.local",
+        "BACKUP_S3_BUCKET": "e2e-homelab-backups"
       }
     ' infrastructure/bootstrap/cluster-vars.yaml
     yq -i '

@@ -9,5 +9,6 @@ resources:
   - ldap-bind-secret.yaml
   - blueprints.yaml
   - postgres.yaml
+  - postgres-backup.yaml
   - release.yaml
   - networkpolicy.yaml

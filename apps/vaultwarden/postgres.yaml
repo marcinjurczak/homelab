@@ -54,6 +54,11 @@ spec:
       - pg_stat_statements
     pg_hba:
       - hostssl all all all scram-sha-256
+  plugins:
+    - name: barman-cloud.cloudnative-pg.io
+      isWALArchiver: true
+      parameters:
+        barmanObjectName: vaultwarden-postgres-s3-store
   storage:
     size: 4Gi
     storageClass: longhorn

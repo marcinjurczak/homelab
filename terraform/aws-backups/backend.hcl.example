@@ -1,0 +1,9 @@
+# Copy to `terraform/aws-backups/backend.hcl` (gitignored) and replace <ACCOUNT_ID>.
+# You can reuse your existing eu-north-1 Terraform state bucket with a distinct key:
+#   terraform init -backend-config=backend.hcl
+
+bucket       = "portfolio-tfstate-<ACCOUNT_ID>-eu-north-1"
+key          = "homelab/aws-backups/terraform.tfstate"
+region       = "eu-north-1"
+encrypt      = true
+use_lockfile = true

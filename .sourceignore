@@ -17,3 +17,4 @@ ansible/inventory.ini
 .devin/
 .trae/
 plans/
+terraform/

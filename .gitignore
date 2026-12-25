@@ -20,3 +20,15 @@ investigations/
 __pycache__/
 *.py[cod]
 node_modules/
+
+# Terraform
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+terraform/**/backend.hcl
+crash.log
+crash.*.log
+override.tf
+override.tf.json

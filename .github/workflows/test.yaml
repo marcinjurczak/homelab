@@ -21,6 +21,7 @@ on: # yamllint disable-line rule:truthy
       - "runbooks/**"
       - "scripts/validate.sh"
       - "scripts/validate-helm.sh"
+      - "scripts/check-policy-coverage.py"
       - ".github/actions/setup-k8s-tools/**"
       - ".github/workflows/test.yaml"
 
@@ -57,6 +58,7 @@ jobs:
               - 'infrastructure/**'
               - 'runbooks/**'
               - 'scripts/validate.sh'
+              - 'scripts/check-policy-coverage.py'
               - '.github/actions/setup-k8s-tools/**'
               - '.github/workflows/test.yaml'
             helm:
@@ -82,11 +84,16 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Setup yq, kubeconform, and kustomize
+      - name: Setup yq, kubeconform, kustomize, and PyYAML
         uses: ./.github/actions/setup-k8s-tools
+        with:
+          ensure-pyyaml: "true"
 
       - name: Validate manifests
         run: ./scripts/validate.sh
+
+      - name: Check NetworkPolicy and PDB coverage
+        run: python3 scripts/check-policy-coverage.py
 
   helm:
     needs: [changed-files]

@@ -346,7 +346,7 @@ homelab/
 │   └── stirling-pdf/          # Staged (commented out)
 ├── .github/                   # CI/CD workflows & Kind E2E config
 │   ├── kind/
-│   └── workflows/             # lint.yaml, test.yaml, e2e.yaml, trivy.yaml, renovate.yaml
+│   └── workflows/             # lint.yaml, test.yaml, e2e.yaml, trivy.yaml, terraform.yaml, renovate.yaml
 ├── ansible/                   # Node management
 │   ├── ansible.cfg
 │   ├── group_vars/
@@ -359,6 +359,8 @@ homelab/
 │   │   └── common.yaml
 │   ├── sysctl.yaml
 │   └── update_nodes.yml
+├── terraform/                 # Out-of-band cloud IaC (excluded from Flux)
+│   └── aws-backups/           # AWS S3 DR backup buckets (Standard + Glacier Deep Archive) & IAM
 ├── runbooks/                  # Operational incident runbooks
 ├── scripts/                   # Local lint, validate, and E2E scripts
 ├── .sops.yaml                 # SOPS encryption config

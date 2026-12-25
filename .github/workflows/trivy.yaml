@@ -19,6 +19,7 @@ on: # yamllint disable-line rule:truthy
     paths:
       - "apps/**"
       - "infrastructure/**"
+      - "terraform/**"
       - ".github/workflows/trivy.yaml"
 
 jobs:
@@ -45,6 +46,7 @@ jobs:
             config:
               - 'apps/**'
               - 'infrastructure/**'
+              - 'terraform/**'
               - 'scripts/merge-trivy-sarif.py'
               - '.github/workflows/trivy.yaml'
 

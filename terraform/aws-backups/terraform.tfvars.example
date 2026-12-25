@@ -1,0 +1,26 @@
+# Copy to `terraform/aws-backups/terraform.tfvars` (gitignored) and customize as needed.
+# Never commit personal emails or credentials to Git.
+
+project_name = "homelab"
+aws_region   = "eu-north-1"
+
+# SSE-S3 (AES256) is $0/mo with SSE-C blocked. Set true only if you want a $1/mo KMS CMK.
+enable_kms_encryption = false
+
+# Active cluster backups (CNPG, Longhorn, etcd) — S3 Standard + Object Lock (GOVERNANCE)
+enable_cluster_object_lock        = true
+cluster_object_lock_mode          = "GOVERNANCE"
+cluster_object_lock_days          = 14
+cluster_noncurrent_retention_days = 35
+
+# Homemade old tapes (media/kasety) — Glacier Deep Archive + Object Lock (180d minimum)
+kasety_object_lock_mode          = "GOVERNANCE"
+kasety_object_lock_days          = 180
+kasety_noncurrent_retention_days = 180
+
+# Optional: restrict backup IAM credentials to a static home IPv4 CIDR (leave [] for dynamic ISP IPs)
+allowed_source_cidrs = []
+
+# Optional: free monthly AWS Budgets alert scoped to Project=homelab (leave "" to skip)
+budget_alert_email = ""
+budget_limit_usd   = "5"

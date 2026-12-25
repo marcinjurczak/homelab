@@ -135,7 +135,7 @@ To enable near-instant reconciliation upon pushing changes to GitHub, a webhook 
 | Home Assistant   | Home automation and control                                                                         |
 | n8n              | Workflow automation                                                                                 |
 | Vaultwarden      | Self-hosted Bitwarden-compatible password manager                                                   |
-| Media stack      | Jellyfin, Sonarr, Radarr, Lidarr, Bazarr, Prowlarr, Navidrome, qBittorrent, qui, slskd, and Soularr |
+| Media stack      | Jellyfin, Sonarr, Radarr, Lidarr, Bazarr, Prowlarr, Navidrome, qBittorrent, qui, slskd, Soularr, and weekly `kasety` Glacier Deep Archive `CronJob` |
 
 Staged/optional apps present in the repository but commented out in their Kustomizations: `Seerr`, `Minecraft`, `Nextcloud`, and `Stirling PDF`.
 

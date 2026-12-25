@@ -12,6 +12,8 @@ resources:
   - jellyfin/middleware.yaml
   - jellyfin/pvc.yaml
   - jellyfin/release.yaml
+  - kasety-backup/cronjob.yaml
+  - kasety-backup/networkpolicy.yaml
   - lidarr/deployment.yaml
   - lidarr/ingressroute.yaml
   - lidarr/pvc.yaml

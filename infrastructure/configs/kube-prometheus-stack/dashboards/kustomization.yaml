@@ -6,3 +6,5 @@ resources:
   - homelab-logs-dashboard.yaml
   - homelab-rack-dashboard.yaml
   - blocky-dashboard.yaml
+  - dr-storage-health-dashboard.yaml
+  - gitops-ci-control-plane-dashboard.yaml

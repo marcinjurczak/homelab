@@ -325,7 +325,11 @@ The cluster includes comprehensive monitoring:
 | **Health**  | Gatus                |
 | **Alerts**  | Discord webhooks     |
 
-Access dashboards through Grafana, and health status via Gatus.
+Access dashboards through Grafana (`infrastructure/configs/kube-prometheus-stack/dashboards/`, validated by `scripts/validate.sh`), and health status via Gatus:
+
+- **DR & Storage Health** — Longhorn volume robustness/NVMe SMART wear/backups, CloudNativePG health & WAL archiving, and `etcd` fsync/DB quota
+- **GitOps & CI Control Plane** — Flux reconciliation status & latency, ARC runner pools (`arm64`/`x64`), Zot registry traffic, `cert-manager` TLS expiry, and `kured`
+- **Homelab Monitoring**, **Homelab Rack**, **Homelab Logs**, and **Blocky DNS** — cluster overview, per-node hardware, Loki log explorer, and DNS blocking metrics
 
 ---
 

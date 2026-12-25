@@ -1,0 +1,10 @@
+---
+misconfigurations:
+  - id: AVD-AWS-0089
+    statement: "S3 server access logging disabled by design to avoid recurring S3 PUT charges on a low-cost homelab backup bucket."
+  - id: AVD-AWS-0132
+    statement: "SSE-S3 (AES256) used by default instead of a $1/month KMS CMK (optional enable_kms_encryption toggle provided); SSE-C is explicitly blocked."
+  - id: AVD-AWS-0123
+    statement: >-
+      Automated non-interactive backup IAM users (CNPG, Longhorn, etcd, kasety)
+      have no AWS Console login profile; access is prefix-scoped and WORM-locked.

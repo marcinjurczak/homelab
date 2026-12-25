@@ -1,0 +1,60 @@
+---
+name: terraform
+
+concurrency:
+  group: terraform-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+on: # yamllint disable-line rule:truthy
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - "terraform/**"
+      - ".github/workflows/terraform.yaml"
+  push:
+    branches: [main]
+    paths:
+      - "terraform/**"
+      - ".github/workflows/terraform.yaml"
+
+jobs:
+  validate:
+    name: Format, Validate & Scan Terraform
+    runs-on: [ubuntu-latest]
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: "1.14.3"
+          terraform_wrapper: false
+
+      - name: Check Terraform formatting
+        run: terraform fmt -check -recursive terraform/
+
+      - name: Validate aws-backups stack
+        working-directory: terraform/aws-backups
+        run: |
+          terraform init -backend=false -lockfile=readonly
+          terraform validate
+
+      - name: Setup Trivy
+        uses: aquasecurity/setup-trivy@81e514348e19b6112ce2a7e3ecbafe19c1e1f567 # v0.3.1
+
+      - name: Scan Terraform IaC (HIGH & CRITICAL blocking)
+        run: >-
+          trivy config
+          --severity HIGH,CRITICAL
+          --exit-code 1
+          --format table
+          --ignorefile terraform/aws-backups/.trivyignore.yaml
+          terraform/aws-backups

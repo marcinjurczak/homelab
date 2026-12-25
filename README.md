@@ -112,7 +112,7 @@ To enable near-instant reconciliation upon pushing changes to GitHub, a webhook 
 | ------------ | ----------------------------------------------------- | ----------------------------------------- |
 | Ingress      | Traefik, Cloudflared                                  | External routing, reverse proxy & tunnels |
 | Certificates | cert-manager                                          | Let's Encrypt certificates via Cloudflare |
-| Databases    | CloudNativePG                                         | PostgreSQL operator and admission webhook |
+| Databases    | CloudNativePG, Barman Cloud Plugin                    | PostgreSQL operator, admission webhook & CNPG-I S3 backup plugin |
 | Storage      | Longhorn, snapshot-controller, NFS subdir provisioner | Block storage, snapshots, and NFS claims  |
 | DNS          | CoreDNS, Blocky                                       | Cluster DNS (split-horizon) & ad blocking |
 | Networking   | Tailscale operator, MetalLB                           | Private mesh access and LoadBalancer IPs  |

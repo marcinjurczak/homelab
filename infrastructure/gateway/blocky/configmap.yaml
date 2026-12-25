@@ -27,7 +27,7 @@ data:
     connectIPVersion: v4
 
     customDNS:
-      customTTL: 1h
+      customTTL: 5m
       filterUnmappedTypes: true
       mapping:
         ${CLUSTER_DOMAIN}: 192.168.0.211

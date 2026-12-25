@@ -1,0 +1,101 @@
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: backup-alerts
+  namespace: monitoring
+  labels:
+    release: prometheus
+spec:
+  groups:
+    - name: backup-dr-health
+      rules:
+        - alert: CNPGWalArchivingFailing
+          # Symptom: PostgreSQL WAL archiving attempts are actively failing (RPO grows until resolved).
+          # Zero false positives before dr-review-005: failed_count stays 0 when archive_mode is off.
+          expr: >-
+            cnpg_pg_stat_archiver_failed_count > 0
+            and increase(cnpg_pg_stat_archiver_failed_count[15m]) > 0
+          for: 15m
+          labels:
+            severity: critical
+          annotations:
+            summary: PostgreSQL WAL archiving failing on {{ $labels.namespace }}/{{ $labels.pod }}
+            description: >-
+              CNPG instance {{ $labels.namespace }}/{{ $labels.pod }} recorded
+              {{ $value | printf "%.0f" }} failed WAL archive attempts in the last 15m.
+              Point-in-time recovery (PITR) RPO is degrading.
+            runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/backup-failure.md
+
+        - alert: CNPGBackupJobFailed
+          # Symptom: most recent CNPG backup attempt failed and has not been superseded by a newer success.
+          # Zero false positives before dr-review-005: both timestamps are 0 until backups are configured.
+          expr: >-
+            cnpg_collector_last_failed_backup_timestamp > 0
+            and cnpg_collector_last_failed_backup_timestamp > cnpg_collector_last_available_backup_timestamp
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: Latest CNPG backup failed on {{ $labels.namespace }}/{{ $labels.pod }}
+            description: >-
+              CNPG instance {{ $labels.namespace }}/{{ $labels.pod }} has a failed backup newer than
+              its last successful backup. Check ObjectStore credentials, S3 connectivity, and Backup CR logs.
+            runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/backup-failure.md
+
+        - alert: LonghornBackupFailed
+          # Symptom: Longhorn off-node backup reported state Error (4) or Unknown (5).
+          # Zero false positives before dr-review-006: metric emits zero series when no backups exist.
+          expr: longhorn_backup_state >= 4
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: Longhorn backup {{ $labels.backup }} failed for volume {{ $labels.volume }}
+            description: >-
+              Longhorn backup {{ $labels.backup }} (volume={{ $labels.volume }}, job={{ $labels.recurring_job }})
+              has been in error/unknown state ({{ $value }}) for 10m.
+            runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/backup-failure.md
+
+        - alert: LonghornRecurringJobFailed
+          # Symptom: a Longhorn RecurringJob CronJob pod (snapshot, snapshot-cleanup, trim, or backup) failed.
+          expr: >-
+            kube_job_status_failed{
+              namespace="longhorn-system",
+              job_name=~"(daily-snapshot|daily-snapshot-cleanup|filesystem-trim|.*backup.*)-.*"
+            } > 0
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: Longhorn RecurringJob {{ $labels.job_name }} failed
+            description: >-
+              Longhorn RecurringJob {{ $labels.job_name }} in longhorn-system recorded
+              {{ $value | printf "%.0f" }} failed pod(s) for 10m.
+            runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/backup-failure.md
+
+        # Staged staleness alerts (uncomment once dr-review-005 and dr-review-006 activate off-node backups):
+        #
+        # - alert: CNPGBackupStale
+        #   expr: >-
+        #     cnpg_collector_last_available_backup_timestamp > 0
+        #     and (time() - cnpg_collector_last_available_backup_timestamp) > 93600
+        #   for: 1h
+        #   labels:
+        #     severity: warning
+        #   annotations:
+        #     summary: CNPG backup stale (>26h) on {{ $labels.namespace }}/{{ $labels.pod }}
+        #     description: >-
+        #       Last successful backup on {{ $labels.namespace }}/{{ $labels.pod }} is older than 26h.
+        #     runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/backup-failure.md
+        #
+        # - alert: LonghornBackupTargetUnavailable
+        #   expr: longhorn_backup_target_available == 0
+        #   for: 30m
+        #   labels:
+        #     severity: warning
+        #   annotations:
+        #     summary: Longhorn backup target {{ $labels.backup_target }} is unavailable
+        #     description: >-
+        #       Longhorn backup target {{ $labels.backup_target }} has been unavailable for 30m.
+        #     runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/backup-failure.md

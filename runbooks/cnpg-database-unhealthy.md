@@ -18,7 +18,7 @@ experiencing sustained deadlocks or long-running transactions.
   - `CNPGHighConnectionUsage` (`warning`, `for: 10m`): `> 85%` of `max_connections`
   - `CNPGDeadlocksDetected` (`warning`, `for: 10m`): `>= 3` deadlocks over 15m
   - `CNPGHighLongRunningTransactions` (`warning`, `for: 10m`): active tx `> 5m` (`> 70m` for `immich`)
-  - *(WAL archiving / backup staleness alerts are tracked separately under `dr-review-008` once CNPG backups are enabled.)*
+  - *(WAL archiving and backup failure alerts are covered in [Backup & Snapshot Failure](backup-failure.md).)*
 - **Dashboard / Explore**: Grafana Explore (`cnpg_collector_up`, `cnpg_backends_total`, `cnpg_backends_max_tx_duration_seconds`).
 - **What this is NOT**:
   - `PHASE` is `Upgrading Postgres major version` with a failed/active `*-major-upgrade` Job → use [CNPG Major Upgrade Failed](cnpg-major-upgrade-failed.md).
@@ -198,6 +198,8 @@ Collect `kubectl -n <namespace> describe cluster <cluster-name>`, `kubectl -n <n
 ## Related
 
 - [CNPG Major Upgrade Failed](cnpg-major-upgrade-failed.md)
+- [CNPG PITR Restore](cnpg-pitr-restore.md)
+- [Backup & Snapshot Failure](backup-failure.md)
 - [Longhorn Degraded Volume](longhorn-degraded-volume.md)
 - [Authentik SSO & LDAP Outage](authentik-sso-outage.md)
 - [CNPG PrometheusRule Alerts](../infrastructure/configs/kube-prometheus-stack/cnpg-alerts.yaml)

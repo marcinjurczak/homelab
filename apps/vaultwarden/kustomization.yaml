@@ -6,6 +6,7 @@ resources:
   - vaultwarden-admin-secret.yaml
   - vaultwarden-authentik-secret.yaml
   - postgres.yaml
+  - postgres-backup.yaml
   - release.yaml
   - ingressroute.yaml
   - networkpolicy.yaml

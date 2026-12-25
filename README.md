@@ -329,6 +329,20 @@ Access dashboards through Grafana, and health status via Gatus.
 
 ---
 
+## 💾 Backups & Disaster Recovery
+
+Off-node backups target AWS S3 (`eu-north-1`, provisioned via `terraform/aws-backups/`) with S3 Object Lock (`GOVERNANCE`) and isolated per-workload
+IAM credentials:
+
+| Layer | Mechanism | Schedule & Retention | S3 Destination |
+| ----- | --------- | -------------------- | -------------- |
+| **PostgreSQL (all 8 CNPG clusters)** | `plugin-barman-cloud` (`ObjectStore` + `ScheduledBackup`, `zstd`, Reflector-mirrored Secret) | Continuous WAL + staggered nightly base backups (`00:05`–`00:40 UTC`), `30d` | `s3://${BACKUP_S3_BUCKET}/cnpg/<cluster>/` (S3 Standard, 14d lock) |
+| **Longhorn PVCs (Tier 0–2)** | Declarative `BackupTarget` + opt-in `RecurringJob`s (`daily-backup-tier0-1`, `weekly-backup-tier2`) | Daily `02:00 UTC` (retain 30) / weekly Sun `03:00 UTC` (retain 4); CNPG & Tier-3 caches excluded | `s3://${BACKUP_S3_BUCKET}@eu-north-1/longhorn` (S3 Standard, 14d lock) |
+| **k3s `etcd` control plane** | Rolling Ansible drop-in (`ansible/etcd_s3_snapshots.yaml`) | Every 12h (`0 */12 * * *`), compressed, 84 global S3 snapshots (14d across 3 servers) | `s3://${BACKUP_S3_BUCKET}/etcd/` (S3 Standard, 14d lock) |
+| **`media/kasety` tapes** | Append-only `rclone copy` `CronJob` (`apps/media/kasety-backup/`) | Weekly Sun `02:00 Europe/Warsaw`, write-only IAM (`DEEP_ARCHIVE`) | `s3://<kasety-bucket>/kasety/` (Glacier Deep Archive, 180d lock) |
+
+---
+
 ## 🔔 Notifications
 
 Flux `notification-controller` sends events via two active `Provider`/`Alert` pairs in `infrastructure/configs/notifications/`:

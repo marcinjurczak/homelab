@@ -9,6 +9,7 @@ resources:
   - alertmanager-n8n-secret.yaml
   - watchdog-secret.yaml
   - postgres.yaml
+  - postgres-backup.yaml
   - release.yaml
   - kromgo/release.yaml
   - networkpolicy.yaml

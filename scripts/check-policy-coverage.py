@@ -4,12 +4,16 @@
 from __future__ import annotations
 
 import collections
+import json
 import pathlib
 import subprocess
 import sys
 from typing import Any
 
-import yaml
+try:
+    import yaml  # type: ignore[import-untyped]
+except ModuleNotFoundError:
+    yaml = None
 
 # Namespaces intentionally exempted from having any NetworkPolicy manifest in Git.
 # Every entry must map to a namespace present in apps/ or infrastructure/; stale entries fail CI.
@@ -57,10 +61,24 @@ def git_yaml_files() -> list[pathlib.Path]:
 
 
 def load_yaml_docs(path: pathlib.Path, errors: list[str]) -> list[dict[str, Any]]:
+    if yaml is not None:
+        try:
+            raw = list(yaml.safe_load_all(path.read_text(encoding="utf-8")))
+        except yaml.YAMLError as exc:
+            errors.append(f"{path}: failed to parse YAML ({exc})")
+            return []
+        return [doc for doc in raw if isinstance(doc, dict)]
+
+    # Fallback for minimal runners (e.g. self-hosted ARC runners) that have yq v4 but no PyYAML
     try:
-        raw = list(yaml.safe_load_all(path.read_text(encoding="utf-8")))
-    except yaml.YAMLError as exc:
-        errors.append(f"{path}: failed to parse YAML ({exc})")
+        out = subprocess.check_output(
+            ["yq", "eval-all", "-o=json", "[.]", str(path)],
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+        raw = json.loads(out) if out.strip() else []
+    except (subprocess.CalledProcessError, json.JSONDecodeError) as exc:
+        errors.append(f"{path}: failed to parse YAML via yq ({exc})")
         return []
     return [doc for doc in raw if isinstance(doc, dict)]
 

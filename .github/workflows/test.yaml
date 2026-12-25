@@ -84,10 +84,8 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Setup yq, kubeconform, kustomize, and PyYAML
+      - name: Setup yq, kubeconform, and kustomize
         uses: ./.github/actions/setup-k8s-tools
-        with:
-          ensure-pyyaml: "true"
 
       - name: Validate manifests
         run: ./scripts/validate.sh

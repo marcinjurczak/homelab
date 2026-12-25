@@ -118,7 +118,7 @@ sync_and_patch_repo() {
   cd "${WORKDIR}" || return 1
 
   echo "==> Applying same patches as CI"
-  rm -f clusters/homelab/apps.yaml || true
+  rm -rf clusters/homelab/apps clusters/homelab/apps.yaml || true
   yq -i '
     del(.spec.artifacts[] | select(.name == "apps")) |
     (.spec.sources[] | select(.name == "flux-system") | .kind) = "OCIRepository"

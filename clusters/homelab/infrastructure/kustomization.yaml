@@ -4,115 +4,55 @@ kind: Kustomization
 resources:
   - waves.yaml
 patches:
+  - path: flux-defaults-patch.yaml
+    target:
+      group: kustomize.toolkit.fluxcd.io
+      kind: Kustomization
   - target:
       group: kustomize.toolkit.fluxcd.io
       kind: Kustomization
     patch: |-
-      apiVersion: kustomize.toolkit.fluxcd.io/v1
-      kind: Kustomization
-      metadata:
-        name: _
-        annotations:
-          kustomize.toolkit.fluxcd.io/prune: disabled
-      spec:
-        interval: 10m0s
-        timeout: 20m0s
-        wait: true
-        sourceRef:
+      - op: add
+        path: /spec/sourceRef
+        value:
           kind: ExternalArtifact
           name: infrastructure
-        decryption:
-          provider: sops
-          secretRef:
-            name: sops-age
-        postBuild:
-          substituteFrom:
-            - kind: Secret
-              name: cluster-vars
-        patches:
-          - patch: |-
-              apiVersion: helm.toolkit.fluxcd.io/v2
-              kind: HelmRelease
-              metadata:
-                name: _
-              spec:
-                timeout: 15m0s
-                driftDetection:
-                  mode: enabled
-                install:
-                  crds: CreateReplace
-                  remediation:
-                    remediateLastFailure: true
-                    retries: 3
-                rollback:
-                  cleanupOnFail: true
-                upgrade:
-                  cleanupOnFail: true
-                  crds: CreateReplace
-                  # Never auto-rollback: forward-only DB/storage migrations make a
-                  # rollback against an already-migrated schema riskier than a
-                  # stuck upgrade. Retry the upgrade instead and alert on failure.
-                  strategy:
-                    name: RetryOnFailure
-                    retryInterval: 10m
-            target:
-              group: helm.toolkit.fluxcd.io
-              kind: HelmRelease
-          - patch: |-
-              apiVersion: v1
-              kind: Namespace
-              metadata:
-                name: _
-                annotations:
-                  kustomize.toolkit.fluxcd.io/prune: disabled
-            target:
-              kind: Namespace
-          - patch: |-
-              apiVersion: v1
-              kind: PersistentVolumeClaim
-              metadata:
-                name: _
-                annotations:
-                  kustomize.toolkit.fluxcd.io/prune: disabled
-            target:
-              kind: PersistentVolumeClaim
-          - patch: |-
-              apiVersion: postgresql.cnpg.io/v1
-              kind: Cluster
-              metadata:
-                name: _
-                annotations:
-                  kustomize.toolkit.fluxcd.io/prune: disabled
-            target:
-              group: postgresql.cnpg.io
-              kind: Cluster
-          - patch: |-
-              apiVersion: cert-manager.io/v1
-              kind: Certificate
-              metadata:
-                name: _
-                annotations:
-                  kustomize.toolkit.fluxcd.io/prune: disabled
-            target:
-              group: cert-manager.io
-              kind: Certificate
-          - patch: |-
-              apiVersion: metallb.io/v1beta1
-              kind: IPAddressPool
-              metadata:
-                name: _
-                annotations:
-                  kustomize.toolkit.fluxcd.io/prune: disabled
-            target:
-              group: metallb.io
-              kind: IPAddressPool
-          - patch: |-
-              apiVersion: metallb.io/v1beta1
-              kind: L2Advertisement
-              metadata:
-                name: _
-                annotations:
-                  kustomize.toolkit.fluxcd.io/prune: disabled
-            target:
-              group: metallb.io
-              kind: L2Advertisement
+      - op: add
+        path: /spec/patches/-
+        value:
+          patch: |-
+            apiVersion: cert-manager.io/v1
+            kind: Certificate
+            metadata:
+              name: _
+              annotations:
+                kustomize.toolkit.fluxcd.io/prune: disabled
+          target:
+            group: cert-manager.io
+            kind: Certificate
+      - op: add
+        path: /spec/patches/-
+        value:
+          patch: |-
+            apiVersion: metallb.io/v1beta1
+            kind: IPAddressPool
+            metadata:
+              name: _
+              annotations:
+                kustomize.toolkit.fluxcd.io/prune: disabled
+          target:
+            group: metallb.io
+            kind: IPAddressPool
+      - op: add
+        path: /spec/patches/-
+        value:
+          patch: |-
+            apiVersion: metallb.io/v1beta1
+            kind: L2Advertisement
+            metadata:
+              name: _
+              annotations:
+                kustomize.toolkit.fluxcd.io/prune: disabled
+          target:
+            group: metallb.io
+            kind: L2Advertisement

@@ -318,8 +318,8 @@ graph TD
 homelab/
 ├── clusters/homelab/          # Flux entry point
 │   ├── bootstrap.yaml         # Bootstrap Kustomization (cluster-vars)
-│   ├── infrastructure/        # Infrastructure domain Kustomizations (DRY overlay)
-│   ├── apps.yaml              # Apps Kustomization
+│   ├── infrastructure/        # Infrastructure domain Kustomizations (shared Flux defaults patch)
+│   ├── apps/                  # Apps Kustomization (reuses infrastructure/flux-defaults-patch.yaml)
 │   ├── artifacts.yaml         # External artifacts (ArtifactGenerator)
 │   └── flux-system/           # FluxInstance manifests
 ├── infrastructure/

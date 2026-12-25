@@ -55,6 +55,8 @@ spec:
     pg_hba:
       - hostssl all all all scram-sha-256
   monitoring:
-    enablePodMonitor: true
+    # Managed declaratively in infrastructure/configs/cnpg/cluster-podmonitors.yaml
+    # so grafana-postgres does not race kube-prometheus-stack PodMonitor CRD install.
+    enablePodMonitor: false
   storage:
     size: 2Gi

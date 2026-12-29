@@ -1,0 +1,32 @@
+---
+apiVersion: longhorn.io/v1beta2
+kind: RecurringJob
+metadata:
+  name: daily-snapshot
+  namespace: longhorn-system
+spec:
+  name: daily-snapshot
+  groups:
+    - default
+  task: snapshot
+  # 01:00 UTC (02:00 CET / 03:00 CEST), ahead of kured and Renovate windows
+  cron: "0 1 * * *"
+  retain: 7
+  concurrency: 2
+  labels:
+    recurring-job.longhorn.io/tier: daily-snapshot
+---
+apiVersion: longhorn.io/v1beta2
+kind: RecurringJob
+metadata:
+  name: daily-snapshot-cleanup
+  namespace: longhorn-system
+spec:
+  name: daily-snapshot-cleanup
+  groups:
+    - default
+  task: snapshot-cleanup
+  # Reclaim deleted snapshot chains shortly after daily snapshots complete
+  cron: "30 1 * * *"
+  retain: 0
+  concurrency: 2

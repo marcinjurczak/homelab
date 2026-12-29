@@ -75,8 +75,8 @@ ssh minipc-1 "df -h /var/lib/rancher/k3s && iostat -xz 1 3"
 - **Is `etcdDatabaseQuotaLowSpace` firing or `journalctl` logging `mvcc: database space exceeded` (`NOSPACE`)?**
   - **YES** → Go to **Mitigation C** (compact & defragment `etcd` one member at a time).
 - **Are 2 or more `minipc-*` nodes permanently lost (`etcdInsufficientMembers` / `etcdNoLeader` won't recover)?**
-  - **YES** → Escalate immediately and follow the full `etcd` snapshot cluster-reset procedure documented in `DISASTER_RECOVERY.md` (do NOT improvise
-    `--cluster-reset` without verifying the newest intact snapshot!).
+  - **YES** → Escalate immediately and follow the full `etcd` snapshot cluster-reset procedure documented in
+    [DISASTER_RECOVERY.md](../DISASTER_RECOVERY.md) (do NOT improvise `--cluster-reset` without verifying the newest intact snapshot!).
 
 ## Mitigations
 
@@ -158,7 +158,7 @@ Stop all automated/manual mutations immediately if:
   minutes; OR
 - `dmesg` / `smartctl` reports NVMe/SSD I/O errors on a `minipc-*` node (replace failing boot drive before re-joining the node).
 
-Refer to `DISASTER_RECOVERY.md` for full k3s `etcd` snapshot restore and single-node `--cluster-reset` recovery procedures.
+Refer to [DISASTER_RECOVERY.md](../DISASTER_RECOVERY.md) for full k3s `etcd` snapshot restore and single-node `--cluster-reset` recovery procedures.
 
 ## Root cause & follow-up
 
@@ -175,3 +175,4 @@ Refer to `DISASTER_RECOVERY.md` for full k3s `etcd` snapshot restore and single-
 - [CNPG Major Upgrade Failed](cnpg-major-upgrade-failed.md)
 - [Flux Reconciliation Failure](flux-reconciliation-failure.md)
 - [Architecture Overview](../ARCHITECTURE.md)
+- [Disaster Recovery Policy & Bootstrap Guide](../DISASTER_RECOVERY.md)

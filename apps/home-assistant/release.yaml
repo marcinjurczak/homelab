@@ -48,3 +48,20 @@ spec:
       limits:
         cpu: 1000m
         memory: 2Gi
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              group: apps
+              version: v1
+              kind: StatefulSet
+              name: home-assistant
+            patch: |
+              apiVersion: apps/v1
+              kind: StatefulSet
+              metadata:
+                name: home-assistant
+              spec:
+                persistentVolumeClaimRetentionPolicy:
+                  whenDeleted: Retain
+                  whenScaled: Retain

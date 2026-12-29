@@ -1,6 +1,8 @@
 # Operational Runbooks
 
 Concise 03:00 incident-response procedures for alerts fired by Prometheus and Alertmanager in this homelab cluster.
+For RPO/RTO recovery tiers, storage deletion guardrails, SOPS key escrow, and cold-bootstrap / `etcd` snapshot restore procedures, see
+[DISASTER_RECOVERY.md](../DISASTER_RECOVERY.md).
 
 ## Index
 

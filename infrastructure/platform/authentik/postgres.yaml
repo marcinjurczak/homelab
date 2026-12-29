@@ -59,4 +59,6 @@ spec:
       database: authentik
       owner: authentik
   monitoring:
-    enablePodMonitor: true
+    # Managed declaratively in infrastructure/configs/cnpg/cluster-podmonitors.yaml
+    # so infra-platform has no cold-boot CRD dependency on kube-prometheus-stack.
+    enablePodMonitor: false

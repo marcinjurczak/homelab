@@ -71,10 +71,27 @@ resource "aws_iam_user_group_membership" "etcd" {
 data "aws_iam_policy_document" "cluster_workload" {
   for_each = local.cluster_workloads
 
+  # s3:GetBucketLocation never populates s3:prefix, so it must live outside the prefix condition.
+  statement {
+    sid       = "GetClusterBucketLocation"
+    effect    = "Allow"
+    actions   = ["s3:GetBucketLocation"]
+    resources = [aws_s3_bucket.cluster.arn]
+
+    dynamic "condition" {
+      for_each = length(var.allowed_source_cidrs) > 0 ? [1] : []
+      content {
+        test     = "IpAddress"
+        variable = "aws:SourceIp"
+        values   = var.allowed_source_cidrs
+      }
+    }
+  }
+
   statement {
     sid       = "ListOwnPrefixOnly"
     effect    = "Allow"
-    actions   = ["s3:ListBucket", "s3:GetBucketLocation"]
+    actions   = ["s3:ListBucket"]
     resources = [aws_s3_bucket.cluster.arn]
 
     condition {
@@ -129,6 +146,12 @@ data "aws_iam_policy_document" "cluster_workload" {
         "kms:ReEncryptTo",
       ]
       resources = [aws_kms_key.backups[0].arn]
+
+      condition {
+        test     = "StringEquals"
+        variable = "kms:ViaService"
+        values   = ["s3.${var.aws_region}.amazonaws.com"]
+      }
     }
   }
 }
@@ -155,9 +178,9 @@ resource "aws_iam_user_group_membership" "kasety" {
 
 data "aws_iam_policy_document" "kasety" {
   statement {
-    sid       = "ListKasetyArchiveBucket"
+    sid       = "GetKasetyBucketLocation"
     effect    = "Allow"
-    actions   = ["s3:ListBucket", "s3:GetBucketLocation"]
+    actions   = ["s3:GetBucketLocation"]
     resources = [aws_s3_bucket.kasety.arn]
 
     dynamic "condition" {
@@ -170,19 +193,17 @@ data "aws_iam_policy_document" "kasety" {
     }
   }
 
-  # Append-only sync: PutObject + metadata inspection for rclone/aws s3 sync diffing.
-  # Zero DeleteObject, zero DeleteObjectVersion, zero RestoreObject.
-  # Restores must be initiated out-of-band by an AWS administrator.
   statement {
-    sid    = "AppendOnlyKasetyUpload"
-    effect = "Allow"
-    actions = [
-      "s3:AbortMultipartUpload",
-      "s3:GetObjectAttributes",
-      "s3:ListMultipartUploadParts",
-      "s3:PutObject",
-    ]
-    resources = ["${aws_s3_bucket.kasety.arn}/*"]
+    sid       = "ListKasetyPrefixOnly"
+    effect    = "Allow"
+    actions   = ["s3:ListBucket"]
+    resources = [aws_s3_bucket.kasety.arn]
+
+    condition {
+      test     = "StringLike"
+      variable = "s3:prefix"
+      values   = ["kasety", "kasety/*"]
+    }
 
     dynamic "condition" {
       for_each = length(var.allowed_source_cidrs) > 0 ? [1] : []
@@ -194,17 +215,50 @@ data "aws_iam_policy_document" "kasety" {
     }
   }
 
+  # Append-only sync: PutObject + metadata inspection for rclone/aws s3 sync diffing.
+  # Zero DeleteObject, zero DeleteObjectVersion, zero GetObject, zero RestoreObject.
+  # Restores must be initiated out-of-band by an AWS administrator.
+  statement {
+    sid    = "AppendOnlyKasetyUpload"
+    effect = "Allow"
+    actions = [
+      "s3:AbortMultipartUpload",
+      "s3:GetObjectAttributes",
+      "s3:ListMultipartUploadParts",
+      "s3:PutObject",
+    ]
+    resources = ["${aws_s3_bucket.kasety.arn}/kasety/*"]
+
+    dynamic "condition" {
+      for_each = length(var.allowed_source_cidrs) > 0 ? [1] : []
+      content {
+        test     = "IpAddress"
+        variable = "aws:SourceIp"
+        values   = var.allowed_source_cidrs
+      }
+    }
+  }
+
+  # S3 SSE-KMS multipart uploads (>5 MB) require both kms:GenerateDataKey and kms:Decrypt;
+  # scoped to S3 via kms:ViaService, and the user still has zero s3:GetObject/s3:RestoreObject.
   dynamic "statement" {
     for_each = var.enable_kms_encryption ? [1] : []
     content {
       sid    = "EncryptWithBackupKmsKey"
       effect = "Allow"
       actions = [
+        "kms:Decrypt",
         "kms:DescribeKey",
         "kms:Encrypt",
         "kms:GenerateDataKey",
       ]
       resources = [aws_kms_key.backups[0].arn]
+
+      condition {
+        test     = "StringEquals"
+        variable = "kms:ViaService"
+        values   = ["s3.${var.aws_region}.amazonaws.com"]
+      }
     }
   }
 }

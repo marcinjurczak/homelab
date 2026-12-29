@@ -34,8 +34,9 @@ across Tier 0–2 Longhorn PVCs, and <1 GB compressed k3s `etcd` snapshots).
   CNPG PITR and Longhorn volume restore drills (<10 GB) cost **`$0`**.
 - **One-time Glacier Deep Archive restore (`kasety/`, DR only):** Bulk retrieval (48h) costs `$0.0025/GB` + `$0.025/1k` requests (`~$0.25` per 100 GB); Standard
   retrieval (12h) costs `$0.02/GB` + `$0.10/1k` requests (`~$2.00` per 100 GB), plus `$0.09/GB` egress above the 100 GB/month free tier.
-- **Cost guardrail:** Optional `budget_alert_email` provisions a `$0/mo` AWS Budget alerting at `80%` actual and `100%` forecasted against `budget_limit_usd`
-  (default **`$5/mo`**).
+- **Cost guardrail:** Optional `budget_alert_email` provisions a `$0/mo` AWS Budget alerting at `50%` actual, `100%` actual, and `100%` forecasted against
+  `budget_limit_usd` (default **`$5/mo`**). Ensure the `Project` User-Defined Cost Allocation Tag is **Active** in AWS Billing
+  (`aws ce list-cost-allocation-tags --tag-keys Project`) so the `user:Project$homelab` filter tracks spend rather than `$0.00`.
 
 ## Security Controls
 
@@ -88,10 +89,13 @@ aws s3 sync /path/to/media/kasety "s3://$(terraform output -raw kasety_archive_b
   --storage-class DEEP_ARCHIVE \
   --only-show-errors
 
-# Example using rclone (with --s3-storage-class DEEP_ARCHIVE and `copy`, never `sync`)
+# Example using rclone (append-only flags matching the zero-GetObject/zero-DeleteObject IAM policy)
 rclone copy /path/to/media/kasety kasety-s3:homelab-kasety-archive-<ACCOUNT_ID>-eu-north-1/kasety \
   --s3-storage-class DEEP_ARCHIVE \
-  --checksum
+  --s3-no-head \
+  --s3-no-check-bucket \
+  --ignore-existing \
+  --fast-list
 ```
 
 ### 4. Restore tapes from Glacier Deep Archive (DR / out-of-band admin)

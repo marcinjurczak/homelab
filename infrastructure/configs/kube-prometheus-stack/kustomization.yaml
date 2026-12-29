@@ -13,3 +13,4 @@ resources:
   - dashboards
   - ingressroute.yaml
   - kromgo
+  - postgres-podmonitor.yaml

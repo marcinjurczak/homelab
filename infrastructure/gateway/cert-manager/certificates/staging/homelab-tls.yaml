@@ -4,6 +4,8 @@ kind: Certificate
 metadata:
   name: homelab-certificate
   namespace: default
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
 spec:
   secretName: homelab-tls
   secretTemplate:

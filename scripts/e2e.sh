@@ -118,6 +118,7 @@ sync_and_patch_repo() {
   cd "${WORKDIR}" || return 1
 
   echo "==> Applying same patches as CI"
+  yq -i 'del(.resources[] | select(. == "apps.yaml"))' clusters/homelab/kustomization.yaml
   rm -f clusters/homelab/apps.yaml || true
   yq -i '
     del(.spec.artifacts[] | select(.name == "apps")) |

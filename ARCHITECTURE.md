@@ -316,9 +316,9 @@ graph TD
 
 ```text
 homelab/
-├── clusters/homelab/          # Flux entry point
+├── clusters/homelab/          # Flux entry point (top-down kustomization.yaml + shared flux-defaults-patch.yaml)
 │   ├── bootstrap.yaml         # Bootstrap Kustomization (cluster-vars)
-│   ├── infrastructure/        # Infrastructure domain Kustomizations (DRY overlay)
+│   ├── infrastructure/        # Infrastructure domain Kustomization waves
 │   ├── apps.yaml              # Apps Kustomization
 │   ├── artifacts.yaml         # External artifacts (ArtifactGenerator)
 │   └── flux-system/           # FluxInstance manifests

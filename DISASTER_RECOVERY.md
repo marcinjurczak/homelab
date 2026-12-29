@@ -54,8 +54,9 @@ and cluster recovery procedures for `marcinjurczak/homelab`.
 
 ### Declarative Controls in Git
 
-- **Flux prune protection**: `clusters/homelab/apps.yaml` and `clusters/homelab/infrastructure/kustomization.yaml` globally inject
-  `kustomize.toolkit.fluxcd.io/prune: disabled` onto every `Namespace`, `PersistentVolumeClaim`, and CloudNativePG `Cluster`.
+- **Flux prune protection**: `clusters/homelab/flux-defaults-patch.yaml` (applied top-down by `clusters/homelab/kustomization.yaml`) globally injects
+  `kustomize.toolkit.fluxcd.io/prune: disabled` onto every `Namespace`, `PersistentVolumeClaim`, and CloudNativePG `Cluster`, while `Certificate`,
+  `IPAddressPool`, and `L2Advertisement` manifests carry the annotation directly.
 - **Longhorn default reclaim policy**: `infrastructure/storage/longhorn/release.yaml` sets `persistence.reclaimPolicy: Retain` so all newly provisioned
   Longhorn PVs survive accidental PVC deletion.
 - **Helm PVC retention**:

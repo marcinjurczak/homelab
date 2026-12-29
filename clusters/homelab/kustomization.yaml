@@ -1,0 +1,28 @@
+---
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - flux-system
+  - artifacts.yaml
+  - bootstrap.yaml
+  - infrastructure/waves.yaml
+  - apps.yaml
+patches:
+  - path: flux-defaults-patch.yaml
+    target:
+      group: kustomize.toolkit.fluxcd.io
+      kind: Kustomization
+      name: "^(infra-.*|apps)$"
+  - target:
+      group: kustomize.toolkit.fluxcd.io
+      kind: Kustomization
+      name: "^infra-.*"
+    patch: |-
+      apiVersion: kustomize.toolkit.fluxcd.io/v1
+      kind: Kustomization
+      metadata:
+        name: _
+      spec:
+        sourceRef:
+          kind: ExternalArtifact
+          name: infrastructure

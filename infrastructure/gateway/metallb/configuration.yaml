@@ -4,6 +4,8 @@ kind: IPAddressPool
 metadata:
   name: homelab
   namespace: metallb-system
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
 spec:
   addresses:
     - 192.168.0.210-192.168.0.220
@@ -13,6 +15,8 @@ kind: L2Advertisement
 metadata:
   name: homelab
   namespace: metallb-system
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
 spec:
   ipAddressPools:
     - homelab

@@ -424,7 +424,7 @@ ansible-playbook ansible/update_nodes.yml
 - **[ARCHITECTURE.md](ARCHITECTURE.md)** - Detailed architecture diagrams and component relationships
 - **[DISASTER_RECOVERY.md](DISASTER_RECOVERY.md)** - Recovery tiers (RPO/RTO), storage guardrails, SOPS key escrow, and cold-bootstrap procedures
 - **[runbooks/README.md](runbooks/README.md)** - Operational incident runbooks for alerts and recovery
-- **[terraform/aws-backups/README.md](terraform/aws-backups/README.md)** - AWS S3 DR backup buckets, Object Lock, and least-privilege IAM stack
+- **[terraform/aws-backups/README.md](terraform/aws-backups/README.md)** - AWS S3 DR backup buckets, IAM, and cost breakdown (~$0.60–$1.50/mo)
 - **[FluxCD Documentation](https://fluxcd.io/docs/)** - GitOps operator documentation
 - **[Kubernetes Documentation](https://kubernetes.io/docs/)** - Cluster orchestration
 

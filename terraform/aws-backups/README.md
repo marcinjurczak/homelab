@@ -14,6 +14,29 @@ Terraform stack managing the off-site AWS S3 backup infrastructure for `marcinju
 - **What is excluded by design:** `immich-media` (backed up in Google Photos), Tier-3 rebuildable Longhorn caches (`prometheus`, `loki`, `rustfs`, `zot`,
   `immich-ml`, `immich-valkey`, `pgadmin`), and `media/media` outside `kasety/`.
 
+### Estimated AWS Cost Breakdown (`eu-north-1`, USD)
+
+Estimates below use published AWS `eu-north-1` (Stockholm) on-demand pricing and live homelab volume sizes (~6.2 GB raw across 8 CNPG databases, ~3.2 GB raw
+across Tier 0–2 Longhorn PVCs, and <1 GB compressed k3s `etcd` snapshots).
+
+| Cost Component | Unit Pricing (`eu-north-1`) | Assumed Usage | Est. Monthly Cost |
+| --- | --- | --- | --- |
+| Cluster DR storage (`cnpg/` — 8 DBs + WAL) | `$0.023 / GB-mo` (S3 Standard) | ~8–12 GB compressed base backups + WAL | `$0.18 – $0.28` |
+| Cluster DR storage (`longhorn/` — Tier 0–2 PVCs) | `$0.023 / GB-mo` (S3 Standard) | ~5–10 GB deduplicated block backups | `$0.12 – $0.23` |
+| Cluster DR storage (`etcd/` — k3s snapshots) | `$0.023 / GB-mo` (S3 Standard) | <1 GB retained snapshots | `~$0.02` |
+| Noncurrent version buffer (`35d` lifecycle > `14d` lock) | `$0.023 / GB-mo` | ~25% extra while expired backups age out | `$0.08 – $0.13` |
+| S3 API requests (WAL uploads, Longhorn blocks, LIST/GET) | `$0.005 / 1k` PUT/LIST · `$0.0004 / 1k` GET | ~20k–50k PUT/LIST + ~20k GET per month | `$0.11 – $0.26` |
+| Kasety cold archive (`kasety/` — Glacier Deep Archive) | `$0.00099 / GB-mo` + `$0.05 / 1k` PUT | Per 100 GB archived (+ 40 KB/object metadata) | `~$0.10 / 100 GB` |
+| Encryption (`SSE-S3 AES256`), IAM, Budgets, Data Transfer IN | `$0` (optional KMS CMK: `$1.00 / mo`) | Default `enable_kms_encryption = false` | `$0.00` |
+| **Total Steady-State Estimate** | — | **~15–25 GB cluster DR + 100–500 GB tapes** | **`~$0.60 – $1.50 / mo`** |
+
+- **Quarterly restore drills (S3 Standard):** AWS includes **100 GB/month free** internet data transfer OUT (`$0.09/GB` beyond 100 GB/mo), so quarterly scratch
+  CNPG PITR and Longhorn volume restore drills (<10 GB) cost **`$0`**.
+- **One-time Glacier Deep Archive restore (`kasety/`, DR only):** Bulk retrieval (48h) costs `$0.0025/GB` + `$0.025/1k` requests (`~$0.25` per 100 GB); Standard
+  retrieval (12h) costs `$0.02/GB` + `$0.10/1k` requests (`~$2.00` per 100 GB), plus `$0.09/GB` egress above the 100 GB/month free tier.
+- **Cost guardrail:** Optional `budget_alert_email` provisions a `$0/mo` AWS Budget alerting at `80%` actual and `100%` forecasted against `budget_limit_usd`
+  (default **`$5/mo`**).
+
 ## Security Controls
 
 - **Ransomware immutability (WORM):** S3 Versioning + S3 Object Lock enabled on both buckets (`GOVERNANCE` by default; `COMPLIANCE` opt-in). Bucket policies

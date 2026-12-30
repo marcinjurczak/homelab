@@ -396,7 +396,7 @@ data:
                   "transformations": []
                 }
               },
-              "description": "Enable or temporarily disable blocking via the blocky HTTP API ($blocky_url). Note: blocky-http is ClusterIP-only in this cluster; browser canvas buttons require a reachable IngressRoute or local port-forward.",
+              "description": "Enable or temporarily disable DNS blocking across both Blocky replicas (synchronized via blocky-valkey) via the same-origin Traefik proxy ($blocky_url).",
               "id": 14,
               "links": [],
               "title": "Blocking control",
@@ -5697,13 +5697,13 @@ data:
             "kind": "ConstantVariable",
             "spec": {
               "current": {
-                "text": "http://blocky-http.blocky.svc.cluster.local:4000",
-                "value": "http://blocky-http.blocky.svc.cluster.local:4000"
+                "text": "/blocky-api",
+                "value": "/blocky-api"
               },
               "hide": "hideVariable",
               "label": "blocky API URL",
               "name": "blocky_url",
-              "query": "http://blocky-http.blocky.svc.cluster.local:4000",
+              "query": "/blocky-api",
               "skipUrlSync": true
             }
           },

@@ -7,7 +7,7 @@ metadata:
   annotations:
     kustomize.toolkit.fluxcd.io/prune: disabled
 spec:
-  imageName: ghcr.io/cloudnative-pg/postgresql:18.6-system-trixie
+  imageName: ghcr.io/cloudnative-pg/postgresql:18.7-system-trixie@sha256:0da7b865df2a9fdc1f62db9c919c9ba3598aa817e76f45d4eff7b5f457e6bb61
   instances: 2
   affinity:
     nodeAffinity:

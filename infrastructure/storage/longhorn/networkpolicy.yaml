@@ -11,7 +11,7 @@ spec:
   policyTypes:
     - Ingress
   ingress:
-    # Restrict Longhorn UI to Traefik ingress and Gatus health checks
+    # Restrict Longhorn UI to Traefik ingress, Gatus health checks, and k6 tests
     - from:
         - namespaceSelector:
             matchLabels:
@@ -19,8 +19,58 @@ spec:
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: gatus
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: k6
       ports:
         - protocol: TCP
           port: 80
         - protocol: TCP
           port: 8000
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: longhorn-global-manager-ingress
+  namespace: longhorn-system
+spec:
+  podSelector:
+    matchLabels:
+      app: longhorn-global-manager
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector: {}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: snapshot-controller-deny-all-ingress
+  namespace: longhorn-system
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: snapshot-controller
+      app.kubernetes.io/instance: snapshot-controller
+  policyTypes:
+    - Ingress
+  ingress: []
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: snapshot-controller-webhook-ingress
+  namespace: longhorn-system
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: conversion-webhook
+      app.kubernetes.io/instance: snapshot-controller
+  policyTypes:
+    - Ingress
+  ingress:
+    # Allow kube-apiserver to reach VolumeSnapshot CRD conversion webhook only
+    - ports:
+        - protocol: TCP
+          port: 8443

@@ -19,6 +19,10 @@ spec:
       interval: 10m
   releaseName: pgadmin
   values:
+    # Disable chart-default open NetworkPolicy (allows all namespaces on :80),
+    # which would otherwise override infrastructure/platform/pgadmin/networkpolicy.yaml.
+    networkPolicy:
+      enabled: false
     affinity:
       nodeAffinity:
         requiredDuringSchedulingIgnoredDuringExecution:

@@ -1,0 +1,16 @@
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: tailscale-operator-deny-all-ingress
+  namespace: tailscale
+spec:
+  # Isolate only the operator pod (holds Tailscale OAuth credentials, apiServerProxy disabled).
+  # Intentionally do not select ProxyGroup/Connector/service proxy pods to avoid
+  # interfering with direct WireGuard UDP peer traffic or subnet-router forwarding.
+  podSelector:
+    matchLabels:
+      app: operator
+  policyTypes:
+    - Ingress
+  ingress: []

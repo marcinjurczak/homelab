@@ -1,0 +1,15 @@
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: nfs-subdir-external-provisioner-deny-all-ingress
+  namespace: default
+spec:
+  # Target only the NFS provisioner pod; never apply a namespace-wide policy to default.
+  podSelector:
+    matchLabels:
+      app: nfs-subdir-external-provisioner
+      release: nfs-subdir-external-provisioner
+  policyTypes:
+    - Ingress
+  ingress: []

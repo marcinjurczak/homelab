@@ -1,0 +1,23 @@
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: metallb-controller-ingress
+  namespace: metallb-system
+spec:
+  # Target only metallb-controller; intentionally do not select metallb-speaker
+  # (hostNetwork DaemonSet handling L2 ARP/NDP and memberlist gossip).
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: metallb
+      app.kubernetes.io/component: controller
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector: {}
+    # Allow kube-apiserver (hostNetwork on control-plane nodes / CNI bridge)
+    # to reach MetalLB validating webhooks only.
+    - ports:
+        - protocol: TCP
+          port: 9443

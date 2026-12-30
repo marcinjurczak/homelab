@@ -1,0 +1,28 @@
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: coredns-ingress-isolation
+  namespace: kube-system
+spec:
+  # Target CoreDNS pods only; never apply a namespace-wide policy to kube-system.
+  podSelector:
+    matchLabels:
+      k8s-app: kube-dns
+  policyTypes:
+    - Ingress
+  ingress:
+    # Keep cluster DNS (53/UDP, 53/TCP) open to all cluster pods and nodes
+    - ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    # Restrict Prometheus metrics (:9153) to monitoring
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+      ports:
+        - protocol: TCP
+          port: 9153

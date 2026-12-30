@@ -5,4 +5,5 @@ resources:
   - namespace.yaml
   - release.yaml
   - networkpolicy.yaml
+  - pdb.yaml
   - snapshot-controller

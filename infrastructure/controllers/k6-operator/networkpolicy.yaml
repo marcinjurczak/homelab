@@ -1,0 +1,12 @@
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: k6-operator-deny-all-ingress
+  namespace: k6-operator-system
+spec:
+  # Operator reconciles TestRun CRs via kube-apiserver; no webhooks or ServiceMonitors configured.
+  podSelector: {}
+  policyTypes:
+    - Ingress
+  ingress: []

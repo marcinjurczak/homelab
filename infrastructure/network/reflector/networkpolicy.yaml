@@ -1,0 +1,13 @@
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: reflector-deny-all-ingress
+  namespace: reflector
+spec:
+  # Reflector only initiates outbound kube-apiserver requests to mirror Secrets;
+  # kubelet liveness/readiness probes (:8080) originate from the local node host.
+  podSelector: {}
+  policyTypes:
+    - Ingress
+  ingress: []

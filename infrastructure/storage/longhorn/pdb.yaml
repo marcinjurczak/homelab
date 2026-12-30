@@ -1,0 +1,26 @@
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: longhorn-ui
+  namespace: longhorn-system
+spec:
+  # longhorn-ui runs 2 replicas (verified via helm template on longhorn v1.13.0)
+  minAvailable: 1
+  unhealthyPodEvictionPolicy: AlwaysAllow
+  selector:
+    matchLabels:
+      app: longhorn-ui
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: longhorn-global-manager
+  namespace: longhorn-system
+spec:
+  # longhorn-global-manager runs 3 replicas (verified via helm template on longhorn v1.13.0)
+  minAvailable: 1
+  unhealthyPodEvictionPolicy: AlwaysAllow
+  selector:
+    matchLabels:
+      app: longhorn-global-manager

@@ -31,6 +31,9 @@ spec:
               app.kubernetes.io/name: gatus
         - namespaceSelector:
             matchLabels:
+              kubernetes.io/metadata.name: k6
+        - namespaceSelector:
+            matchLabels:
               kubernetes.io/metadata.name: monitoring
           podSelector:
             matchLabels:

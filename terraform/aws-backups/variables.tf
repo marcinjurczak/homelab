@@ -38,9 +38,9 @@ variable "enable_kms_encryption" {
 }
 
 variable "enable_cluster_object_lock" {
-  description = "Apply default S3 Object Lock retention to the cluster-backups bucket (ransomware immutability)."
+  description = "Apply default S3 Object Lock retention to the cluster-backups bucket. Defaults to false because k3s etcd-snapshot (minio-go) and Longhorn backupstore do not attach Content-MD5 / x-amz-checksum-* headers on multipart UploadPart requests required by Object Lock default retention; versioning + Deny s3:DeleteObjectVersion provide ransomware protection instead."
   type        = bool
-  default     = true
+  default     = false
 }
 
 variable "cluster_object_lock_mode" {

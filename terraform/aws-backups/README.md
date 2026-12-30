@@ -6,7 +6,7 @@ Terraform stack managing the off-site AWS S3 backup infrastructure for `marcinju
 
 | Bucket | Storage Class | Object Lock (WORM) | Purpose | Est. Cost (`eu-north-1`) |
 | --- | --- | --- | --- | --- |
-| `homelab-cluster-backups-<acct>-eu-north-1` | **S3 Standard** (`$0.023/GB-mo`) | `GOVERNANCE` (`14d` default) | Active cluster backups: `cnpg/` (8 PostgreSQL DBs + WAL), `longhorn/` (Tier 0–2 PVCs), `etcd/` (k3s snapshots) | ~$0.55/mo (~20 GB retained + requests) |
+| `homelab-cluster-backups-<acct>-eu-north-1` | **S3 Standard** (`$0.023/GB-mo`) | Versioning + `Deny DeleteObjectVersion` *(default lock opt-in via `enable_cluster_object_lock`)* | Active cluster backups: `cnpg/` (8 PostgreSQL DBs + WAL), `longhorn/` (Tier 0–2 PVCs), `etcd/` (k3s snapshots) | ~$0.55/mo (~20 GB retained + requests) |
 | `homelab-kasety-archive-<acct>-eu-north-1` | **Glacier Deep Archive** (`$0.00099/GB-mo`, Day-0 lifecycle for objects >= 128 KiB) | `GOVERNANCE` (`180d` default) | Cold archive for irreplaceable homemade old tapes from `media` PVC (`kasety/` subdir) | ~$0.10/mo per 100 GB |
 
 - **Why two buckets?** Cluster backups (`cnpg/`, `longhorn/`, `etcd/`) need synchronous reads and 14–30 day pruning without Glacier's 90–180 day early-deletion
@@ -40,9 +40,11 @@ across Tier 0–2 Longhorn PVCs, and <1 GB compressed k3s `etcd` snapshots).
 
 ## Security Controls
 
-- **Ransomware immutability (WORM):** S3 Versioning + S3 Object Lock enabled on both buckets (`GOVERNANCE` by default; `COMPLIANCE` opt-in). Bucket policies
-  explicitly deny `s3:BypassGovernanceRetention`, `s3:DeleteObjectVersion`, `s3:PutBucketObjectLockConfiguration`, `s3:PutLifecycleConfiguration`, and
-  `s3:PutObjectRetention` for all automated backup identities.
+- **Ransomware immutability (WORM):** S3 Versioning is enabled on both buckets (`35d` noncurrent retention on cluster backups, `180d` on `kasety`), and
+  `homelab-kasety-archive` enforces `GOVERNANCE` Object Lock (`180d` default; `COMPLIANCE` opt-in). Cluster default Object Lock is opt-in
+  (`enable_cluster_object_lock = false`) because k3s `etcd-snapshot` (`minio-go`) and Longhorn do not attach `Content-MD5`/`x-amz-checksum-*` headers on
+  multipart `UploadPart` requests; bucket policies explicitly deny `s3:BypassGovernanceRetention`, `s3:DeleteObjectVersion`,
+  `s3:PutBucketObjectLockConfiguration`, `s3:PutLifecycleConfiguration`, and `s3:PutObjectRetention` for all automated backup identities.
 - **Strictly append-only tapes archive:** `homelab-backup-kasety` is denied `s3:DeleteObject`, `s3:DeleteObjectVersion`, and `s3:RestoreObject` at both IAM and
   bucket-policy layers. Restores must be initiated out-of-band by an AWS administrator.
 - **Per-workload least-privilege IAM:** Four isolated IAM users (via dedicated IAM groups: `cnpg`, `longhorn`, `etcd`, `kasety`). Each cluster backup user is

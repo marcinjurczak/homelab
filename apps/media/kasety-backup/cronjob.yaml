@@ -67,6 +67,8 @@ spec:
                 - --s3-storage-class=DEEP_ARCHIVE
                 - --s3-no-check-bucket
                 - --s3-no-head
+                - --s3-no-head-object
+                - --multi-thread-streams=0
                 - --ignore-existing
                 - --fast-list
                 - --transfers=2

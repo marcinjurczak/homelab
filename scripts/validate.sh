@@ -314,6 +314,156 @@ validate_runbook_urls() {
   fi
 }
 
+validate_grafana_dashboards() {
+  echo "INFO - Checking Grafana dashboard ConfigMaps, Flux annotations, and embedded JSON"
+  local dash_dir="${root_dir}/infrastructure/configs/kube-prometheus-stack/dashboards"
+  [[ -d "${dash_dir}" ]] || return 0
+
+  local kustomization="${dash_dir}/kustomization.yaml"
+  local failed=0
+  local seen_cm_names="|"
+  local seen_uids="|"
+  local seen_titles="|"
+  local file base cm_name ns lbl_dash lbl_watch ann_sub key raw_json
+  local api_ver uid title schema_ver ds_vars bad_ds bad_refs orphan_els
+
+  for file in "${dash_dir}"/*-dashboard.yaml; do
+    [[ -f "${file}" ]] || continue
+    base="$(basename "${file}")"
+
+    if [[ -f "${kustomization}" ]] && ! yq -e ".resources[] | select(. == \"${base}\")" "${kustomization}" > /dev/null 2>&1; then
+      echo "ERROR - Dashboard ${base} is not referenced in dashboards/kustomization.yaml" >&2
+      failed=1
+    fi
+
+    cm_name="$(yq -r '.metadata.name // ""' "${file}")"
+    ns="$(yq -r '.metadata.namespace // ""' "${file}")"
+    lbl_dash="$(yq -r '.metadata.labels.grafana_dashboard // ""' "${file}")"
+    lbl_watch="$(yq -r '.metadata.labels["reconcile.fluxcd.io/watch"] // ""' "${file}")"
+    ann_sub="$(yq -r '.metadata.annotations["kustomize.toolkit.fluxcd.io/substitute"] // ""' "${file}")"
+
+    if [[ -z "${cm_name}" ]]; then
+      echo "ERROR - Dashboard ${base} is missing metadata.name" >&2
+      failed=1
+    elif [[ "${seen_cm_names}" == *"|${cm_name}|"* ]]; then
+      echo "ERROR - Duplicate dashboard ConfigMap metadata.name: ${cm_name} (${base})" >&2
+      failed=1
+    else
+      seen_cm_names="${seen_cm_names}${cm_name}|"
+    fi
+
+    if [[ "${ns}" != "monitoring" ]]; then
+      echo "ERROR - Dashboard ${base} must be in namespace monitoring (got '${ns}')" >&2
+      failed=1
+    fi
+    if [[ "${lbl_dash}" != "1" ]]; then
+      echo "ERROR - Dashboard ${base} is missing label grafana_dashboard: \"1\"" >&2
+      failed=1
+    fi
+    if [[ "${lbl_watch}" != "Enabled" ]]; then
+      echo "ERROR - Dashboard ${base} is missing label reconcile.fluxcd.io/watch: Enabled" >&2
+      failed=1
+    fi
+    if [[ "${ann_sub}" != "disabled" ]]; then
+      echo "ERROR - Dashboard ${base} is missing annotation kustomize.toolkit.fluxcd.io/substitute: disabled" >&2
+      failed=1
+    fi
+
+    local key_count=0
+    while IFS= read -r key; do
+      [[ -n "${key}" ]] || continue
+      key_count=$((key_count + 1))
+      raw_json="$(yq -r ".data[\"${key}\"] // \"\"" "${file}")"
+      if ! printf '%s' "${raw_json}" | yq -p=json -e 'type == "!!map"' > /dev/null 2>&1; then
+        echo "ERROR - Dashboard ${base} data[${key}] is not valid JSON" >&2
+        failed=1
+        continue
+      fi
+
+      api_ver="$(printf '%s' "${raw_json}" | yq -p=json -r '.apiVersion // ""')"
+      if [[ "${api_ver}" == "dashboard.grafana.app/v2" ]]; then
+        uid="$(printf '%s' "${raw_json}" | yq -p=json -r '.metadata.name // ""')"
+        title="$(printf '%s' "${raw_json}" | yq -p=json -r '.spec.title // ""')"
+
+        # Check every layout ElementReference exists in spec.elements
+        # shellcheck disable=SC2016
+        bad_refs="$(printf '%s' "${raw_json}" | yq -p=json -r '
+          (.spec.elements | keys) as $els |
+          [.. | select(tag == "!!map" and .kind == "ElementReference") | .name] |
+          .[] | select(. as $n | ($els | any_c(. == $n)) | not)
+        ')"
+        if [[ -n "${bad_refs}" ]]; then
+          echo "ERROR - Dashboard ${base} layout references missing element(s): ${bad_refs}" >&2
+          failed=1
+        fi
+
+        # Check every element in spec.elements is placed in spec.layout
+        # shellcheck disable=SC2016
+        orphan_els="$(printf '%s' "${raw_json}" | yq -p=json -r '
+          [.. | select(tag == "!!map" and .kind == "ElementReference") | .name] as $refs |
+          (.spec.elements | keys)[] | select(. as $e | ($refs | any_c(. == $e)) | not)
+        ')"
+        if [[ -n "${orphan_els}" ]]; then
+          echo "ERROR - Dashboard ${base} has unreferenced element(s) not in layout: ${orphan_els}" >&2
+          failed=1
+        fi
+
+        # Check datasource variable consistency: if a prometheus DatasourceVariable exists,
+        # panel queries and query variables must not hardcode datasource.name == "prometheus".
+        ds_vars="$(printf '%s' "${raw_json}" | yq -p=json -r '
+          [.spec.variables[]? | select(.kind == "DatasourceVariable" and .spec.pluginId == "prometheus") | .spec.name] | length
+        ')"
+        if [[ "${ds_vars}" -gt 0 ]]; then
+          bad_ds="$(printf '%s' "${raw_json}" | yq -p=json -r '
+            [.. | select(tag == "!!map" and .group == "prometheus" and .datasource.name == "prometheus")] | length
+          ')"
+          if [[ "${bad_ds}" -gt 0 ]]; then
+            echo "ERROR - Dashboard ${base} defines a Prometheus DatasourceVariable but ${bad_ds} query/variable(s) hardcode datasource.name=\"prometheus\"" >&2
+            failed=1
+          fi
+        fi
+      else
+        schema_ver="$(printf '%s' "${raw_json}" | yq -p=json -r '.schemaVersion // ""')"
+        uid="$(printf '%s' "${raw_json}" | yq -p=json -r '.uid // ""')"
+        title="$(printf '%s' "${raw_json}" | yq -p=json -r '.title // ""')"
+        if [[ ! "${schema_ver}" =~ ^[0-9]+$ ]]; then
+          echo "ERROR - Dashboard ${base} data[${key}] has unsupported schema (missing apiVersion dashboard.grafana.app/v2 or numeric schemaVersion)" >&2
+          failed=1
+        fi
+      fi
+
+      if [[ -z "${uid}" ]]; then
+        echo "ERROR - Dashboard ${base} data[${key}] is missing dashboard UID (metadata.name / uid)" >&2
+        failed=1
+      elif [[ "${seen_uids}" == *"|${uid}|"* ]]; then
+        echo "ERROR - Duplicate dashboard UID '${uid}' found in ${base}" >&2
+        failed=1
+      else
+        seen_uids="${seen_uids}${uid}|"
+      fi
+
+      if [[ -z "${title}" ]]; then
+        echo "ERROR - Dashboard ${base} data[${key}] is missing dashboard title" >&2
+        failed=1
+      elif [[ "${seen_titles}" == *"|${title}|"* ]]; then
+        echo "ERROR - Duplicate dashboard title '${title}' found in ${base}" >&2
+        failed=1
+      else
+        seen_titles="${seen_titles}${title}|"
+      fi
+    done < <(yq -r '.data | keys | .[]' "${file}")
+
+    if [[ "${key_count}" -eq 0 ]]; then
+      echo "ERROR - Dashboard ${base} has no entries in data" >&2
+      failed=1
+    fi
+  done
+
+  if [[ ${failed} -ne 0 ]]; then
+    exit 1
+  fi
+}
+
 # Main
 parse_args "$@"
 check_prerequisites
@@ -325,4 +475,5 @@ validate_kustomize_overlays
 validate_foundation_waves
 validate_configs_no_releases
 validate_runbook_urls
+validate_grafana_dashboards
 echo "INFO - All validations passed"

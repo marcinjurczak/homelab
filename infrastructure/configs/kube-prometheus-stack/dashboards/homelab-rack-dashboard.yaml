@@ -62,7 +62,7 @@ data:
                           "kind": "DataQuery",
                           "spec": {
                             "editorMode": "code",
-                            "expr": "100 * (1 - (sum by (kubernetes_node) (rate(node_cpu_seconds_total{mode=\"idle\"}[$__rate_interval])) / sum by (kubernetes_node) (rate(node_cpu_seconds_total[$__rate_interval]))))",
+                            "expr": "100 * (1 - avg by (kubernetes_node) (max by (kubernetes_node, cpu) (rate(node_cpu_seconds_total{mode=\"idle\"}[$__rate_interval]))))",
                             "legendFormat": "{{kubernetes_node}}",
                             "range": true
                           },
@@ -520,7 +520,7 @@ data:
                           "kind": "DataQuery",
                           "spec": {
                             "editorMode": "code",
-                            "expr": "clamp_max(100 * max by (kubernetes_node) (rate(node_disk_io_time_seconds_total{device!~\"loop.*|ram.*|dm-.*\"}[$__rate_interval])), 100)",
+                            "expr": "clamp_max(100 * max by (kubernetes_node) (rate(node_disk_io_time_seconds_total{device!~\"loop.*|ram.*|dm-.*|nbd.*|sr.*\"}[$__rate_interval])), 100)",
                             "legendFormat": "{{kubernetes_node}}",
                             "range": true
                           },
@@ -1075,7 +1075,7 @@ data:
                           "kind": "DataQuery",
                           "spec": {
                             "editorMode": "code",
-                            "expr": "sum(kube_pod_status_phase{phase=~\"Pending|Failed|Unknown\"})",
+                            "expr": "sum(max by (namespace, pod, phase) (kube_pod_status_phase{phase=~\"Pending|Failed|Unknown\"})) or vector(0)",
                             "format": "time_series",
                             "instant": true,
                             "legendFormat": "",
@@ -1163,7 +1163,7 @@ data:
                           "kind": "DataQuery",
                           "spec": {
                             "editorMode": "code",
-                            "expr": "100 * (1 - (sum by (kubernetes_node) (node_memory_MemAvailable_bytes) / sum by (kubernetes_node) (node_memory_MemTotal_bytes)))",
+                            "expr": "100 * (1 - (max by (kubernetes_node) (node_memory_MemAvailable_bytes) / max by (kubernetes_node) (node_memory_MemTotal_bytes)))",
                             "legendFormat": "{{kubernetes_node}}",
                             "range": true
                           },
@@ -1481,7 +1481,7 @@ data:
           "mini"
         ],
         "timeSettings": {
-          "autoRefresh": "10s",
+          "autoRefresh": "1m",
           "autoRefreshIntervals": [
             "5s",
             "10s",

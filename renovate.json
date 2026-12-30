@@ -7,7 +7,10 @@
     "helpers:pinGitHubActionDigests"
   ],
   "minimumReleaseAge": "3 days",
+  "minimumReleaseAgeBehaviour": "timestamp-optional",
   "internalChecksFilter": "strict",
+  "prHourlyLimit": 10,
+  "prConcurrentLimit": 15,
   "statusCheckNames": {
     "minimumReleaseAge": null
   },
@@ -180,6 +183,50 @@
         "linuxserver/qbittorrent"
       ],
       "allowedVersions": "<10.0.0"
+    },
+    {
+      "description": "Group routine container image digest updates so daily base-image rebuilds do not starve minor/patch PRs",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchUpdateTypes": [
+        "pin",
+        "pinDigest",
+        "digest"
+      ],
+      "groupName": "docker-digests"
+    },
+    {
+      "description": "Keep Flux Operator and FluxInstance distribution versions aligned in one PR so FluxInstance never outpaces embedded /data/flux manifests",
+      "matchPackageNames": [
+        "fluxcd/flux2",
+        "controlplaneio-fluxcd/flux-operator",
+        "ghcr.io/controlplaneio-fluxcd/charts/flux-operator"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "pin",
+        "pinDigest",
+        "digest"
+      ],
+      "groupName": "flux-stack"
+    },
+    {
+      "description": "Keep non-major Immich Helm chart and container image updates aligned in one PR",
+      "matchPackageNames": [
+        "ghcr.io/immich-app/immich-charts/immich",
+        "ghcr.io/immich-app/immich-server",
+        "ghcr.io/immich-app/immich-machine-learning"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "pin",
+        "pinDigest",
+        "digest"
+      ],
+      "groupName": "immich"
     },
     {
       "description": "Group non-major CloudNativePG PostgreSQL image updates in a dedicated PR",

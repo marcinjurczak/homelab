@@ -31,7 +31,6 @@ spec:
         cpu: 25m
         memory: 64Mi
       limits:
-        cpu: 500m
         memory: 768Mi
 ---
 apiVersion: postgresql.cnpg.io/v1

@@ -3507,7 +3507,7 @@ data:
                           "kind": "DataQuery",
                           "spec": {
                             "editorMode": "code",
-                            "expr": "count(max by (namespace, cluster) (cnpg_collector_last_available_backup_timestamp{namespace=~\"$cnpg_namespace\"}) > 0) or vector(0)",
+                            "expr": "count(max by (namespace, job) (barman_cloud_cloudnative_pg_io_last_available_backup_timestamp{namespace=~\"$cnpg_namespace\"}) > 0) or vector(0)",
                             "instant": true,
                             "legendFormat": "",
                             "range": false,
@@ -3523,7 +3523,7 @@ data:
                   "transformations": []
                 }
               },
-              "description": "Count of CNPG clusters reporting cnpg_collector_last_available_backup_timestamp > 0 (currently 0 until dr-review-008 enables CNPG backups).",
+              "description": "Count of CNPG clusters reporting barman_cloud_cloudnative_pg_io_last_available_backup_timestamp > 0.",
               "id": 31,
               "links": [],
               "title": "CNPG Clusters With Backup",

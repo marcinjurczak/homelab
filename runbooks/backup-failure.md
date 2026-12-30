@@ -14,13 +14,13 @@ A CloudNativePG WAL archive push, CNPG base backup, Longhorn off-node backup, or
 
 - **Alerts** ([backup-alerts.yaml](../infrastructure/configs/kube-prometheus-stack/backup-alerts.yaml)):
   - `CNPGWalArchivingFailing` (`critical`, `for: 15m`): `cnpg_pg_stat_archiver_failed_count` increasing over 15m
-  - `CNPGBackupJobFailed` (`warning`, `for: 10m`): `cnpg_collector_last_failed_backup_timestamp > cnpg_collector_last_available_backup_timestamp`
+  - `CNPGBackupJobFailed` (`warning`, `for: 10m`): `barman_cloud_cloudnative_pg_io_last_failed_backup_timestamp > barman_cloud_cloudnative_pg_io_last_available_backup_timestamp`
   - `CNPGBackupStale` (`warning`, `for: 1h`): last successful CNPG base backup is older than 26h (`> 93600s`)
   - `LonghornBackupFailed` (`warning`, `for: 10m`): `longhorn_backup_state >= 4` (`Error` or `Unknown`)
   - `LonghornBackupTargetUnavailable` (`warning`, `for: 30m`): `longhorn_backup_target_available == 0`
   - `LonghornRecurringJobFailed` (`warning`, `for: 10m`): failed CronJob pod in `longhorn-system` (`daily-snapshot`, `daily-snapshot-cleanup`,
     `filesystem-trim`, or `*backup*`)
-- **Dashboard / Explore**: Grafana Explore (`cnpg_pg_stat_archiver_failed_count`, `cnpg_collector_last_available_backup_timestamp`, `longhorn_backup_state`).
+- **Dashboard / Explore**: Grafana Explore (`cnpg_pg_stat_archiver_failed_count`, `barman_cloud_cloudnative_pg_io_last_available_backup_timestamp`, `longhorn_backup_state`).
 - **What this is NOT**:
   - The PostgreSQL database itself is down or rejecting queries → use [CNPG Database Unhealthy](cnpg-database-unhealthy.md).
   - A Longhorn volume is `degraded` or `faulted` → use [Longhorn Degraded Volume](longhorn-degraded-volume.md).

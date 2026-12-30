@@ -28,11 +28,10 @@ spec:
             runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/backup-failure.md
 
         - alert: CNPGBackupJobFailed
-          # Symptom: most recent CNPG backup attempt failed and has not been superseded by a newer success.
-          # Zero false positives before dr-review-005: both timestamps are 0 until backups are configured.
+          # Symptom: most recent plugin-barman-cloud backup attempt failed and has not been superseded by a newer success.
           expr: >-
-            cnpg_collector_last_failed_backup_timestamp > 0
-            and cnpg_collector_last_failed_backup_timestamp > cnpg_collector_last_available_backup_timestamp
+            barman_cloud_cloudnative_pg_io_last_failed_backup_timestamp > 0
+            and barman_cloud_cloudnative_pg_io_last_failed_backup_timestamp > barman_cloud_cloudnative_pg_io_last_available_backup_timestamp
           for: 10m
           labels:
             severity: warning
@@ -76,8 +75,8 @@ spec:
 
         - alert: CNPGBackupStale
           expr: >-
-            cnpg_collector_last_available_backup_timestamp > 0
-            and (time() - cnpg_collector_last_available_backup_timestamp) > 93600
+            barman_cloud_cloudnative_pg_io_last_available_backup_timestamp > 0
+            and (time() - barman_cloud_cloudnative_pg_io_last_available_backup_timestamp) > 93600
           for: 1h
           labels:
             severity: warning

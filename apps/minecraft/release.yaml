@@ -238,7 +238,7 @@ spec:
       enabled: true
       image:
         repository: itzg/mc-backup
-        tag: "2026.12.1@sha256:8296a723d855b6c96194820fe383086cedc63ba6f2ee8c214f3899911115948f"
+        tag: "2026.12.3@sha256:2ab7e6fc9565ad99df4ab6fac512211188ac055c3d136c781ed30567b1e41ae6"
         pullPolicy: IfNotPresent
       #  wait 2 minutes before starting
       initialDelay: 2m

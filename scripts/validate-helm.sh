@@ -8,11 +8,11 @@ set -euo pipefail
 # Prerequisites: yq >= 4.50, helm >= 3.14, kustomize >= 5.8, kubeconform >= 0.7, python3 (PyYAML)
 
 # renovate: datasource=github-releases depName=kubernetes/kubernetes extractVersion=^v(?<version>[0-9]+\.[0-9]+\.[0-9]+)$
-KUBE_VERSION="1.37.0"
+KUBE_VERSION="1.38.0"
 # renovate: datasource=github-releases depName=controlplaneio-fluxcd/flux-operator
-FLUX_OPERATOR_SCHEMA_VERSION="v0.63.1"
+FLUX_OPERATOR_SCHEMA_VERSION="v0.65.0"
 # renovate: datasource=github-releases depName=fluxcd/flux2
-FLUX2_SCHEMA_VERSION="v2.10.1"
+FLUX2_SCHEMA_VERSION="v2.10.2"
 SCHEMA_DIR="/tmp/flux-crd-schemas/${FLUX_OPERATOR_SCHEMA_VERSION}-${FLUX2_SCHEMA_VERSION}"
 EXCLUDE_DIRS=(
   "apps/minecraft/"

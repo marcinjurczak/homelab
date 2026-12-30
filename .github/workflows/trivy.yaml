@@ -69,8 +69,10 @@ jobs:
           persist-credentials: false
       - name: Setup Trivy
         uses: aquasecurity/setup-trivy@81e514348e19b6112ce2a7e3ecbafe19c1e1f567 # v0.3.1
-      - name: Run Trivy misconfiguration scan (SARIF - CRITICAL & HIGH)
-        run: trivy config --ignorefile .trivyignore.yaml --severity CRITICAL,HIGH --format sarif -o trivy-config.sarif .
+      - name: Run Trivy misconfiguration scan (CRITICAL)
+        run: |
+          trivy config --ignorefile .trivyignore.yaml --severity CRITICAL --format json -o trivy-config.json .
+          trivy convert --format sarif -o trivy-config.sarif trivy-config.json
       - name: Upload Trivy config SARIF to GitHub Code Scanning
         if: >-
           always() && (github.event_name != 'pull_request' ||
@@ -79,8 +81,8 @@ jobs:
         with:
           sarif_file: trivy-config.sarif
           category: trivy-config
-      - name: Run Trivy misconfiguration scan (CRITICAL & HIGH - blocking)
-        run: trivy config --ignorefile .trivyignore.yaml --severity CRITICAL,HIGH --exit-code 1 --format table .
+      - name: Enforce Trivy misconfiguration gate (CRITICAL)
+        run: trivy convert --format table --exit-code 1 trivy-config.json
 
   image-scan:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'

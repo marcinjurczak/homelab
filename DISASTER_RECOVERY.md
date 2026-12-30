@@ -1,7 +1,7 @@
 # Disaster Recovery Policy & Bootstrap Guide
 
 **Owner**: Homelab platform operator
-**Last updated**: 2026-12-23
+**Last updated**: 2026-12-30
 
 This document defines recovery tiers, target RPO/RTO objectives, storage deletion guardrails, SOPS recovery-key escrow, out-of-band bootstrap dependencies,
 and cluster recovery procedures for `marcinjurczak/homelab`.
@@ -25,20 +25,21 @@ and cluster recovery procedures for `marcinjurczak/homelab`.
 
 | Asset | Tier | Storage | Target RPO / RTO | Current Posture | Last Proven Restore |
 | --- | --- | --- | --- | --- | --- |
-| `vaultwarden-postgres` + `vaultwarden-data` | Tier 0 | Longhorn `4Gi` + `2Gi` | `≤ 1h` / `≤ 2h` | **GAP** (`RPO = ∞`; no CNPG/Longhorn backups yet) | Never |
-| `immich-media` (family photos/videos) | Tier 0 | NAS NFS `200Gi` (`Retain`) | `≤ 24h` / `≤ 4h` | **GAP** (single NAS RAID-5; no cluster-managed off-site WORM tier) | Never |
-| `immich-postgres` (albums/embeddings) | Tier 0 | Longhorn `4Gi` | `≤ 1h` / `≤ 2h` | **UNVERIFIED** (app daily `.sql.gz` on same RW NAS NFS; no CNPG WAL) | Never |
-| SOPS Age keys & OOB bootstrap secrets | Tier 0 | `.sops.yaml`, `flux-system` | `0` / `≤ 1h` | **PARTIAL** (3 recipients: `flux-cluster` escrowed in Proton Pass, `pc`, `macbook-air`; cold-bootstrap drill still pending) | Never |
-| `authentik-postgres` (users/MFA/RBAC) | Tier 1 | Longhorn `2×4Gi` (`instances: 2`) | `≤ 1h` / `≤ 4h` | **GAP** (`RPO = ∞`; 2nd instance is HA only; blueprints in Git omit users) | Never |
-| k3s embedded `etcd` (`minipc-1..3`) | Tier 1 | Local SSD (`minipc-1..3`) | `≤ 12h` / `≤ 2h` | **GAP** (12h local `file://` snapshots, 48h window; no S3 upload) | Never |
-| `home-assistant` (SQLite DB & configs) | Tier 1 | Longhorn `5Gi` | `≤ 24h` / `≤ 4h` | **GAP** (`RPO = ∞`; no Longhorn/SQLite backups yet) | Never |
-| `n8n-postgres` + `n8n-data` | Tier 1 | Longhorn `4Gi` + `5Gi` | `≤ 24h` / `≤ 4h` | **GAP** (`RPO = ∞`; workflows in Git, runtime creds/state DB-only) | Never |
-| `mealie-postgres` + `mealie-data` | Tier 2 | Longhorn `4Gi` + `2Gi` | `≤ 24h` / `≤ 24h` | **GAP** (`RPO = ∞`) | Never |
-| `grafana-postgres` | Tier 2 | Longhorn `2Gi` | `≤ 24h` / `≤ 24h` | **GAP** (`RPO = ∞`; core dashboards in Git, UI state/users/annotations DB-only) | Never |
-| `gotify-data` (SQLite tokens/history) | Tier 2 | Longhorn `2G` | `≤ 24h` / `≤ 24h` | **GAP** (`RPO = ∞`) | Never |
-| `gatus-postgres` & `qui-postgres` | Tier 2 | Longhorn `1Gi` + `2Gi` | `≤ 24h` / `≤ 24h` | **GAP** (`RPO = ∞`) | Never |
-| Media app configs (12 Longhorn PVCs) | Tier 2 | Longhorn (`~5 GiB` actual) | `≤ 24h` / `≤ 24h` | **GAP** (`*arr` weekly `.zip` sits inside the same PVC — zero isolation) | Never |
-| Bulk media (`media/media`) | Tier 3 | NAS NFS `4Ti` (`Retain`) | `N/A` | **EXCLUDED** (re-downloadable via `*arr` if Tier 2 configs survive) | N/A |
+| `vaultwarden-postgres` + `vaultwarden-data` | Tier 0 | Longhorn `4Gi` + `2Gi` | `≤ 1h` / `≤ 2h` | **PROVEN** (CNPG continuous WAL + daily `00:05 UTC` S3 backup; Longhorn daily `02:00 UTC` Tier 0–1 S3 backup) | `2026-12-30` (DB `95s`, PVC `38s`) |
+| `immich-media` (family photos/videos) | Tier 0 | NAS NFS `200Gi` (`Retain`) | `≤ 24h` / `≤ 4h` | **EXTERNAL** (backed up in Google Photos; excluded from AWS S3 by design) | External |
+| `media/kasety` (homemade family tapes) | Tier 0 | NAS NFS (`79 GiB`) | `≤ 7d` / `≤ 48h` | **ACTIVE** (weekly Sun `02:00` append-only `rclone copy` → AWS S3 Glacier Deep Archive with `180d` Governance Object Lock) | Integrity verified on upload (`2026-12-30`) |
+| `immich-postgres` (albums/embeddings) | Tier 0 | Longhorn `4Gi` | `≤ 1h` / `≤ 2h` | **ACTIVE** (CNPG continuous WAL + daily `00:15 UTC` S3 backup + built-in `.sql.gz` NFS dumps) | Pending next quarterly drill |
+| SOPS Age keys, k3s token & AWS IAM keys | Tier 0 | `.sops.yaml`, `flux-system`, Proton Pass | `0` / `≤ 1h` | **ESCROWED** (3 Age recipients + `flux-cluster` Age key, k3s server token, and 4 IAM keys escrowed off-cluster in Proton Pass) | Cold-bootstrap drill pending |
+| `authentik-postgres` (users/MFA/RBAC) | Tier 1 | Longhorn `2×4Gi` (`instances: 2`) | `≤ 1h` / `≤ 4h` | **ACTIVE** (CNPG continuous WAL + daily `00:10 UTC` S3 backup; 2nd instance HA) | Pending next quarterly drill |
+| k3s embedded `etcd` (`minipc-1..3`) | Tier 1 | Local SSD (`minipc-1..3`) | `≤ 12h` / `≤ 2h` | **PROVEN** (12h automated S3 snapshots → `etcd/`, 84 retained + 5 local per server; token in Proton Pass) | `2026-12-30` (`etcdutl v3.6.0` verified) |
+| `home-assistant` (SQLite DB & configs) | Tier 1 | Longhorn `5Gi` | `≤ 24h` / `≤ 4h` | **ACTIVE** (Longhorn daily `02:00 UTC` Tier 0–1 S3 backup + daily local snapshot) | Pending next quarterly drill |
+| `n8n-postgres` + `n8n-data` | Tier 1 | Longhorn `4Gi` + `5Gi` | `≤ 24h` / `≤ 4h` | **ACTIVE** (CNPG continuous WAL + daily S3 backup; Longhorn daily `02:00 UTC` Tier 0–1 S3 backup) | Pending next quarterly drill |
+| `mealie-postgres` + `mealie-data` | Tier 2 | Longhorn `4Gi` + `2Gi` | `≤ 24h` / `≤ 24h` | **ACTIVE** (CNPG continuous WAL + daily S3 backup; Longhorn weekly Sun `03:00 UTC` Tier 2 S3 backup) | Pending next quarterly drill |
+| `grafana-postgres` | Tier 2 | Longhorn `2Gi` | `≤ 24h` / `≤ 24h` | **ACTIVE** (CNPG continuous WAL + daily S3 backup; core dashboards in Git) | Pending next quarterly drill |
+| `gotify-data` (SQLite tokens/history) | Tier 2 | Longhorn `2G` | `≤ 24h` / `≤ 24h` | **ACTIVE** (Longhorn weekly Sun `03:00 UTC` Tier 2 S3 backup + daily local snapshot) | Pending next quarterly drill |
+| `gatus-postgres` & `qui-postgres` | Tier 2 | Longhorn `1Gi` + `2Gi` | `≤ 24h` / `≤ 24h` | **ACTIVE** (CNPG continuous WAL + daily S3 backups) | Pending next quarterly drill |
+| Media app configs (11 Longhorn PVCs incl. `jellyfin-config`) | Tier 2 | Longhorn (`~5 GiB` actual) | `≤ 24h` / `≤ 24h` | **ACTIVE** (Longhorn weekly Sun `03:00 UTC` Tier 2 S3 backups + daily local snapshots) | Pending next quarterly drill |
+| Bulk media (`media/media` outside `kasety/`) | Tier 3 | NAS NFS `4Ti` (`Retain`) | `N/A` | **EXCLUDED** (re-downloadable via `*arr` if Tier 2 configs survive) | N/A |
 | Caches & short-term telemetry | Tier 3 | Longhorn (`prometheus`, `loki`, `rustfs`, `zot`, `immich-ml`, `immich-valkey`, `pgadmin`) | `N/A` | **EXCLUDED** (alerts/dashboards in Git; Zot/ML re-pull from upstream) | N/A |
 
 ### Explicitly Excluded Architectures
@@ -208,4 +209,6 @@ A backup is considered **unverified** until a dated restore drill into an isolat
 
 | Date | Asset Tested | Restore Target | Integrity Check | Measured RTO | Result / Notes |
 | --- | --- | --- | --- | --- | --- |
-| _Pending_ | _No restore drills executed yet_ | — | — | — | Record first drill after automated backups (`dr-review-004`–`007`) are deployed |
+| `2026-12-30` | k3s `etcd` S3 snapshot (`verify-s3-setup-minipc-1-1798645291.zip`) | Offline `etcdutl v3.6.0` | `HASH=cfa70038`, `REVISION=357670962`, `3771` keys, `72 MB`, `SSE=AES256` | `< 1m` (download + verify) | **PASS** — S3 snapshot intact & encrypted |
+| `2026-12-30` | `vaultwarden/vaultwarden-postgres` (CNPG PITR from AWS S3) | Isolated `dr-drill-cnpg` (`PG 18.6`, `longhorn-1rep`) | `pg_is_in_recovery()=f`, `users=1`, `ciphers=183` (100% match with live) | **`95s`** (`1m 35s`) | **PASS** — base backup + WAL replay verified; scratch namespace deleted |
+| `2026-12-30` | `vaultwarden/vaultwarden-data` (`backup-vaultwarden-initial-verify` from AWS S3) | Isolated `dr-drill-longhorn` (`longhorn-static`, RO mount) | `rsa_key.pem` SHA-256 `98905f1e...42a610` (bit-for-bit match with live) | **`38s`** | **PASS** — Longhorn S3 restore verified; scratch NS/PV/volume deleted |

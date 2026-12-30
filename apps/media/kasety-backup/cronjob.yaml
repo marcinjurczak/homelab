@@ -10,11 +10,10 @@ metadata:
     # Prevent Flux postBuild substitution from touching Kubernetes $(VAR) expansion in args
     kustomize.toolkit.fluxcd.io/substitute: disabled
 spec:
-  # Weekly Sunday 02:00 Europe/Warsaw; kept suspended until kasety-s3-backup-secret
-  # is created after `terraform apply` in terraform/aws-backups/.
+  # Weekly Sunday 02:00 Europe/Warsaw — append-only Glacier Deep Archive copy.
   schedule: "0 2 * * 0"
   timeZone: "Europe/Warsaw"
-  suspend: true
+  suspend: false
   concurrencyPolicy: Forbid
   startingDeadlineSeconds: 3600
   successfulJobsHistoryLimit: 3

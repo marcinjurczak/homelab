@@ -1,7 +1,8 @@
 # Backup, WAL Archiving, and Snapshot Failure — Runbook
 
 **Severity**: SEV2 if `CNPGWalArchivingFailing` fires on Tier-0/Tier-1 databases (`vaultwarden-postgres`, `immich-postgres`, `authentik-postgres`) or
-unarchived WAL fills `PGDATA`; SEV3 for `CNPGBackupJobFailed`, `LonghornBackupFailed`, or `LonghornRecurringJobFailed`.
+unarchived WAL fills `PGDATA`; SEV3 for `CNPGBackupJobFailed`, `CNPGBackupStale`, `LonghornBackupFailed`, `LonghornBackupTargetUnavailable`, or
+`LonghornRecurringJobFailed`.
 **Owner**: Homelab platform operator · **Escalation**: Never disable WAL archiving or delete `pg_wal` manually while `CNPGWalArchivingFailing` is firing;
 unarchived WAL buildup can fill the PVC and halt PostgreSQL writes.
 **Last verified**: 2026-12-25 against `marcinjurczak/homelab` (`main` @ `900769a`, CNPG `1.30.2`, Longhorn `1.13.0`).
@@ -14,7 +15,9 @@ A CloudNativePG WAL archive push, CNPG base backup, Longhorn off-node backup, or
 - **Alerts** ([backup-alerts.yaml](../infrastructure/configs/kube-prometheus-stack/backup-alerts.yaml)):
   - `CNPGWalArchivingFailing` (`critical`, `for: 15m`): `cnpg_pg_stat_archiver_failed_count` increasing over 15m
   - `CNPGBackupJobFailed` (`warning`, `for: 10m`): `cnpg_collector_last_failed_backup_timestamp > cnpg_collector_last_available_backup_timestamp`
+  - `CNPGBackupStale` (`warning`, `for: 1h`): last successful CNPG base backup is older than 26h (`> 93600s`)
   - `LonghornBackupFailed` (`warning`, `for: 10m`): `longhorn_backup_state >= 4` (`Error` or `Unknown`)
+  - `LonghornBackupTargetUnavailable` (`warning`, `for: 30m`): `longhorn_backup_target_available == 0`
   - `LonghornRecurringJobFailed` (`warning`, `for: 10m`): failed CronJob pod in `longhorn-system` (`daily-snapshot`, `daily-snapshot-cleanup`,
     `filesystem-trim`, or `*backup*`)
 - **Dashboard / Explore**: Grafana Explore (`cnpg_pg_stat_archiver_failed_count`, `cnpg_collector_last_available_backup_timestamp`, `longhorn_backup_state`).
@@ -57,7 +60,7 @@ Run these three read-only commands to identify whether the failure is in CNPG WA
 
 ## Triage
 
-### Step 1: Diagnose CNPG WAL archiving or base backup failure (`CNPGWalArchivingFailing` / `CNPGBackupJobFailed`)
+### Step 1: Diagnose CNPG WAL archiving or base backup failure (`CNPGWalArchivingFailing` / `CNPGBackupJobFailed` / `CNPGBackupStale`)
 
 ```bash
 kubectl -n <namespace> describe cluster <cluster-name> | grep -A15 -E 'ContinuousArchiving|LastFailedBackup|Backup'
@@ -70,7 +73,7 @@ kubectl -n <namespace> get backups.postgresql.cnpg.io -o wide
 - **Is `PGDATA` nearing 85% full because failed WAL segments are piling up in `pg_wal`?**
   - **YES** → Escalate immediately and prioritize fixing S3 reachability before the volume fills (`df -h /var/lib/postgresql/data`).
 
-### Step 2: Diagnose Longhorn backup or RecurringJob failure (`LonghornBackupFailed` / `LonghornRecurringJobFailed`)
+### Step 2: Diagnose Longhorn backup or RecurringJob failure (`LonghornBackupFailed` / `LonghornBackupTargetUnavailable` / `LonghornRecurringJobFailed`)
 
 ```bash
 kubectl -n longhorn-system describe backuptarget.longhorn.io default
@@ -160,7 +163,8 @@ kubectl -n longhorn-system get backuptargets.longhorn.io,recurringjobs.longhorn.
 kubectl -n longhorn-system get jobs --field-selector=status.successful=0
 ```
 
-Confirm zero active alerts in `backup-alerts` (`CNPGWalArchivingFailing`, `CNPGBackupJobFailed`, `LonghornBackupFailed`, `LonghornRecurringJobFailed`).
+Confirm zero active alerts in `backup-alerts` (`CNPGWalArchivingFailing`, `CNPGBackupJobFailed`, `CNPGBackupStale`, `LonghornBackupFailed`,
+`LonghornBackupTargetUnavailable`, `LonghornRecurringJobFailed`).
 
 ## Escalation
 

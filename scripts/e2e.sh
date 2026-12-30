@@ -241,6 +241,14 @@ sync_and_patch_repo() {
         "oidc-credentials.json": "{\"clientid\":\"e2e-dummy-client-id\",\"clientsecret\":\"e2e-dummy-client-secret\"}"
       }
     ' infrastructure/platform/zot/zot-htpasswd-secret.yaml
+    yq -i '
+      del(.sops, .data) |
+      .stringData = {
+        "AWS_ACCESS_KEY_ID": "e2e-dummy-access",
+        "AWS_SECRET_ACCESS_KEY": "e2e-dummy-secret",
+        "AWS_DEFAULT_REGION": "eu-north-1"
+      }
+    ' infrastructure/platform/cnpg-barman-cloud/cnpg-s3-backup-secret.yaml
 
     local secret_file
     for secret_file in \
@@ -251,6 +259,7 @@ sync_and_patch_repo() {
       infrastructure/observability/kube-prometheus-stack/alertmanager-n8n-secret.yaml \
       infrastructure/observability/logging/rustfs/rustfs-secret.yaml \
       infrastructure/observability/grafana-mcp/grafana-mcp-secret.yaml \
+      infrastructure/platform/cnpg-barman-cloud/cnpg-s3-backup-secret.yaml \
       infrastructure/platform/zot/zot-htpasswd-secret.yaml; do
       sops --encrypt --age "${age_pubkey}" --encrypted-regex '^(data|stringData)$' --in-place "${secret_file}"
     done

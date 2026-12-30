@@ -12,3 +12,18 @@ misconfigurations:
     statement: >-
       kube-vip requires NET_RAW (alongside NET_ADMIN) to send gratuitous ARP
       packets during control-plane VIP failover.
+  - id: AVD-KSV-0014
+    paths:
+      - apps/media/qbittorrent/deployment.yaml
+      - apps/media/slskd/deployment.yaml
+    statement: >-
+      Gluetun VPN sidecar writes runtime WireGuard/DNS/firewall state to its
+      container filesystem; the companion qbittorrent and slskd containers run
+      with readOnlyRootFilesystem: true.
+  - id: AVD-KSV-0109
+    paths:
+      - infrastructure/platform/authentik/blueprints.yaml
+    statement: >-
+      Authentik blueprints ConfigMap uses !Env / !KeyOf template references
+      only; actual client secrets and bind passwords are injected at runtime
+      from SOPS-encrypted Secrets.

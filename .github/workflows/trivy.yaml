@@ -79,8 +79,8 @@ jobs:
         with:
           sarif_file: trivy-config.sarif
           category: trivy-config
-      - name: Run Trivy misconfiguration scan (CRITICAL - blocking)
-        run: trivy config --ignorefile .trivyignore.yaml --severity CRITICAL --exit-code 1 --format table .
+      - name: Run Trivy misconfiguration scan (CRITICAL & HIGH - blocking)
+        run: trivy config --ignorefile .trivyignore.yaml --severity CRITICAL,HIGH --exit-code 1 --format table .
 
   image-scan:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'

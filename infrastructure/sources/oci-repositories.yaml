@@ -79,7 +79,7 @@ spec:
   interval: 1h
   url: oci://ghcr.io/pajikos/charts/home-assistant
   ref:
-    tag: 0.3.93
+    tag: 0.3.99
 ---
 apiVersion: source.toolkit.fluxcd.io/v1
 kind: OCIRepository
@@ -111,7 +111,7 @@ spec:
     mediaType: "application/vnd.cncf.helm.chart.content.v1.tar+gzip"
     operation: copy
   ref:
-    tag: "0.1.135"
+    tag: "0.2.3"
 ---
 apiVersion: source.toolkit.fluxcd.io/v1
 kind: OCIRepository
@@ -122,4 +122,4 @@ spec:
   interval: 1h
   url: oci://ghcr.io/n8n-io/n8n-helm-chart/n8n
   ref:
-    tag: "1.20.0"
+    tag: "1.22.2"

@@ -51,8 +51,7 @@ Run these three read-only commands to verify MetalLB pools/advertisements/speake
    ```
 
    - **Healthy**: `DESIRED=3`, `READY=3` across `minipc-1..3` (`192.168.0.241..243`).
-   - **Unhealthy**: Fewer than 3 `kube-vip-ds` pods Ready or rapid restart loop (`CrashLoopBackOff`). *(Note: `kube-vip-ds` has accumulated ~86–93 historical
-     restarts over 128d uptime; watch for **recent** restarts matching the outage window.)*
+   - **Unhealthy**: Fewer than 3 `kube-vip-ds` pods Ready or rapid restart loop (`CrashLoopBackOff`).
 
 ## Triage
 
@@ -166,8 +165,9 @@ Escalate / check physical L2 switching (`Netgear` switch / router `192.168.0.1` 
 
 ## Root cause & follow-up
 
-- `kube-vip-ds` pods (`v1.0.2`) currently exhibit periodic restarts (~86–93 restarts over 128d across `minipc-1..3`). When formally investigated via `/incident`,
-  link the investigation and durable fix here.
+- `kube-vip-ds` is managed via Flux in `infrastructure/network/kube-vip/` (`kustomize.toolkit.fluxcd.io/prune: disabled`), pinned to `127.0.0.1:6443`
+  (local control-plane apiserver instead of ClusterIP `10.43.0.1:443`) with `30s/20s/5s` leader-election timings, `system-node-critical` priority, and
+  `IfNotPresent` pull policy to eliminate periodic leader-lease panic restarts during API/etcd bursts.
 - Keep `192.168.0.210-192.168.0.222` strictly excluded from the LAN router DHCP pool so non-cluster devices never cause ARP collisions with MetalLB or
   `kube-vip`.
 

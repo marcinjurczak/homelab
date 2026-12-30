@@ -161,6 +161,7 @@ sync_and_patch_repo() {
     authentik
     cloudflared
     coredns
+    kube-vip
     github-webhook
     longhorn
     nfs-subdir-external-provisioner

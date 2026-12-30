@@ -138,7 +138,7 @@ Everything below lives **outside Git** and must be preserved in offline escrow o
 | **`flux-operator-entitlement`** | `flux-system` namespace | Optional Flux Operator license/entitlement secret (if used) | Recreate if needed |
 | **k3s cluster install** | `minipc-1..3`, `rpi5-1..3`, `rpi4-1` | k3s server/agent install flags, node join token, `/etc/rancher/k3s/config.yaml` | Install k3s HA (`--cluster-init` on `minipc-1`, join `minipc-2..3` + workers), then run `ansible/` playbooks |
 | **Node labels** | Cluster `Node` objects | `is-minipc=true` (`minipc-1..3`), `is-rpi=true` (`rpi5-1..3` **only** — intentionally omitted on `rpi4-1`) | Re-apply via `kubectl label node ...` before Flux reconciles workloads |
-| **`kube-vip-ds`** | `kube-system` namespace | Control-plane API VIP DaemonSet (`192.168.0.222`) | Re-apply `kube-vip` DaemonSet + RBAC on `minipc-1..3` |
+| **`kube-vip-ds` (initial bootstrap)** | `kube-system` namespace | Initial bootstrap apply of `infrastructure/network/kube-vip/` before Flux is running | Apply `infrastructure/network/kube-vip/` on `minipc-1` during HA bootstrap; Flux subsequently manages it with `prune: disabled` |
 | **`system-upgrade-controller`** | `system-upgrade` namespace | Controller + `server-plan` & `agent-plan` (`concurrency: 1`, `disableEviction: false`) | Re-apply upstream controller + Plans |
 | **Cloudflare Zero Trust** | Cloudflare dashboard | Remote Tunnel ingress routes (`kromgo`, `flux-webhook-receiver`), DNS records, API token | Verify Tunnel routes match `infrastructure/gateway/cloudflared/` |
 | **Tailscale Admin Console** | Tailscale dashboard | ACLs/Grants, Split DNS (`*.jurczak.site → 192.168.0.211`), subnet approvals, OAuth client | Verify Split DNS, subnet routes, and API proxy (`ProxyGroup/homelab`) |
@@ -158,7 +158,7 @@ Everything below lives **outside Git** and must be preserved in offline escrow o
 2. **Bootstrap k3s HA & `kube-vip`**: Initialize embedded `etcd` on `minipc-1`, deploy `kube-vip-ds` (`192.168.0.222`), join `minipc-2..3` and workers.
 3. **Apply k3s addon skips, label nodes & patch `local-path`**:
    - From `ansible/`, run `ansible-playbook playbooks/site.yaml --tags k3s_addons` to create `.skip` files for `coredns.yaml`, `metallb-crds.yaml`,
-     `rke2-snapshots.yaml`, and `local-storage.yaml` now that `/var/lib/rancher/k3s/server/manifests` exists.
+     `rke2-snapshots.yaml`, `local-storage.yaml`, `vip.yaml`, and `vip-rbac.yaml` now that `/var/lib/rancher/k3s/server/manifests` exists.
    - Label `minipc-1..3` with `is-minipc=true` and `rpi5-1..3` with `is-rpi=true` (do **not** label `rpi4-1` with `is-rpi=true`).
    - Confirm `StorageClass/local-path` is not marked `(default)`.
 4. **Create `flux-system` bootstrap secrets**: Create `flux-system` namespace plus `sops-age` and `flux-system-ssh`.

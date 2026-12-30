@@ -133,6 +133,7 @@ jobs:
             authentik
             cloudflared
             coredns
+            kube-vip
             github-webhook
             longhorn
             nfs-subdir-external-provisioner

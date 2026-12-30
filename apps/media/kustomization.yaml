@@ -13,6 +13,7 @@ resources:
   - jellyfin/pvc.yaml
   - jellyfin/release.yaml
   - kasety-backup/cronjob.yaml
+  - kasety-backup/kasety-s3-backup-secret.yaml
   - kasety-backup/networkpolicy.yaml
   - lidarr/deployment.yaml
   - lidarr/ingressroute.yaml

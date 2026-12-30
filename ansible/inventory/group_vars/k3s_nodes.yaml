@@ -1,5 +1,23 @@
 ---
-# group_vars/k3s_nodes.yml
+# Shared configuration for all K3s nodes (servers and agents).
+
+# NetworkManager static DNS configuration (Blocky primary/secondary + router fallback)
+networking_gateway_ipv4: 192.168.0.1
+networking_dns_servers:
+  - 192.168.0.212
+  - 192.168.0.213
+  - 192.168.0.1
+networking_dns_ignore_auto: true
+
+# Common operator utility packages installed on every node
+os_packages_install:
+  - htop
+  - iftop
+  - tmux
+  - neovim
+  - bind9-dnsutils
+
+# Kernel and networking sysctl parameters
 sysctl_settings:
   - { name: net.ipv4.ip_forward, value: "1" }
   - { name: net.ipv4.tcp_keepalive_time, value: "300" }
@@ -18,3 +36,22 @@ sysctl_settings:
   - { name: net.ipv6.conf.all.accept_source_route, value: "0" }
   - { name: kernel.kptr_restrict, value: "1" }
   - { name: kernel.dmesg_restrict, value: "1" }
+
+# K3s containerd pull-through registry mirrors via Zot NodePort with upstream fallback
+k3s_registries_mirrors:
+  docker.io:
+    endpoint:
+      - "http://127.0.0.1:30500"
+      - "https://registry-1.docker.io"
+  ghcr.io:
+    endpoint:
+      - "http://127.0.0.1:30500"
+      - "https://ghcr.io"
+    rewrite:
+      "^(.*)": "ghcr.io/$1"
+  quay.io:
+    endpoint:
+      - "http://127.0.0.1:30500"
+      - "https://quay.io"
+    rewrite:
+      "^(.*)": "quay.io/$1"

@@ -229,7 +229,7 @@ graph LR
     A[Ansible Playbook] -->|SSH| B[Cluster Nodes]
     B --> B1[minipc]
     B --> B2[rpi]
-    A -->|update_nodes.yml| C[OS Package Updates]
+    A -->|playbooks/update_nodes.yaml| C[OS Package Updates]
     S[system-upgrade-controller] -->|k3s Plans| B
 
     style A fill:#e1f5ff
@@ -237,9 +237,10 @@ graph LR
     style S fill:#fff4e1
 ```
 
-- **OS & node management**: Ansible
-  - **Playbooks**: `ansible/update_nodes.yml`, `ansible/networking.yaml`, `ansible/registries.yaml`, `ansible/sysctl.yaml`, `ansible/harden_ssh.yaml`
-  - **Inventory & Config**: `ansible/inventory.ini`, `ansible/ansible.cfg`, `ansible/group_vars/k3s_nodes.yaml`, `ansible/requirements/common.yaml`
+- **OS & node management**: Ansible (role-based layout under `ansible/`; see [ansible/README.md](ansible/README.md))
+  - **Playbooks**: `playbooks/site.yaml` (tagged: `networking`, `sysctl`, `ssh`, `packages`, `k3s_addons`, `registries`), `playbooks/update_nodes.yaml`,
+    `playbooks/etcd_s3_snapshots.yaml`
+  - **Inventory & Config**: `ansible/inventory/hosts.yaml` (`ansible/inventory/hosts.yaml.example`), `ansible/inventory/group_vars/`, `ansible/ansible.cfg`, `ansible/requirements.yaml`
 - **k3s upgrades**: [system-upgrade-controller](https://github.com/rancher/system-upgrade-controller) in `system-upgrade` (`server-plan`/`agent-plan`, out-of-band)
 - **Node Labels**: `is-minipc=true`, `is-rpi=true`
 
@@ -347,18 +348,15 @@ homelab/
 ├── .github/                   # CI/CD workflows & Kind E2E config
 │   ├── kind/
 │   └── workflows/             # lint.yaml, test.yaml, e2e.yaml, trivy.yaml, terraform.yaml, renovate.yaml
-├── ansible/                   # Node management
+├── ansible/                   # Node management (role-based)
+│   ├── README.md
 │   ├── ansible.cfg
-│   ├── group_vars/
-│   │   └── k3s_nodes.yaml
-│   ├── harden_ssh.yaml
-│   ├── inventory.ini.example
-│   ├── networking.yaml
-│   ├── registries.yaml
-│   ├── requirements/
-│   │   └── common.yaml
-│   ├── sysctl.yaml
-│   └── update_nodes.yml
+│   ├── requirements.yaml
+│   ├── inventory/
+│   │   ├── hosts.yaml.example
+│   │   └── group_vars/        # k3s_nodes.yaml, k3s_servers.yaml
+│   ├── playbooks/             # site.yaml, update_nodes.yaml, etcd_s3_snapshots.yaml
+│   └── roles/                 # networking, sysctl, ssh_hardening, os_packages, k3s_addons, k3s_registries, k3s_etcd_snapshots
 ├── terraform/                 # Out-of-band cloud IaC (excluded from Flux)
 │   └── aws-backups/           # AWS S3 DR backup buckets (Standard + Glacier Deep Archive) & IAM
 ├── runbooks/                  # Operational incident runbooks

@@ -1,0 +1,21 @@
+---
+# Handler order matters: restart k3s first, then wait for the node to report Ready.
+# Skipped on fresh pre-k3s bare-metal nodes where neither k3s nor k3s-agent is running.
+- name: Restart k3s service
+  ansible.builtin.systemd_service:
+    name: "{{ k3s_registries_service_name }}"
+    state: restarted
+  when: k3s_registries_service_name | length > 0
+
+- name: Wait for node to report Ready in Kubernetes after k3s restart
+  ansible.builtin.command:
+    argv:
+      - kubectl
+      - wait
+      - --for=condition=Ready
+      - "node/{{ inventory_hostname }}"
+      - "--timeout={{ k3s_registries_ready_timeout }}"
+  delegate_to: localhost
+  become: false
+  changed_when: false
+  when: k3s_registries_service_name | length > 0

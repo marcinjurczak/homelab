@@ -9,6 +9,8 @@ keys.txt
 *.dec.yaml
 *.decrypted.yaml
 ansible/inventory.ini
+ansible/inventory/hosts.yaml
+ansible/inventory/hosts.ini
 .git/
 .agents/
 .ansible/

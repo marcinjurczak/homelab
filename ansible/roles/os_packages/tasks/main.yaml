@@ -1,0 +1,32 @@
+---
+- name: Update apt cache
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: "{{ os_packages_cache_valid_time }}"
+  when: os_packages_upgrade | bool or os_packages_install | length > 0
+
+- name: Upgrade all packages to the latest version
+  ansible.builtin.apt:
+    upgrade: dist
+    autoremove: true
+    autoclean: true
+  when: os_packages_upgrade | bool
+
+- name: Install specified packages
+  ansible.builtin.apt:
+    name: "{{ os_packages_install }}"
+    state: present
+  when: os_packages_install | length > 0
+
+- name: Check if reboot is required
+  ansible.builtin.stat:
+    path: /var/run/reboot-required
+  register: os_packages_reboot_required
+  when: os_packages_check_reboot | bool
+
+- name: Notify if reboot is required
+  ansible.builtin.debug:
+    msg: "Reboot is required on {{ inventory_hostname }}"
+  when:
+    - os_packages_check_reboot | bool
+    - os_packages_reboot_required.stat.exists

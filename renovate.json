@@ -38,7 +38,7 @@
   },
   "ansible-galaxy": {
     "managerFilePatterns": [
-      "/(^|/)ansible/requirements/.+\\.ya?ml$/"
+      "/(^|/)ansible/requirements\\.ya?ml$/"
     ]
   },
   "pip_requirements": {

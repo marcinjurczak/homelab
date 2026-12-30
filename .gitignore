@@ -14,6 +14,8 @@ keys.txt
 .gemini
 .trae
 ansible/inventory.ini
+ansible/inventory/hosts.yaml
+ansible/inventory/hosts.ini
 CLAUDE.md
 plans/
 investigations/

@@ -1,0 +1,57 @@
+---
+- name: Resolve target network interface
+  ansible.builtin.set_fact:
+    networking_target_ifname: >-
+      {{
+        networking_ifname
+        | default(ansible_facts.default_ipv4.interface | default(''), true)
+      }}
+
+- name: Ensure target network interface was resolved
+  ansible.builtin.assert:
+    that:
+      - networking_target_ifname | length > 0
+    fail_msg: "Could not resolve primary network interface for {{ inventory_hostname }}."
+
+- name: Detect active NetworkManager connection for primary interface
+  ansible.builtin.command:
+    argv:
+      - nmcli
+      - -g
+      - GENERAL.CONNECTION
+      - device
+      - show
+      - "{{ networking_target_ifname }}"
+  register: networking_detected_conn
+  changed_when: false
+  check_mode: false
+  when: networking_conn_name | length == 0
+
+- name: Set target NetworkManager connection fact
+  ansible.builtin.set_fact:
+    networking_target_conn_name: >-
+      {{
+        networking_conn_name
+        | default(networking_detected_conn.stdout | default('') | trim, true)
+      }}
+
+- name: Ensure required networking parameters and active connection are present
+  ansible.builtin.assert:
+    that:
+      - networking_target_conn_name | length > 0
+      - networking_gateway_ipv4 | length > 0
+      - networking_dns_servers | length > 0
+    fail_msg: >-
+      Missing required networking settings or active NetworkManager connection
+      for {{ inventory_hostname }}.
+
+- name: Configure DNS with Blocky primary and router fallback
+  community.general.nmcli:
+    conn_name: "{{ networking_target_conn_name }}"
+    type: "{{ networking_connection_type }}"
+    ifname: "{{ networking_target_ifname }}"
+    gw4: "{{ networking_gateway_ipv4 }}"
+    dns4: "{{ networking_dns_servers }}"
+    dns4_ignore_auto: "{{ networking_dns_ignore_auto | bool }}"
+    state: present
+  notify: Reapply network configuration

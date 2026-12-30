@@ -1,0 +1,9 @@
+---
+- name: Reapply network configuration
+  ansible.builtin.command:
+    argv:
+      - nmcli
+      - device
+      - reapply
+      - "{{ networking_target_ifname }}"
+  changed_when: true

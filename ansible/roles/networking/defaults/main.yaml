@@ -1,0 +1,7 @@
+---
+networking_ifname: ""
+networking_conn_name: ""
+networking_connection_type: ethernet
+networking_gateway_ipv4: ""
+networking_dns_servers: []
+networking_dns_ignore_auto: true

@@ -155,7 +155,8 @@ Escalate / fail LAN clients over to router DNS (`192.168.0.1`) temporarily if:
 ## Root cause & follow-up
 
 - Blocky runs with `blocking.loading.strategy: fast` and a `startupProbe` so slow upstream blocklist servers cannot crash-loop LAN DNS on startup.
-- Verify `ansible/networking.yaml` keeps router/upstream fallback DNS configured on nodes so host OS lookups survive a cluster DNS outage.
+- Verify `ansible/playbooks/site.yaml --tags networking` (`roles/networking`) keeps router/upstream fallback DNS configured on nodes so host OS lookups survive
+  a cluster DNS outage.
 
 ## Related
 

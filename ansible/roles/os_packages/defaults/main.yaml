@@ -1,0 +1,5 @@
+---
+os_packages_cache_valid_time: 3600
+os_packages_upgrade: false
+os_packages_install: []
+os_packages_check_reboot: false

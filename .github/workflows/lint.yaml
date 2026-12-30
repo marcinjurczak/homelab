@@ -141,11 +141,20 @@ jobs:
           python-version: "3.15"
           cache: pip
           cache-dependency-path: .github/linters/ansible-requirements.txt
+      - name: Cache Ansible Galaxy collections
+        id: ansible-collections-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.ansible/collections
+          key: ${{ runner.os }}-ansible-collections-${{ hashFiles('ansible/requirements.yaml') }}
       - name: Install ansible-lint
-        run: |
-          pip install -r .github/linters/ansible-requirements.txt
-          ansible-galaxy collection install -r ansible/requirements/common.yaml
+        run: pip install -r .github/linters/ansible-requirements.txt
+      - name: Install Ansible Galaxy collections
+        if: steps.ansible-collections-cache.outputs.cache-hit != 'true'
+        run: ansible-galaxy collection install -r ansible/requirements.yaml
       - name: Lint Ansible
+        env:
+          ANSIBLE_CONFIG: ansible/ansible.cfg
         run: ansible-lint ansible/
 
   kubernetes:

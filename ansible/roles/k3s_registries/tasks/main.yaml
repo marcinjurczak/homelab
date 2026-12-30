@@ -1,0 +1,40 @@
+---
+- name: Ensure registry mirrors are configured
+  ansible.builtin.assert:
+    that:
+      - k3s_registries_mirrors | length > 0
+    fail_msg: "k3s_registries_mirrors must not be empty; refusing to write an empty registries.yaml."
+
+- name: Gather service facts to detect running k3s unit
+  ansible.builtin.service_facts:
+
+- name: Resolve active k3s systemd service name
+  ansible.builtin.set_fact:
+    k3s_registries_service_name: >-
+      {{
+        'k3s' if ('k3s.service' in ansible_facts.services and ansible_facts.services['k3s.service'].state == 'running')
+        else ('k3s-agent' if ('k3s-agent.service' in ansible_facts.services and ansible_facts.services['k3s-agent.service'].state == 'running')
+        else '')
+      }}
+
+- name: Ensure /etc/rancher/k3s directory exists
+  ansible.builtin.file:
+    path: "{{ k3s_registries_config_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Write K3s registries.yaml pointing at Zot NodePort with upstream fallback
+  ansible.builtin.template:
+    src: registries.yaml.j2
+    dest: "{{ k3s_registries_config_file }}"
+    owner: root
+    group: root
+    mode: "0644"
+  notify:
+    - Restart k3s service
+    - Wait for node to report Ready in Kubernetes after k3s restart
+
+- name: Flush handlers before advancing serial batch or next role
+  ansible.builtin.meta: flush_handlers

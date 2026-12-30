@@ -1,0 +1,3 @@
+---
+sysctl_file: /etc/sysctl.d/99-kubernetes.conf
+sysctl_settings: []

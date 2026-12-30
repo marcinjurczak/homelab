@@ -1,0 +1,64 @@
+---
+# Master convergence playbook for baseline K3s node configuration.
+# Run with --tags to target specific domains (for example: --tags networking,sysctl).
+#
+# Intentionally separate standalone playbooks:
+#   - playbooks/update_nodes.yaml: full rolling apt dist-upgrade + reboot check
+#   - playbooks/etcd_s3_snapshots.yaml: requires runtime AWS S3 credentials via env/-e
+
+- name: Configure static DNS on K3s nodes
+  hosts: k3s_nodes
+  become: true
+  gather_facts: true
+  serial: 1
+  tags:
+    - networking
+  roles:
+    - networking
+
+- name: Manage sysctl settings on K3s nodes
+  hosts: k3s_nodes
+  become: true
+  gather_facts: false
+  tags:
+    - sysctl
+  roles:
+    - sysctl
+
+- name: Harden SSH daemon configuration on K3s nodes
+  hosts: k3s_nodes
+  become: true
+  gather_facts: false
+  serial: 1
+  tags:
+    - ssh
+  roles:
+    - ssh_hardening
+
+- name: Install baseline utility packages on K3s nodes
+  hosts: k3s_nodes
+  become: true
+  gather_facts: false
+  tags:
+    - packages
+  roles:
+    - os_packages
+
+- name: Manage skipped K3s server addon manifests
+  hosts: k3s_servers
+  become: true
+  gather_facts: false
+  tags:
+    - k3s_addons
+  roles:
+    - k3s_addons
+
+- name: Configure K3s containerd registry mirrors via Zot
+  hosts: k3s_nodes
+  become: true
+  gather_facts: false
+  serial: 1
+  tags:
+    - registries
+  roles:
+    - k3s_registries

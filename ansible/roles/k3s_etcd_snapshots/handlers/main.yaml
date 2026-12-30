@@ -1,0 +1,33 @@
+---
+# Handler order matters: restart k3s server, wait for local apiserver readyz,
+# then wait for all control-plane nodes to report Ready.
+- name: Restart k3s server
+  ansible.builtin.systemd_service:
+    name: k3s
+    state: restarted
+
+- name: Wait for local Kubernetes apiserver readyz
+  ansible.builtin.command:
+    argv:
+      - k3s
+      - kubectl
+      - get
+      - --raw=/readyz
+  register: k3s_etcd_snapshots_apiserver_readyz
+  until: k3s_etcd_snapshots_apiserver_readyz.rc == 0 and (k3s_etcd_snapshots_apiserver_readyz.stdout | trim) == 'ok'
+  retries: 36
+  delay: 5
+  changed_when: false
+
+- name: Wait for all control-plane nodes to report Ready after k3s restart
+  ansible.builtin.command:
+    argv:
+      - kubectl
+      - wait
+      - --for=condition=Ready
+      - "node/{{ item }}"
+      - --timeout=180s
+  loop: "{{ groups[k3s_etcd_snapshots_control_plane_group] }}"
+  delegate_to: localhost
+  become: false
+  changed_when: false

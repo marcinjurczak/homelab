@@ -1,0 +1,24 @@
+---
+- name: Ensure sshd drop-in configuration directory exists
+  ansible.builtin.file:
+    path: "{{ ssh_hardening_config_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Deploy lockout-safe SSH daemon hardening drop-in config
+  ansible.builtin.template:
+    src: 10-homelab-hardening.conf.j2
+    dest: "{{ ssh_hardening_dropin_file }}"
+    owner: root
+    group: root
+    mode: "0644"
+    validate: /usr/sbin/sshd -t -f %s
+  notify: Reload ssh
+
+- name: Remove legacy 99-homelab-hardening.conf drop-in if present
+  ansible.builtin.file:
+    path: "{{ ssh_hardening_legacy_dropin_file }}"
+    state: absent
+  notify: Reload ssh

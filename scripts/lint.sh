@@ -17,7 +17,7 @@ run_linter() {
   fi
 }
 
-run_linter "Linting Ansible" ansible-lint ansible/
+run_linter "Linting Ansible" env ANSIBLE_CONFIG=ansible/ansible.cfg ansible-lint ansible/
 run_linter "Linting Kubernetes" kube-linter lint . --config .kube-linter.yaml
 run_linter "Linting Markdown" markdownlint "**/*.md"
 run_linter "Linting Shell" bash -c 'find . -name "*.sh" -not -path "./.git/*" -exec shellcheck {} +'

@@ -1,0 +1,10 @@
+---
+- name: Configure K3s off-node etcd S3 snapshots on control-plane nodes
+  hosts: k3s_servers
+  become: true
+  gather_facts: false
+  serial: 1
+  tags:
+    - etcd_s3
+  roles:
+    - k3s_etcd_snapshots

@@ -297,7 +297,7 @@ push_artifact() {
   rev_branch="$(git -C "${REPO_SRC}" rev-parse --abbrev-ref HEAD)"
   rev_sha="$(git -C "${REPO_SRC}" rev-parse HEAD)"
 
-  if find "${WORKDIR}" \( -name '*.key' -o -name '*.agekey' -o -name '.env' -o -name 'inventory.ini' \) | grep -q .; then
+  if find "${WORKDIR}" \( -name '*.key' -o -name '*.agekey' -o -name '.env' -o -name 'inventory.ini' -o -path '*/ansible/inventory/hosts.yaml' -o -path '*/ansible/inventory/hosts.ini' \) | grep -q .; then
     echo "ERROR: Sensitive file detected in ${WORKDIR}; refusing to push OCI artifact." >&2
     return 1
   fi

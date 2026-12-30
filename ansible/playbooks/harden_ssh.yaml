@@ -1,9 +1,0 @@
----
-- name: Harden SSH daemon configuration on K3s nodes
-  hosts: k3s_nodes
-  become: true
-  serial: 1
-  tags:
-    - ssh
-  roles:
-    - ssh_hardening

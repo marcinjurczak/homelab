@@ -1,6 +1,7 @@
 ---
 ssh_hardening_config_dir: /etc/ssh/sshd_config.d
-ssh_hardening_dropin_file: "{{ ssh_hardening_config_dir }}/99-homelab-hardening.conf"
+ssh_hardening_dropin_file: "{{ ssh_hardening_config_dir }}/10-homelab-hardening.conf"
+ssh_hardening_legacy_dropin_file: "{{ ssh_hardening_config_dir }}/99-homelab-hardening.conf"
 ssh_hardening_permit_root_login: "no"
 ssh_hardening_permit_empty_passwords: "no"
 ssh_hardening_pubkey_authentication: "yes"

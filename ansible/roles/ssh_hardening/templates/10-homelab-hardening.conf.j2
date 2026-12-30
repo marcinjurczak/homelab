@@ -2,6 +2,7 @@
 # Homelab policy: nodes are LAN-only; keep password authentication enabled
 # for the non-root admin user as an emergency lockout-prevention fallback.
 # Physical console / local keyboard access is unaffected by sshd_config.
+# Prefixed 10- because OpenSSH uses first-match-wins across sshd_config.d/*.conf.
 PermitRootLogin {{ ssh_hardening_permit_root_login }}
 PermitEmptyPasswords {{ ssh_hardening_permit_empty_passwords }}
 PubkeyAuthentication {{ ssh_hardening_pubkey_authentication }}

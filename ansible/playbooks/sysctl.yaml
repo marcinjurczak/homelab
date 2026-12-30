@@ -1,8 +1,0 @@
----
-- name: Manage sysctl settings on K3s nodes
-  hosts: k3s_nodes
-  become: true
-  tags:
-    - sysctl
-  roles:
-    - sysctl

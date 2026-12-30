@@ -2,10 +2,10 @@
 - name: Update and maintain K3s nodes
   hosts: k3s_nodes
   become: true
+  gather_facts: false
   serial: 1
   tags:
     - updates
-    - packages
   roles:
     - role: os_packages
       vars:
@@ -15,6 +15,7 @@
 - name: Re-apply skipped K3s server addon manifests
   hosts: k3s_servers
   become: true
+  gather_facts: false
   tags:
     - k3s_addons
   roles:

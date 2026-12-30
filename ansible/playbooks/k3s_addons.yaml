@@ -1,8 +1,0 @@
----
-- name: Manage skipped K3s server addon manifests
-  hosts: k3s_servers
-  become: true
-  tags:
-    - k3s_addons
-  roles:
-    - k3s_addons

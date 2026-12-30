@@ -25,6 +25,7 @@
   delegate_to: localhost
   become: false
   changed_when: false
+  check_mode: false
 
 - name: Ensure /etc/rancher/k3s/config.yaml.d directory exists
   ansible.builtin.file:
@@ -51,7 +52,7 @@
 - name: Flush handlers before advancing serial batch or running test snapshot
   ansible.builtin.meta: flush_handlers
 
-- name: Trigger on-demand S3 etcd snapshot verification on first control-plane node
+- name: Trigger on-demand S3 etcd snapshot verification on first targeted control-plane node
   ansible.builtin.command:
     argv:
       - k3s
@@ -61,10 +62,10 @@
       - verify-s3-setup
   when:
     - k3s_etcd_snapshots_run_test | bool
-    - inventory_hostname == groups[k3s_etcd_snapshots_control_plane_group][0]
+    - inventory_hostname == ansible_play_hosts_all[0]
   changed_when: true
 
-- name: List etcd snapshots (local and S3) on first control-plane node
+- name: List etcd snapshots (local and S3) on first targeted control-plane node
   ansible.builtin.command:
     argv:
       - k3s
@@ -73,7 +74,7 @@
   register: k3s_etcd_snapshots_list
   when:
     - k3s_etcd_snapshots_run_test | bool
-    - inventory_hostname == groups[k3s_etcd_snapshots_control_plane_group][0]
+    - inventory_hostname == ansible_play_hosts_all[0]
   changed_when: false
 
 - name: Show etcd snapshot list output
@@ -81,4 +82,4 @@
     var: k3s_etcd_snapshots_list.stdout_lines
   when:
     - k3s_etcd_snapshots_run_test | bool
-    - inventory_hostname == groups[k3s_etcd_snapshots_control_plane_group][0]
+    - inventory_hostname == ansible_play_hosts_all[0]

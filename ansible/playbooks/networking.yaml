@@ -1,9 +1,0 @@
----
-- name: Configure static DNS on K3s nodes
-  hosts: k3s_nodes
-  become: true
-  serial: 1
-  tags:
-    - networking
-  roles:
-    - networking

@@ -1,5 +1,5 @@
 ---
 - name: Reload ssh
-  ansible.builtin.service:
+  ansible.builtin.systemd_service:
     name: "{{ ssh_hardening_service_name }}"
     state: reloaded

@@ -422,15 +422,10 @@ ansible-playbook playbooks/update_nodes.yaml
 
 - **Inventory & Config**: `ansible/inventory/hosts.yaml` (`ansible/inventory/hosts.yaml.example`), `ansible/inventory/group_vars/`, `ansible/ansible.cfg`, `ansible/requirements.yaml`
 - **Playbooks**:
-  - `playbooks/site.yaml` — master convergence (`networking` → `sysctl` → `harden_ssh` → `packages` → `k3s_addons` → `registries`)
-  - `playbooks/update_nodes.yaml` — rolling OS package updates, reboot check & k3s addon exclusions
-  - `playbooks/networking.yaml` — static node network & DNS configuration
-  - `playbooks/registries.yaml` — k3s `containerd` pull-through mirror configuration via Zot
+  - `playbooks/site.yaml` — master convergence with domain tags (`networking`, `sysctl`, `ssh`, `packages`, `k3s_addons`, `registries`)
+  - `playbooks/update_nodes.yaml` — rolling OS package updates, reboot check & k3s addon exclusions (`updates`, `k3s_addons`)
   - `playbooks/etcd_s3_snapshots.yaml` — rolling (`serial: 1`) k3s off-node `etcd` S3 snapshot configuration (`k3s_servers`)
-  - `playbooks/sysctl.yaml` — kernel & network sysctl tuning
-  - `playbooks/harden_ssh.yaml` — SSH daemon hardening
-  - `playbooks/packages.yaml` — baseline utility package installation
-  - `playbooks/k3s_addons.yaml` — `.skip` markers for Flux-managed k3s server manifests
+- **Roles**: `networking`, `sysctl`, `ssh_hardening`, `os_packages`, `k3s_addons`, `k3s_registries`, `k3s_etcd_snapshots`
 - **Node Groups**: `k3s_nodes` (`k3s_servers` → `minipc`, `k3s_agents` → `rpi`)
 - **k3s Upgrades**: Handled in-cluster by `system-upgrade-controller` (`system-upgrade` namespace, `server-plan` and `agent-plan`, `concurrency: 1`)
 

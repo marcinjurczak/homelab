@@ -1,13 +1,9 @@
 ---
-- name: Resolve effective package list
-  ansible.builtin.set_fact:
-    os_packages_effective_install: "{{ packages_to_install | default(os_packages_install) }}"
-
 - name: Update apt cache
   ansible.builtin.apt:
     update_cache: true
     cache_valid_time: "{{ os_packages_cache_valid_time }}"
-  when: os_packages_upgrade | bool or os_packages_effective_install | length > 0
+  when: os_packages_upgrade | bool or os_packages_install | length > 0
 
 - name: Upgrade all packages to the latest version
   ansible.builtin.apt:
@@ -18,9 +14,9 @@
 
 - name: Install specified packages
   ansible.builtin.apt:
-    name: "{{ os_packages_effective_install }}"
+    name: "{{ os_packages_install }}"
     state: present
-  when: os_packages_effective_install | length > 0
+  when: os_packages_install | length > 0
 
 - name: Check if reboot is required
   ansible.builtin.stat:

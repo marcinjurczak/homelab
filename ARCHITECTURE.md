@@ -238,8 +238,8 @@ graph LR
 ```
 
 - **OS & node management**: Ansible (role-based layout under `ansible/`; see [ansible/README.md](ansible/README.md))
-  - **Playbooks**: `playbooks/site.yaml`, `playbooks/update_nodes.yaml`, `playbooks/networking.yaml`, `playbooks/sysctl.yaml`, `playbooks/harden_ssh.yaml`,
-    `playbooks/packages.yaml`, `playbooks/k3s_addons.yaml`, `playbooks/registries.yaml`, `playbooks/etcd_s3_snapshots.yaml`
+  - **Playbooks**: `playbooks/site.yaml` (tagged: `networking`, `sysctl`, `ssh`, `packages`, `k3s_addons`, `registries`), `playbooks/update_nodes.yaml`,
+    `playbooks/etcd_s3_snapshots.yaml`
   - **Inventory & Config**: `ansible/inventory/hosts.yaml` (`ansible/inventory/hosts.yaml.example`), `ansible/inventory/group_vars/`, `ansible/ansible.cfg`, `ansible/requirements.yaml`
 - **k3s upgrades**: [system-upgrade-controller](https://github.com/rancher/system-upgrade-controller) in `system-upgrade` (`server-plan`/`agent-plan`, out-of-band)
 - **Node Labels**: `is-minipc=true`, `is-rpi=true`
@@ -355,7 +355,7 @@ homelab/
 │   ├── inventory/
 │   │   ├── hosts.yaml.example
 │   │   └── group_vars/        # k3s_nodes.yaml, k3s_servers.yaml
-│   ├── playbooks/             # site.yaml, update_nodes.yaml, etcd_s3_snapshots.yaml, domain playbooks
+│   ├── playbooks/             # site.yaml, update_nodes.yaml, etcd_s3_snapshots.yaml
 │   └── roles/                 # networking, sysctl, ssh_hardening, os_packages, k3s_addons, k3s_registries, k3s_etcd_snapshots
 ├── terraform/                 # Out-of-band cloud IaC (excluded from Flux)
 │   └── aws-backups/           # AWS S3 DR backup buckets (Standard + Glacier Deep Archive) & IAM

@@ -151,11 +151,13 @@ Everything below lives **outside Git** and must be preserved in offline escrow o
 
 ### Cold Bare-Metal Rebuild Order
 
-1. **Provision OS & networking**: Install Debian on `minipc-1..3`, `rpi5-1..3`, `rpi4-1`; from `ansible/`, run `ansible-playbook playbooks/site.yaml` (runs
-   `networking`, `sysctl`, `ssh_hardening`, `os_packages`, `k3s_addons` creating `.skip` files for `coredns.yaml`, `metallb-crds.yaml`, `rke2-snapshots.yaml`,
-   `local-storage.yaml`, and `k3s_registries`).
+1. **Provision OS & networking**: Install Debian on `minipc-1..3`, `rpi5-1..3`, `rpi4-1`; from `ansible/`, run `ansible-playbook playbooks/site.yaml` (converges
+   `networking`, `sysctl`, `ssh_hardening`, `os_packages`, and writes `/etc/rancher/k3s/registries.yaml`; `k3s_addons` and k3s service restarts are safely
+   skipped until k3s is installed).
 2. **Bootstrap k3s HA & `kube-vip`**: Initialize embedded `etcd` on `minipc-1`, deploy `kube-vip-ds` (`192.168.0.222`), join `minipc-2..3` and workers.
-3. **Label nodes & patch `local-path`**:
+3. **Apply k3s addon skips, label nodes & patch `local-path`**:
+   - From `ansible/`, run `ansible-playbook playbooks/site.yaml --tags k3s_addons` to create `.skip` files for `coredns.yaml`, `metallb-crds.yaml`,
+     `rke2-snapshots.yaml`, and `local-storage.yaml` now that `/var/lib/rancher/k3s/server/manifests` exists.
    - Label `minipc-1..3` with `is-minipc=true` and `rpi5-1..3` with `is-rpi=true` (do **not** label `rpi4-1` with `is-rpi=true`).
    - Confirm `StorageClass/local-path` is not marked `(default)`.
 4. **Create `flux-system` bootstrap secrets**: Create `flux-system` namespace plus `sops-age` and `flux-system-ssh`.

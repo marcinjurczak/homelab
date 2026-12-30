@@ -1,14 +1,14 @@
 # Managed by Ansible (ansible/roles/k3s_etcd_snapshots) — do not edit manually.
 # Permissions must remain 0600 (root:root) because this drop-in holds AWS IAM credentials.
 etcd-s3: true
-etcd-s3-bucket: "{{ k3s_etcd_snapshots_bucket }}"
-etcd-s3-region: "{{ k3s_etcd_snapshots_region }}"
-etcd-s3-folder: "{{ k3s_etcd_snapshots_folder }}"
-etcd-s3-access-key: "{{ k3s_etcd_snapshots_access_key }}"
-etcd-s3-secret-key: "{{ k3s_etcd_snapshots_secret_key }}"
+etcd-s3-bucket: {{ k3s_etcd_snapshots_bucket | to_json }}
+etcd-s3-region: {{ k3s_etcd_snapshots_region | to_json }}
+etcd-s3-folder: {{ k3s_etcd_snapshots_folder | to_json }}
+etcd-s3-access-key: {{ k3s_etcd_snapshots_access_key | to_json }}
+etcd-s3-secret-key: {{ k3s_etcd_snapshots_secret_key | to_json }}
 # S3 retention is global across all etcd servers (3 nodes x 2/day x 14 days = 84)
 etcd-s3-retention: {{ k3s_etcd_snapshots_s3_retention | int }}
-etcd-snapshot-schedule-cron: "{{ k3s_etcd_snapshots_schedule_cron }}"
+etcd-snapshot-schedule-cron: {{ k3s_etcd_snapshots_schedule_cron | to_json }}
 # Local snapshot retention is per server node
 etcd-snapshot-retention: {{ k3s_etcd_snapshots_local_retention | int }}
 etcd-snapshot-compress: {{ k3s_etcd_snapshots_compress | bool | lower }}

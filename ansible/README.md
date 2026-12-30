@@ -16,12 +16,6 @@ ansible/
 │       └── k3s_servers.yaml
 ├── playbooks/
 │   ├── site.yaml
-│   ├── networking.yaml
-│   ├── sysctl.yaml
-│   ├── harden_ssh.yaml
-│   ├── packages.yaml
-│   ├── k3s_addons.yaml
-│   ├── registries.yaml
 │   ├── update_nodes.yaml
 │   └── etcd_s3_snapshots.yaml
 └── roles/
@@ -51,27 +45,21 @@ Edit `inventory/hosts.yaml` with real node addresses if they differ from the exa
 
 | Playbook | Target Group | Serial | Tags | Purpose |
 | --- | --- | --- | --- | --- |
-| `playbooks/site.yaml` | `k3s_nodes` / `k3s_servers` | per play | all baseline tags | Converge baseline config (`networking` → `sysctl` → `harden_ssh` → `packages` → `k3s_addons` → `registries`) |
-| `playbooks/networking.yaml` | `k3s_nodes` | `1` | `networking` | Static DNS (Blocky primary/secondary + router fallback) via NetworkManager |
-| `playbooks/sysctl.yaml` | `k3s_nodes` | — | `sysctl` | Kernel and networking sysctl tuning (`/etc/sysctl.d/99-kubernetes.conf`) |
-| `playbooks/harden_ssh.yaml` | `k3s_nodes` | `1` | `ssh` | Lockout-safe SSH daemon drop-in (`/etc/ssh/sshd_config.d/99-homelab-hardening.conf`) |
-| `playbooks/packages.yaml` | `k3s_nodes` | — | `packages` | Install baseline operator utility packages |
-| `playbooks/k3s_addons.yaml` | `k3s_servers` | — | `k3s_addons` | Maintain `.skip` markers for Flux-managed K3s server manifests |
-| `playbooks/registries.yaml` | `k3s_nodes` | `1` | `registries` | Configure K3s `containerd` pull-through mirrors via Zot with upstream fallback |
-| `playbooks/update_nodes.yaml` | `k3s_nodes` / `k3s_servers` | `1` | `updates`, `packages`, `k3s_addons` | Rolling `apt dist-upgrade`, utility install, reboot check, and K3s `.skip` enforcement |
+| `playbooks/site.yaml` | `k3s_nodes` / `k3s_servers` | per play | `networking`, `sysctl`, `ssh`, `packages`, `k3s_addons`, `registries` | Converge baseline node config |
+| `playbooks/update_nodes.yaml` | `k3s_nodes` / `k3s_servers` | `1` | `updates`, `k3s_addons` | Rolling `apt dist-upgrade`, utility install, reboot check, and K3s `.skip` enforcement |
 | `playbooks/etcd_s3_snapshots.yaml` | `k3s_servers` | `1` | `etcd_s3` | Rolling K3s off-node `etcd` S3 snapshot config (requires runtime env vars or `-e`) |
 
 ## Roles
 
-| Role | Responsibility |
-| --- | --- |
-| `networking` | Detects the active NetworkManager connection and configures static IPv4 gateway & DNS |
-| `sysctl` | Ensures `/etc/sysctl.d` exists and applies `sysctl_settings` |
-| `ssh_hardening` | Renders and validates (`sshd -t`) the lockout-safe SSH hardening drop-in |
-| `os_packages` | Updates apt cache, optionally runs `dist-upgrade` + reboot check, and installs utility packages |
-| `k3s_addons` | Touches `.skip` files under `/var/lib/rancher/k3s/server/manifests` on server nodes |
-| `k3s_registries` | Renders `/etc/rancher/k3s/registries.yaml`, restarts `k3s`/`k3s-agent`, and waits for node `Ready` |
-| `k3s_etcd_snapshots` | Writes `0600` `/etc/rancher/k3s/config.yaml.d/50-etcd-s3.yaml` (`no_log`), restarts `k3s` serially, and verifies API + node readiness |
+| Role | Tag | Responsibility |
+| --- | --- | --- |
+| `networking` | `networking` | Detects the active NetworkManager connection and configures static IPv4 gateway & DNS |
+| `sysctl` | `sysctl` | Ensures `/etc/sysctl.d` exists and applies `sysctl_settings` (`/etc/sysctl.d/99-kubernetes.conf`) |
+| `ssh_hardening` | `ssh` | Renders and validates (`sshd -t`) `/etc/ssh/sshd_config.d/10-homelab-hardening.conf` and removes legacy `99-homelab-hardening.conf` |
+| `os_packages` | `packages` / `updates` | Updates apt cache, optionally runs `dist-upgrade` + reboot check, and installs utility packages |
+| `k3s_addons` | `k3s_addons` | Touches `.skip` files under `/var/lib/rancher/k3s/server/manifests` on server nodes |
+| `k3s_registries` | `registries` | Renders `/etc/rancher/k3s/registries.yaml`, restarts running `k3s`/`k3s-agent`, and waits for node `Ready` |
+| `k3s_etcd_snapshots` | `etcd_s3` | Writes `0600` `/etc/rancher/k3s/config.yaml.d/50-etcd-s3.yaml` (`no_log`), restarts `k3s` serially, and verifies API + node readiness |
 
 ## Common Usage
 
@@ -86,7 +74,7 @@ ansible-playbook playbooks/site.yaml --tags networking,sysctl
 ansible-playbook playbooks/update_nodes.yaml
 
 # Limit execution to a single node
-ansible-playbook playbooks/registries.yaml --limit rpi5-1
+ansible-playbook playbooks/site.yaml --tags registries --limit rpi5-1
 
 # Configure K3s off-node etcd S3 snapshots (credentials provided at runtime only)
 export ETCD_S3_BUCKET="homelab-cluster-backups-..."
@@ -94,5 +82,5 @@ export ETCD_S3_REGION="eu-north-1"
 export ETCD_S3_FOLDER="etcd"
 export ETCD_S3_ACCESS_KEY="..."
 export ETCD_S3_SECRET_KEY="..."
-ansible-playbook playbooks/etcd_s3_snapshots.yaml -e run_test_snapshot=true
+ansible-playbook playbooks/etcd_s3_snapshots.yaml -e k3s_etcd_snapshots_run_test=true
 ```

@@ -138,6 +138,9 @@ data "aws_iam_policy_document" "kasety_bucket_policy" {
     }
   }
 
+  # Reject uploads that pass a mismatched SSE header while allowing clients (rclone)
+  # that omit the header to inherit bucket default encryption.
+  # Null = false is required because StringNotEquals evaluates to true when a key is absent.
   statement {
     sid     = "DenyIncorrectEncryptionHeader"
     effect  = "Deny"
@@ -151,7 +154,13 @@ data "aws_iam_policy_document" "kasety_bucket_policy" {
     resources = ["${aws_s3_bucket.kasety.arn}/*"]
 
     condition {
-      test     = "StringNotEqualsIfExists"
+      test     = "Null"
+      variable = "s3:x-amz-server-side-encryption"
+      values   = ["false"]
+    }
+
+    condition {
+      test     = "StringNotEquals"
       variable = "s3:x-amz-server-side-encryption"
       values   = [local.sse_algorithm]
     }

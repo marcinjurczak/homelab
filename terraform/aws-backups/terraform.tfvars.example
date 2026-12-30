@@ -7,8 +7,8 @@ aws_region   = "eu-north-1"
 # SSE-S3 (AES256) is $0/mo with SSE-C blocked. Set true only if you want a $1/mo KMS CMK.
 enable_kms_encryption = false
 
-# Active cluster backups (CNPG, Longhorn, etcd) — S3 Standard + Object Lock (GOVERNANCE)
-enable_cluster_object_lock        = true
+# Active cluster backups (CNPG, Longhorn, etcd) — S3 Standard + Versioning (default Object Lock off for k3s/Longhorn multipart compatibility)
+enable_cluster_object_lock        = false
 cluster_object_lock_mode          = "GOVERNANCE"
 cluster_object_lock_days          = 14
 cluster_noncurrent_retention_days = 35

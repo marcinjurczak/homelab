@@ -1,0 +1,13 @@
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: media-kasety-backup-deny-ingress
+  namespace: media
+spec:
+  podSelector:
+    matchLabels:
+      app: kasety-s3-archive
+  policyTypes:
+    - Ingress
+  ingress: []

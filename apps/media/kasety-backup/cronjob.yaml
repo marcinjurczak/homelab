@@ -1,0 +1,146 @@
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: kasety-s3-archive
+  namespace: media
+  labels:
+    app: kasety-s3-archive
+  annotations:
+    # Prevent Flux postBuild substitution from touching Kubernetes $(VAR) expansion in args
+    kustomize.toolkit.fluxcd.io/substitute: disabled
+spec:
+  # Weekly Sunday 02:00 Europe/Warsaw; kept suspended until kasety-s3-backup-secret
+  # is created after `terraform apply` in terraform/aws-backups/.
+  schedule: "0 2 * * 0"
+  timeZone: "Europe/Warsaw"
+  suspend: true
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    metadata:
+      labels:
+        app: kasety-s3-archive
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 21600
+      template:
+        metadata:
+          labels:
+            app: kasety-s3-archive
+        spec:
+          restartPolicy: OnFailure
+          automountServiceAccountToken: false
+          affinity:
+            nodeAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                nodeSelectorTerms:
+                  - matchExpressions:
+                      - key: kubernetes.io/hostname
+                        operator: NotIn
+                        values:
+                          - rpi4-1
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            fsGroup: 1000
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: rclone
+              image: rclone/rclone:1.76.1@sha256:62dae32d3bf7a5d665b6bdb184ae8a154f94a4ef3481de0172d9f25768166134
+              args:
+                # Strictly append-only copy into S3 Glacier Deep Archive.
+                # NEVER change `copy` to `sync` (IAM user homelab-backup-kasety has no DeleteObject/GetObject).
+                # --ignore-existing + --fast-list skips already archived tapes via ListObjectsV2 without HEAD/re-upload.
+                # --s3-no-head + --s3-no-check-bucket match the put-only/list-only IAM policy; AWS still validates
+                # Content-MD5 / X-Amz-Content-Sha256 on every PUT and multipart upload part.
+                - copy
+                - /source
+                - :s3:$(KASETY_S3_BUCKET)/kasety
+                - --config=/dev/null
+                - --s3-provider=AWS
+                - --s3-env-auth=true
+                - --s3-region=$(AWS_DEFAULT_REGION)
+                - --s3-storage-class=DEEP_ARCHIVE
+                - --s3-no-check-bucket
+                - --s3-no-head
+                - --ignore-existing
+                - --fast-list
+                - --transfers=2
+                - --checkers=4
+                - --s3-chunk-size=16M
+                - --s3-upload-concurrency=2
+                - --stats=5m
+                - --stats-one-line
+                - --log-level=INFO
+              env:
+                - name: TZ
+                  value: "Europe/Warsaw"
+                - name: TMPDIR
+                  value: "/tmp"
+                - name: XDG_CACHE_HOME
+                  value: "/cache"
+                - name: AWS_DEFAULT_REGION
+                  valueFrom:
+                    secretKeyRef:
+                      name: kasety-s3-backup-secret
+                      key: AWS_DEFAULT_REGION
+                      optional: true
+                - name: KASETY_S3_BUCKET
+                  valueFrom:
+                    secretKeyRef:
+                      name: kasety-s3-backup-secret
+                      key: KASETY_S3_BUCKET
+                      optional: true
+                - name: AWS_ACCESS_KEY_ID
+                  valueFrom:
+                    secretKeyRef:
+                      name: kasety-s3-backup-secret
+                      key: AWS_ACCESS_KEY_ID
+                      optional: true
+                - name: AWS_SECRET_ACCESS_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      name: kasety-s3-backup-secret
+                      key: AWS_SECRET_ACCESS_KEY
+                      optional: true
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 128Mi
+                limits:
+                  cpu: 1000m
+                  memory: 256Mi
+              securityContext:
+                runAsNonRoot: true
+                runAsUser: 1000
+                runAsGroup: 1000
+                readOnlyRootFilesystem: true
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop:
+                    - ALL
+              volumeMounts:
+                - name: kasety-source
+                  mountPath: /source
+                  subPath: kasety
+                  readOnly: true
+                - name: tmp
+                  mountPath: /tmp
+                - name: cache
+                  mountPath: /cache
+          volumes:
+            - name: kasety-source
+              persistentVolumeClaim:
+                claimName: media
+                readOnly: true
+            - name: tmp
+              emptyDir:
+                sizeLimit: 64Mi
+            - name: cache
+              emptyDir:
+                sizeLimit: 128Mi

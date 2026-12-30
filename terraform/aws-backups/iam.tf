@@ -88,6 +88,8 @@ data "aws_iam_policy_document" "cluster_workload" {
     }
   }
 
+  # StringLikeIfExists allows s3:HeadBucket (which requires s3:ListBucket but omits s3:prefix)
+  # while still rejecting prefix-scoped listings outside the workload's own prefix.
   statement {
     sid       = "ListOwnPrefixOnly"
     effect    = "Allow"
@@ -95,7 +97,7 @@ data "aws_iam_policy_document" "cluster_workload" {
     resources = [aws_s3_bucket.cluster.arn]
 
     condition {
-      test     = "StringLike"
+      test     = "StringLikeIfExists"
       variable = "s3:prefix"
       values   = [each.value.prefix, "${each.value.prefix}/*"]
     }
@@ -193,6 +195,8 @@ data "aws_iam_policy_document" "kasety" {
     }
   }
 
+  # StringLikeIfExists allows s3:HeadBucket (which requires s3:ListBucket but omits s3:prefix)
+  # while still rejecting prefix-scoped listings outside kasety/.
   statement {
     sid       = "ListKasetyPrefixOnly"
     effect    = "Allow"
@@ -200,7 +204,7 @@ data "aws_iam_policy_document" "kasety" {
     resources = [aws_s3_bucket.kasety.arn]
 
     condition {
-      test     = "StringLike"
+      test     = "StringLikeIfExists"
       variable = "s3:prefix"
       values   = ["kasety", "kasety/*"]
     }

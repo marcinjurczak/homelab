@@ -18,6 +18,7 @@
   retries: 36
   delay: 5
   changed_when: false
+  when: not ansible_check_mode
 
 - name: Wait for all control-plane nodes to report Ready after k3s restart
   ansible.builtin.command:
@@ -31,3 +32,4 @@
   delegate_to: localhost
   become: false
   changed_when: false
+  when: not ansible_check_mode

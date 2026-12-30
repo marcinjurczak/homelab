@@ -1,0 +1,20 @@
+---
+k3s_etcd_snapshots_config_dir: /etc/rancher/k3s/config.yaml.d
+k3s_etcd_snapshots_config_file: "{{ k3s_etcd_snapshots_config_dir }}/50-etcd-s3.yaml"
+k3s_etcd_snapshots_control_plane_group: k3s_servers
+k3s_etcd_snapshots_default_region: eu-north-1
+k3s_etcd_snapshots_default_folder: etcd
+# Credentials and bucket must be provided at runtime via environment variables
+# or -e extra vars — never commit plaintext credentials to Git.
+k3s_etcd_snapshots_bucket: "{{ etcd_s3_bucket | default(lookup('env', 'ETCD_S3_BUCKET'), true) }}"
+k3s_etcd_snapshots_region: "{{ etcd_s3_region | default(lookup('env', 'ETCD_S3_REGION'), true) | default(k3s_etcd_snapshots_default_region, true) }}"
+k3s_etcd_snapshots_folder: "{{ etcd_s3_folder | default(lookup('env', 'ETCD_S3_FOLDER'), true) | default(k3s_etcd_snapshots_default_folder, true) }}"
+k3s_etcd_snapshots_access_key: "{{ etcd_s3_access_key | default(lookup('env', 'ETCD_S3_ACCESS_KEY'), true) }}"
+k3s_etcd_snapshots_secret_key: "{{ etcd_s3_secret_key | default(lookup('env', 'ETCD_S3_SECRET_KEY'), true) }}"
+k3s_etcd_snapshots_s3_retention: 84
+k3s_etcd_snapshots_schedule_cron: "0 */12 * * *"
+k3s_etcd_snapshots_local_retention: 5
+k3s_etcd_snapshots_compress: true
+# Pass -e k3s_etcd_snapshots_run_test=true (or -e run_test_snapshot=true)
+# to trigger an immediate S3 verification snapshot.
+k3s_etcd_snapshots_run_test: "{{ run_test_snapshot | default(false) }}"

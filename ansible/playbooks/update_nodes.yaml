@@ -1,0 +1,21 @@
+---
+- name: Update and maintain K3s nodes
+  hosts: k3s_nodes
+  become: true
+  serial: 1
+  tags:
+    - updates
+    - packages
+  roles:
+    - role: os_packages
+      vars:
+        os_packages_upgrade: true
+        os_packages_check_reboot: true
+
+- name: Re-apply skipped K3s server addon manifests
+  hosts: k3s_servers
+  become: true
+  tags:
+    - k3s_addons
+  roles:
+    - k3s_addons

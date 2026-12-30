@@ -1,0 +1,25 @@
+---
+# Master convergence playbook for baseline K3s node configuration.
+# Run with --tags to target a single domain (for example: --tags networking,sysctl).
+#
+# Intentionally excluded standalone playbooks:
+#   - playbooks/update_nodes.yaml: full rolling apt dist-upgrade + reboot check
+#   - playbooks/etcd_s3_snapshots.yaml: requires runtime AWS S3 credentials via env/-e
+
+- name: Configure node networking and DNS
+  ansible.builtin.import_playbook: networking.yaml
+
+- name: Configure kernel and networking sysctl parameters
+  ansible.builtin.import_playbook: sysctl.yaml
+
+- name: Harden SSH daemon configuration
+  ansible.builtin.import_playbook: harden_ssh.yaml
+
+- name: Install baseline utility packages
+  ansible.builtin.import_playbook: packages.yaml
+
+- name: Disable Flux-managed K3s server addon manifests
+  ansible.builtin.import_playbook: k3s_addons.yaml
+
+- name: Configure K3s containerd registry mirrors
+  ansible.builtin.import_playbook: registries.yaml

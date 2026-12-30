@@ -144,8 +144,10 @@ jobs:
       - name: Install ansible-lint
         run: |
           pip install -r .github/linters/ansible-requirements.txt
-          ansible-galaxy collection install -r ansible/requirements/common.yaml
+          ansible-galaxy collection install -r ansible/requirements.yaml
       - name: Lint Ansible
+        env:
+          ANSIBLE_CONFIG: ansible/ansible.cfg
         run: ansible-lint ansible/
 
   kubernetes:

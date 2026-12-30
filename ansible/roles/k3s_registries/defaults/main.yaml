@@ -1,0 +1,5 @@
+---
+k3s_registries_config_dir: /etc/rancher/k3s
+k3s_registries_config_file: "{{ k3s_registries_config_dir }}/registries.yaml"
+k3s_registries_mirrors: {}
+k3s_registries_ready_timeout: 180s

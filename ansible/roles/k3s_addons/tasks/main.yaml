@@ -1,0 +1,18 @@
+---
+- name: Check if K3s server manifests directory exists
+  ansible.builtin.stat:
+    path: "{{ k3s_addons_manifests_dir }}"
+  register: k3s_addons_manifests_dir_stat
+
+- name: Disable K3s server manifests managed by Flux or overridden externally
+  ansible.builtin.file:
+    path: "{{ k3s_addons_manifests_dir }}/{{ item }}.skip"
+    state: touch
+    mode: "0600"
+    modification_time: preserve
+    access_time: preserve
+  loop: "{{ k3s_addons_skip_manifests }}"
+  when:
+    - k3s_addons_manifests_dir_stat.stat.exists
+    - k3s_addons_manifests_dir_stat.stat.isdir
+    - k3s_addons_skip_manifests | length > 0

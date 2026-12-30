@@ -1,0 +1,9 @@
+---
+- name: Configure K3s containerd registry mirrors via Zot
+  hosts: k3s_nodes
+  become: true
+  serial: 1
+  tags:
+    - registries
+  roles:
+    - k3s_registries

@@ -1,0 +1,25 @@
+---
+- name: Gather service facts to detect k3s unit name
+  ansible.builtin.service_facts:
+
+- name: Ensure /etc/rancher/k3s directory exists
+  ansible.builtin.file:
+    path: "{{ k3s_registries_config_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Write K3s registries.yaml pointing at Zot NodePort with upstream fallback
+  ansible.builtin.template:
+    src: registries.yaml.j2
+    dest: "{{ k3s_registries_config_file }}"
+    owner: root
+    group: root
+    mode: "0644"
+  notify:
+    - Restart k3s service
+    - Wait for node to report Ready in Kubernetes after k3s restart
+
+- name: Flush handlers before advancing serial batch or next role
+  ansible.builtin.meta: flush_handlers

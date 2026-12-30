@@ -1,15 +1,15 @@
 # Zot OCI Container Registry Degraded — Runbook
 
-**Severity**: SEV2 if `ZotDown` blocks pulls of private `homelab/**` images or CI pushes; SEV3 if only pull-through caching is degraded (`ansible/registries.yaml`
-falls back directly to upstream `docker.io`/`ghcr.io`/`quay.io`) or `ZotHigh5xxRate` is isolated.
+**Severity**: SEV2 if `ZotDown` blocks pulls of private `homelab/**` images or CI pushes; SEV3 if only pull-through caching is degraded
+(`ansible/playbooks/registries.yaml` falls back directly to upstream `docker.io`/`ghcr.io`/`quay.io`) or `ZotHigh5xxRate` is isolated.
 **Owner**: Homelab platform operator · **Escalation**: NEVER run `kubectl -n zot exec sts/zot -- sh` — the Zot container image is distroless (no shell!).
 **Last verified**: 2026-12-20 against k3s cluster `default` (`v1.36.5+k3s1`, commit `660878a`).
 
 ## Symptom & detection
 
 The Zot OCI registry (`zot/sts/zot`, NodePort `30500`, PVC `zot-pvc-zot-0` `20Gi`) is unreachable by Prometheus or returning HTTP 5xx on `> 5%` of requests.
-Because k3s `ansible/registries.yaml` configures direct upstream fallback, public image pulls (`docker.io`, `ghcr.io`, `quay.io`) continue working while Zot is
-down, but private images and registry UI/pushes fail.
+Because k3s `ansible/playbooks/registries.yaml` (`roles/k3s_registries`) configures direct upstream fallback, public image pulls (`docker.io`, `ghcr.io`,
+`quay.io`) continue working while Zot is down, but private images and registry UI/pushes fail.
 
 - **Alerts** ([observability-alerts.yaml](../infrastructure/configs/kube-prometheus-stack/observability-alerts.yaml)):
   - `ZotDown` (`warning`, `for: 10m`): `absent(up{namespace="zot", service="zot"} == 1)`
@@ -77,7 +77,7 @@ kubectl -n zot get secret zot-htpasswd-secret -o name
 
 ### Mitigation A — Restart wedged `zot-0` StatefulSet pod
 
-- **Blast radius**: ~15–30s Zot registry interruption (single replica `zot-0`); public image pulls fall back to upstream registries via `ansible/registries.yaml`.
+- **Blast radius**: ~15–30s Zot registry interruption (single replica `zot-0`); public image pulls fall back to upstream registries via `ansible/playbooks/registries.yaml`.
 - **Preconditions**: `zot-pvc-zot-0` Longhorn volume is `healthy` and `zot-0` logs show a transient hang rather than config error or full disk.
 - **When NOT to use this**: Do not restart `zot-0` if its Longhorn volume is `faulted` (follow [Longhorn Degraded Volume](longhorn-degraded-volume.md) first) or
   if `zot-0` is crashing on invalid `config.json` (use **Mitigation C**).
@@ -157,7 +157,8 @@ Escalate / pause CI image builds if:
 ## Root cause & follow-up
 
 - Zot uses a distroless image (`no shell`), so all runtime inspection relies on structured JSON logs, Prometheus `/metrics`, and Longhorn volume metadata.
-- Pull-through cache fallback in `ansible/registries.yaml` protects cluster workload scheduling during brief Zot maintenance or outages.
+- Pull-through cache fallback in `ansible/playbooks/registries.yaml` (`roles/k3s_registries`) protects cluster workload scheduling during brief Zot maintenance
+  or outages.
 
 ## Related
 

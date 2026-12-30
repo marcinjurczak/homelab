@@ -1,0 +1,15 @@
+# Managed by Ansible (ansible/roles/k3s_registries)
+mirrors:
+{% for registry, config in k3s_registries_mirrors.items() %}
+  {{ registry }}:
+    endpoint:
+{% for endpoint in config.endpoint %}
+      - "{{ endpoint }}"
+{% endfor %}
+{% if config.rewrite is defined and config.rewrite %}
+    rewrite:
+{% for pattern, replacement in config.rewrite.items() %}
+      "{{ pattern }}": "{{ replacement }}"
+{% endfor %}
+{% endif %}
+{% endfor %}

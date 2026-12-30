@@ -1,0 +1,19 @@
+---
+galaxy_info:
+  role_name: k3s_addons
+  namespace: homelab
+  author: Marcin Jurczak
+  description: Disable bundled K3s server manifests managed by Flux or overridden externally.
+  license: MIT
+  min_ansible_version: "2.16"
+  platforms:
+    - name: Debian
+      versions:
+        - bookworm
+        - trixie
+  galaxy_tags:
+    - k3s
+    - kubernetes
+    - addons
+
+dependencies: []

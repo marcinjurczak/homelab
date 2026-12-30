@@ -308,7 +308,7 @@ If setting up from scratch, the following must be manually configured on the clu
 | ------------------- | ---------------------------------------------------- |
 | **Node Labels**     | `is-minipc=true`, `is-rpi=true`                      |
 | **MetalLB IPs**     | `192.168.0.211` (Traefik), `192.168.0.212` (Blocky Primary), `192.168.0.213` (Blocky Secondary) |
-| **k3s Addons**      | Skip `coredns.yaml`, `metallb-crds.yaml`, `rke2-snapshots.yaml`, and `local-storage.yaml` (enforced by `ansible/update_nodes.yml`; prevents dual-default `local-path` StorageClass) |
+| **k3s Addons**      | Skip `coredns.yaml`, `metallb-crds.yaml`, `rke2-snapshots.yaml`, and `local-storage.yaml` (enforced by `ansible/playbooks/update_nodes.yaml`; prevents dual-default `local-path` StorageClass) |
 | **Age Key**         | Secret named `sops-age` in `flux-system` namespace   |
 | **Git Credentials** | Read-only GitHub deploy key Secret `flux-system-ssh` in `flux-system` (keys: `identity`, `identity.pub`, `known_hosts`) |
 | **k3s Upgrades**    | `system-upgrade-controller` (`system-upgrade` namespace) manages k3s upgrades via `server-plan` and `agent-plan` (`concurrency: 1`, `disableEviction: false` to respect PDBs; installed out-of-band) |
@@ -406,22 +406,32 @@ Workflows live in `.github/workflows/` and use path filtering, concurrency group
 
 ## 🛠️ Node Management
 
-Cluster nodes are managed via Ansible:
+Cluster nodes are managed via a role-based Ansible layout (see [ansible/README.md](ansible/README.md)):
 
 ```bash
-# Update all nodes
-ansible-playbook ansible/update_nodes.yml
+cd ansible
+ansible-galaxy collection install -r requirements.yaml
+cp inventory/hosts.yaml.example inventory/hosts.yaml
+
+# Converge baseline node configuration
+ansible-playbook playbooks/site.yaml
+
+# Update all nodes (rolling dist-upgrade + reboot check + k3s addon skips)
+ansible-playbook playbooks/update_nodes.yaml
 ```
 
-- **Inventory & Config**: `ansible/inventory.ini` (`ansible/inventory.ini.example`), `ansible/ansible.cfg`, `ansible/group_vars/k3s_nodes.yaml`, `ansible/requirements/common.yaml`
+- **Inventory & Config**: `ansible/inventory/hosts.yaml` (`ansible/inventory/hosts.yaml.example`), `ansible/inventory/group_vars/`, `ansible/ansible.cfg`, `ansible/requirements.yaml`
 - **Playbooks**:
-  - `ansible/update_nodes.yml` — rolling OS package updates & k3s addon exclusions
-  - `ansible/networking.yaml` — static node network & DNS configuration
-  - `ansible/registries.yaml` — k3s `containerd` pull-through mirror configuration via Zot
-  - `ansible/etcd_s3_snapshots.yaml` — rolling (`serial: 1`) k3s off-node `etcd` S3 snapshot configuration (`minipc` control-plane nodes)
-  - `ansible/sysctl.yaml` — kernel & network sysctl tuning
-  - `ansible/harden_ssh.yaml` — SSH daemon hardening
-- **Node Types**: `minipc`, `rpi`
+  - `playbooks/site.yaml` — master convergence (`networking` → `sysctl` → `harden_ssh` → `packages` → `k3s_addons` → `registries`)
+  - `playbooks/update_nodes.yaml` — rolling OS package updates, reboot check & k3s addon exclusions
+  - `playbooks/networking.yaml` — static node network & DNS configuration
+  - `playbooks/registries.yaml` — k3s `containerd` pull-through mirror configuration via Zot
+  - `playbooks/etcd_s3_snapshots.yaml` — rolling (`serial: 1`) k3s off-node `etcd` S3 snapshot configuration (`k3s_servers`)
+  - `playbooks/sysctl.yaml` — kernel & network sysctl tuning
+  - `playbooks/harden_ssh.yaml` — SSH daemon hardening
+  - `playbooks/packages.yaml` — baseline utility package installation
+  - `playbooks/k3s_addons.yaml` — `.skip` markers for Flux-managed k3s server manifests
+- **Node Groups**: `k3s_nodes` (`k3s_servers` → `minipc`, `k3s_agents` → `rpi`)
 - **k3s Upgrades**: Handled in-cluster by `system-upgrade-controller` (`system-upgrade` namespace, `server-plan` and `agent-plan`, `concurrency: 1`)
 
 ---

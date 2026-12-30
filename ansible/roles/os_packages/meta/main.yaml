@@ -1,0 +1,19 @@
+---
+galaxy_info:
+  role_name: os_packages
+  namespace: homelab
+  author: Marcin Jurczak
+  description: Manage apt package updates, upgrades, utility installations, and reboot checks.
+  license: MIT
+  min_ansible_version: "2.16"
+  platforms:
+    - name: Debian
+      versions:
+        - bookworm
+        - trixie
+  galaxy_tags:
+    - apt
+    - packages
+    - maintenance
+
+dependencies: []

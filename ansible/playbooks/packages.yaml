@@ -1,0 +1,8 @@
+---
+- name: Install baseline utility packages on K3s nodes
+  hosts: k3s_nodes
+  become: true
+  tags:
+    - packages
+  roles:
+    - os_packages

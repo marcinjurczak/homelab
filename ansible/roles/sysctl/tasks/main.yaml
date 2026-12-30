@@ -1,0 +1,20 @@
+---
+- name: Ensure /etc/sysctl.d directory exists
+  ansible.builtin.file:
+    path: /etc/sysctl.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Apply sysctl settings
+  ansible.posix.sysctl:
+    name: "{{ item.name }}"
+    value: "{{ item.value }}"
+    sysctl_file: "{{ sysctl_file }}"
+    state: present
+    reload: true
+  loop: "{{ sysctl_settings }}"
+  loop_control:
+    label: "{{ item.name }}={{ item.value }}"
+  when: sysctl_settings | length > 0

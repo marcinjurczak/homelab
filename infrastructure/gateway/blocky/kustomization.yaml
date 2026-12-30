@@ -4,6 +4,7 @@ kind: Kustomization
 resources:
   - namespace.yaml
   - configmap.yaml
+  - valkey.yaml
   - deployment.yaml
   - service.yaml
   - pdb.yaml

@@ -75,6 +75,14 @@ data:
       prefetchThreshold: 3
       cacheTimeNegative: 5m
 
+    redis:
+      address: blocky-valkey.blocky.svc.cluster.local:6379
+      database: 0
+      # Keep false so DNS HA stays up if Valkey restarts during node maintenance.
+      required: false
+      connectionAttempts: 10
+      connectionCooldown: 2s
+
     prometheus:
       enable: true
       path: /metrics

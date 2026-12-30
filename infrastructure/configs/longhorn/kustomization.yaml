@@ -8,3 +8,6 @@ resources:
   - servicemonitor.yaml
   - storageclasses.yaml
   - volumesnapshotclass.yaml
+  - backuptarget.yaml
+  - backup-recurringjobs.yaml
+  - longhorn-s3-backup-secret.yaml

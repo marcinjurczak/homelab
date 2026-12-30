@@ -159,8 +159,11 @@ jobs:
             del(.spec.values.alertmanager.config.receivers[] | select(.name == "discord-receiver")) |
             del(.spec.values.alertmanager.alertmanagerSpec.secrets[] | select(. == "alertmanager-discord-webhook-secret"))
           ' infrastructure/observability/kube-prometheus-stack/release.yaml
-          yq -i 'del(.resources[] | select(. == "alertmanager-secret.yaml"))' infrastructure/observability/kube-prometheus-stack/kustomization.yaml
-          rm -f infrastructure/observability/kube-prometheus-stack/alertmanager-secret.yaml
+          yq -i 'del(.resources[] | select(. == "alertmanager-secret.yaml" or . == "postgres-backup.yaml"))' \
+            infrastructure/observability/kube-prometheus-stack/kustomization.yaml
+          rm -f infrastructure/observability/kube-prometheus-stack/alertmanager-secret.yaml \
+            infrastructure/observability/kube-prometheus-stack/postgres-backup.yaml
+          yq -i 'del(.spec.plugins)' infrastructure/observability/kube-prometheus-stack/postgres.yaml
 
           yq -i '.resources = ["issuers/letsencrypt-staging.yaml", "certificates/staging/homelab-tls.yaml"]' \
             infrastructure/gateway/cert-manager/kustomization.yaml
@@ -180,7 +183,8 @@ jobs:
             .stringData = {
               "LETSENCRYPT_EMAIL": "e2e@example.com",
               "CLOUDFLARE_EMAIL": "e2e@example.com",
-              "CLUSTER_DOMAIN": "e2e.local"
+              "CLUSTER_DOMAIN": "e2e.local",
+              "BACKUP_S3_BUCKET": "e2e-homelab-backups"
             }
           ' infrastructure/bootstrap/cluster-vars.yaml
           yq -i '
@@ -231,6 +235,14 @@ jobs:
               "oidc-credentials.json": "{\"clientid\":\"e2e-dummy-client-id\",\"clientsecret\":\"e2e-dummy-client-secret\"}"
             }
           ' infrastructure/platform/zot/zot-htpasswd-secret.yaml
+          yq -i '
+            del(.sops, .data) |
+            .stringData = {
+              "AWS_ACCESS_KEY_ID": "e2e-dummy-access",
+              "AWS_SECRET_ACCESS_KEY": "e2e-dummy-secret",
+              "AWS_DEFAULT_REGION": "eu-north-1"
+            }
+          ' infrastructure/platform/cnpg-barman-cloud/cnpg-s3-backup-secret.yaml
 
           for secret_file in \
             infrastructure/bootstrap/cluster-vars.yaml \
@@ -240,6 +252,7 @@ jobs:
             infrastructure/observability/kube-prometheus-stack/alertmanager-n8n-secret.yaml \
             infrastructure/observability/logging/rustfs/rustfs-secret.yaml \
             infrastructure/observability/grafana-mcp/grafana-mcp-secret.yaml \
+            infrastructure/platform/cnpg-barman-cloud/cnpg-s3-backup-secret.yaml \
             infrastructure/platform/zot/zot-htpasswd-secret.yaml; do
             sops --encrypt --age "${AGE_PUBKEY}" --encrypted-regex '^(data|stringData)$' --in-place "${secret_file}"
           done

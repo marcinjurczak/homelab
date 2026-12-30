@@ -10,6 +10,7 @@ stringData:
     LETSENCRYPT_EMAIL: ENC[AES256_GCM,data:mGQhy5T6silePEfrNg6H21iysogV,iv:PgpTlsbBW6GszQJRKslU2CUK82VFfTApqHFBeyvt1zc=,tag:Mhz8lqrD3uEIJOifRVTw4Q==,type:str]
     CLOUDFLARE_EMAIL: ENC[AES256_GCM,data:MFbByBC0ZaEhyqUliHbP/Mbqp4fO,iv:nRS7WR+oQVIGjWgf+EEjmdeXfcVz5XQgAI8bJtroSzQ=,tag:7VQlACft8iXNWOV0EswIiA==,type:str]
     CLUSTER_DOMAIN: ENC[AES256_GCM,data:x2e0aXuS7BSu3Q9W,iv:ZxIkgndHXM91kboL98R0WPVbomCtxSYrIN5ZPfWqbpE=,tag:56nM/scT0hYbF/LgDTr6hg==,type:str]
+    BACKUP_S3_BUCKET: ENC[AES256_GCM,data:RHdhtBUAlLFfY3lW/MJtz/ih5lRA65KcV2cCk7lYtefc+3lgn3S7ps2sDAu6sVo=,iv:xGPQ3FuG/Vc4iU8ETTf+7fqJFNlzDaQsEoieXPQn6+Q=,tag:Tnmfv15zxhl5Dc22B6ytOg==,type:str]
 sops:
     age:
         - enc: |
@@ -40,6 +41,6 @@ sops:
             -----END AGE ENCRYPTED FILE-----
           recipient: age1um3avstg42tgc3jfkj6s72szvqfga2q78f9yqhl09mkwclmwdekqg4t8vq
     encrypted_regex: ^(data|stringData)$
-    lastmodified: "2026-11-24T20:04:19Z"
-    mac: ENC[AES256_GCM,data:XTcKTbq2Y7hLANNmrmB7YFe2xYqygF3a/6tZVLAv7j9OBA5usE3SqFIZDdetboh8YVeaSAU09gWBfBEfQ2xOxvxsa2nF1XUE5wdHTerdL1VxWE+inw/myfWrQXRukrnhuV1rpGB2oOiJ6yGnPIgiCVdsFAPvSXd/L3LkUZSTN2s=,iv:KheAf9Ra0yHNlDnEjYx2BTVX+DI+ILSbx4NfrFPEqR4=,tag:aoC/+lhuvARVSxmF4p0Xmg==,type:str]
+    lastmodified: "2026-12-30T16:13:30Z"
+    mac: ENC[AES256_GCM,data:zqULKw3SybvHKttNnaC3Nu0rLqG0WODd32nsQ3pDvrzzSogRN+xt1uGhBk4T7gE73fciGdIlG9Cs8EEiLXcQLcmxYDzi10shggDr8PgTOi8RdyfDUIa8ezeiTUuwGhX2gCBAY3HWx1aNb2UfNkviZ4D1Stm5KD06R10xNnSZK7o=,iv:NA0PM8EPFRCH/FfHuq8911LR6+KFlejYBo3/j3IRPzY=,tag:dQGRHyo2KzK+CI56jWR+wA==,type:str]
     version: 3.13.3

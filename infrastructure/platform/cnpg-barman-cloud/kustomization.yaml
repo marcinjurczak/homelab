@@ -4,3 +4,4 @@ kind: Kustomization
 resources:
   - release.yaml
   - networkpolicy.yaml
+  - cnpg-s3-backup-secret.yaml

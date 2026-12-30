@@ -46,7 +46,7 @@ KIND_CONFIG="${REPO_SRC}/.github/kind/e2e.yaml"
 # renovate: datasource=docker depName=kindest/node
 NODE_IMAGE="kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5"
 # renovate: datasource=docker depName=busybox
-SMOKE_IMAGE="busybox:1.38.0@sha256:a46257e06c82ad85242d0d38077d0a52d9896389ca60a1a59d3463db586e5fa4"
+SMOKE_IMAGE="busybox:1.38.0@sha256:850f8d5ddea5167d5818f023fbbf809d9dcffc9d3c844e597e26b27b401ab7d5"
 # Default to ephemeral SOPS Age key + synthetic dummy secrets matching CI.
 # Set E2E_USE_REAL_SOPS=1 only if you explicitly want to test with your local SOPS key.
 E2E_USE_REAL_SOPS="${E2E_USE_REAL_SOPS:-0}"

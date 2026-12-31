@@ -3,11 +3,11 @@
 **Severity**: SEV2 if `ZotDown` blocks pulls of private `homelab/**` images or CI pushes; SEV3 if only pull-through caching is degraded
 (`ansible/roles/k3s_registries` falls back directly to upstream `docker.io`/`ghcr.io`/`quay.io`) or `ZotHigh5xxRate` is isolated.
 **Owner**: Homelab platform operator · **Escalation**: NEVER run `kubectl -n zot exec sts/zot -- sh` — the Zot container image is distroless (no shell!).
-**Last verified**: 2026-12-20 against k3s cluster `default` (`v1.36.5+k3s1`, commit `660878a`).
+**Last verified**: 2026-12-31 against k3s cluster `default` (`v1.36.5+k3s1`).
 
 ## Symptom & detection
 
-The Zot OCI registry (`zot/sts/zot`, NodePort `30500`, PVC `zot-pvc-zot-0` `20Gi`) is unreachable by Prometheus or returning HTTP 5xx on `> 5%` of requests.
+The Zot OCI registry (`zot/sts/zot`, NodePort `30500`, PVC `zot-pvc-zot-0` `40Gi`) is unreachable by Prometheus or returning HTTP 5xx on `> 5%` of requests.
 Because k3s `ansible/roles/k3s_registries` (`playbooks/site.yaml --tags registries`) configures direct upstream fallback, public image pulls (`docker.io`,
 `ghcr.io`, `quay.io`) continue working while Zot is down, but private images and registry UI/pushes fail.
 
@@ -24,13 +24,13 @@ Because k3s `ansible/roles/k3s_registries` (`playbooks/site.yaml --tags registri
 
 Run these three read-only commands to inspect the Zot StatefulSet pod/PVC/Service, Zot application logs, and Longhorn PVC health.
 
-1. Inspect Zot pod, `20Gi` PVC, NodePort `30500` Service, and NetworkPolicy:
+1. Inspect Zot pod, `40Gi` PVC, NodePort `30500` Service, and NetworkPolicy:
 
    ```bash
    kubectl -n zot get pods,pvc,svc,netpol -o wide
    ```
 
-   - **Healthy**: `zot-0` `1/1 Running`, `zot-pvc-zot-0` `Bound` (`20Gi`), `service/zot` `NodePort 5000:30500/TCP`.
+   - **Healthy**: `zot-0` `1/1 Running`, `zot-pvc-zot-0` `Bound` (`40Gi`), `service/zot` `NodePort 5000:30500/TCP`.
    - **Unhealthy**: `zot-0` in `Pending`, `CrashLoopBackOff`, `OOMKilled`, or `0/1 Running`.
 
 2. Inspect recent Zot JSON logs (Zot is distroless — diagnose via `kubectl logs`, never `exec -- sh`):
@@ -61,7 +61,7 @@ kubectl -n zot describe pod zot-0
 kubectl -n zot get secret zot-htpasswd-secret -o name
 ```
 
-- **Is `zot-0` stuck `Pending` or logging `no space left on device` (`zot-pvc-zot-0` `20Gi` full)?**
+- **Is `zot-0` stuck `Pending` or logging `no space left on device` (`zot-pvc-zot-0` `40Gi` full)?**
   - **YES** → If Longhorn volume is faulted, follow [Longhorn Degraded Volume](longhorn-degraded-volume.md); if PVC is full, go to **Mitigation B** (expand PVC
     or tighten GC retention in Git).
 - **Are Zot logs showing HTTP 5xx during UI login (`oidc`) or `zot-htpasswd-secret` errors?**
@@ -97,24 +97,57 @@ kubectl -n zot rollout status sts/zot --timeout=120s
 
 ### Mitigation B — Expand `zot-pvc-zot-0` or tighten GC retention when registry storage fills
 
-- **Blast radius**: Online PVC expansion on Longhorn (or brief `zot-0` restart if GC config changes); zero loss of cached or private images.
-- **Preconditions**: Prometheus `kubelet_volume_stats_used_bytes{namespace="zot"}` or Zot logs confirm `zot-pvc-zot-0` (`20Gi`) is near 100% full, and
-  `rpi5-1..3` Longhorn storage nodes have free capacity.
+- **Blast radius**: Tightening GC/retention in Git causes a brief `zot-0` restart (~15–30s); expanding `zot-pvc-zot-0` on Longhorn `v1` requires a ~30s
+  offline detach window. Public image pulls fall back to upstream registries via `ansible/roles/k3s_registries`; zero loss of cached or private images.
+- **Preconditions**: Prometheus `kubelet_volume_stats_used_bytes{namespace="zot"}` or Zot logs confirm `zot-pvc-zot-0` (`40Gi`) is near 100% full, a recent
+  Longhorn snapshot exists for `zot-pvc-zot-0`, and `rpi5-1..3` Longhorn storage nodes have free capacity (if expanding).
 - **When NOT to use this**: Do not expand the PVC if `rpi5-*` Longhorn storage nodes are already alerting `LonghornNodeStorageHigh` (>85% full).
+- **Important Kubernetes & Longhorn constraints**:
+  - `StatefulSet.spec.volumeClaimTemplates` is **immutable**—changing `pvc.storage` in `infrastructure/platform/zot/release.yaml` without orphan-deleting `sts/zot`
+    causes Flux `HelmRelease/zot` upgrade to fail with `Forbidden: updates to statefulset spec...`.
+  - Longhorn `v1` data engine requires **offline volume expansion** (the volume must be detached while resizing the block device; ext4 grows automatically on mount).
 
 ⚠️ **Changes state**:
 
-1. Update Zot storage size or garbage-collection retention (`gcInterval` / `gcDelay`) in `infrastructure/platform/zot/release.yaml` in Git, commit, and push.
-2. Reconcile Flux:
+- **Tighten GC / retention only** (no PVC resize):
+  1. Update `gcInterval`, `retention.delay`, or `keepTags` (`pulledWithin` / `mostRecentlyPulledCount`) in `infrastructure/platform/zot/release.yaml`, commit,
+     and push.
+  2. Reconcile Flux:
 
-   ```bash
-   flux reconcile source git flux-system
-   # Do NOT pass --with-source on infra-platform: it consumes an ExternalArtifact.
-   flux reconcile kustomization infra-platform
-   ```
+     ```bash
+     flux reconcile source git flux-system
+     # Do NOT pass --with-source on infra-platform: it consumes an ExternalArtifact.
+     flux reconcile kustomization infra-platform
+     ```
 
-- **Confirmation**: `kubectl -n zot get pvc zot-pvc-zot-0` reflects expanded capacity (or GC reclaims space in logs) and `ZotHigh5xxRate` clears.
-- **Rollback**: Revert GC config commits in Git (note: Kubernetes PVCs cannot be shrunk in-place once expanded).
+- **Expand `zot-pvc-zot-0`** (replace `<NEW_SIZE>`, e.g. `60Gi`):
+  1. Update `pvc.storage: <NEW_SIZE>` in `infrastructure/platform/zot/release.yaml` in Git, commit, and merge/push.
+  2. Suspend Flux, detach the volume, expand the PVC, and wait for Longhorn to finish block resize (`FileSystemResizePending`):
+
+     ```bash
+     flux suspend helmrelease zot -n zot
+     kubectl -n zot scale sts zot --replicas=0
+     kubectl -n zot wait --for=delete pod/zot-0 --timeout=60s
+     kubectl -n zot patch pvc zot-pvc-zot-0 -p '{"spec":{"resources":{"requests":{"storage":"<NEW_SIZE>"}}}}'
+     kubectl -n zot get pvc zot-pvc-zot-0 -w
+     ```
+
+  3. Orphan-delete `sts/zot` (`persistentVolumeClaimRetentionPolicy: Retain` + `reclaimPolicy: Retain` preserve `zot-pvc-zot-0`) and resume Flux so Helm recreates
+     the StatefulSet with the new template and mounts the resized volume (completing online ext4 expansion):
+
+     ```bash
+     kubectl -n zot delete sts zot --cascade=orphan
+     flux resume helmrelease zot -n zot
+     flux reconcile source git flux-system
+     # Do NOT pass --with-source on infra-platform: it consumes an ExternalArtifact.
+     flux reconcile kustomization infra-platform
+     flux reconcile helmrelease zot -n zot
+     ```
+
+- **Confirmation**: `kubectl -n zot get pvc,pod,sts,hr -o wide` shows `zot-pvc-zot-0` at `<NEW_SIZE>`, `zot-0` `1/1 Running`, `HelmRelease/zot` `Ready=True`, and
+  `ZotHigh5xxRate` clears.
+- **Rollback**: Revert GC config commits in Git (note: Kubernetes/Longhorn PVCs cannot be shrunk in-place once expanded; restore from the Longhorn snapshot or
+  recreate the PVC if rollback of size is required).
 
 ---
 

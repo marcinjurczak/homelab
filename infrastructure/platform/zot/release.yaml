@@ -50,7 +50,7 @@ spec:
       accessModes:
         - ReadWriteOnce
       storageClassName: longhorn
-      storage: 20Gi
+      storage: 40Gi
     mountConfig: true
     externalSecrets:
       - secretName: zot-htpasswd-secret
@@ -64,10 +64,10 @@ spec:
             "dedupe": true,
             "gc": true,
             "gcDelay": "1h",
-            "gcInterval": "24h",
+            "gcInterval": "6h",
             "retention": {
               "dryRun": false,
-              "delay": "24h",
+              "delay": "6h",
               "policies": [
                 {
                   "repositories": [
@@ -95,8 +95,8 @@ spec:
                       "patterns": [
                         ".*"
                       ],
-                      "pulledWithin": "720h",
-                      "mostRecentlyPulledCount": 5
+                      "pulledWithin": "168h",
+                      "mostRecentlyPulledCount": 2
                     }
                   ]
                 }

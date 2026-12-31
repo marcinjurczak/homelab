@@ -18,6 +18,12 @@ spec:
         namespace: flux-system
       interval: 10m
   releaseName: mealie
+  # mealie@2.0.0 bundles bjw-s common-3.3.1 whose values.schema.json uses
+  # external HTTP $ref URLs rejected by Helm >= 4.3.3 in Flux helm-controller.
+  install:
+    disableSchemaValidation: true
+  upgrade:
+    disableSchemaValidation: true
   values:
     defaultPodOptions:
       affinity:

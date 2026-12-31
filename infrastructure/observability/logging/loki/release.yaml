@@ -11,7 +11,7 @@ spec:
   chart:
     spec:
       chart: loki
-      version: 22.4.0
+      version: 22.8.0
       sourceRef:
         kind: HelmRepository
         name: grafana-community
@@ -144,7 +144,7 @@ spec:
       # and create the chunks bucket before Loki starts.
       initContainers:
         - name: create-loki-bucket
-          image: rustfs/rc:v0.1.38@sha256:3c080aff53f0d3b06554fd08711d05c80be40bd7e56001874d7df5e18d5ec88a
+          image: rustfs/rc:v0.1.40@sha256:2efea3a709947d58b6d501aa62272dad09970de8225664875e7b3f733d558f43
           resources:
             requests:
               cpu: "10m"

@@ -8,6 +8,9 @@ k3s_addons_skip_manifests:
   - rke2-snapshots.yaml
   # Prevent k3s upgrades from re-marking local-path as a second default StorageClass.
   - local-storage.yaml
+  # kube-vip is managed by Flux in infrastructure/network/kube-vip/.
+  - vip.yaml
+  - vip-rbac.yaml
 
 # K3s off-node etcd S3 snapshot defaults (credentials & bucket provided at runtime)
 k3s_etcd_snapshots_default_region: eu-north-1

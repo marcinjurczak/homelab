@@ -20,6 +20,7 @@ on: # yamllint disable-line rule:truthy
       - "apps/**"
       - "infrastructure/**"
       - "terraform/**"
+      - ".trivyignore.yaml"
       - ".github/workflows/trivy.yaml"
 
 jobs:
@@ -47,6 +48,7 @@ jobs:
               - 'apps/**'
               - 'infrastructure/**'
               - 'terraform/**'
+              - '.trivyignore.yaml'
               - 'scripts/merge-trivy-sarif.py'
               - '.github/workflows/trivy.yaml'
 
@@ -67,8 +69,8 @@ jobs:
           persist-credentials: false
       - name: Setup Trivy
         uses: aquasecurity/setup-trivy@81e514348e19b6112ce2a7e3ecbafe19c1e1f567 # v0.3.1
-      - name: Run Trivy misconfiguration scan (SARIF - CRITICAL & HIGH)
-        run: trivy config --severity CRITICAL,HIGH --format sarif -o trivy-config.sarif .
+      - name: Run Trivy misconfiguration scan (CRITICAL & HIGH)
+        run: trivy config --ignorefile .trivyignore.yaml --severity CRITICAL,HIGH --format sarif -o trivy-config.sarif --exit-code 1 .
       - name: Upload Trivy config SARIF to GitHub Code Scanning
         if: >-
           always() && (github.event_name != 'pull_request' ||
@@ -77,8 +79,6 @@ jobs:
         with:
           sarif_file: trivy-config.sarif
           category: trivy-config
-      - name: Run Trivy misconfiguration scan (CRITICAL - blocking)
-        run: trivy config --severity CRITICAL --exit-code 1 --format table .
 
   image-scan:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'

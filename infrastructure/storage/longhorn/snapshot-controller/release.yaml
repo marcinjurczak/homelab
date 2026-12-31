@@ -19,12 +19,24 @@ spec:
   values:
     controller:
       enabled: true
+      replicaCount: 2
+      pdb:
+        minAvailable: 1
+        unhealthyPodEvictionPolicy: AlwaysAllow
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: snapshot-controller
+              app.kubernetes.io/instance: snapshot-controller
       resources:
         requests:
           cpu: "50m"
           memory: "64Mi"
         limits:
-          cpu: "100m"
+          cpu: "250m"
           memory: "128Mi"
     webhook:
       enabled: true

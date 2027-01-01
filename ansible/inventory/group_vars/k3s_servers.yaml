@@ -12,6 +12,12 @@ k3s_addons_skip_manifests:
   - vip.yaml
   - vip-rbac.yaml
 
+# Ephemeral L2 VIPs (kube-vip API VIP) must never be persisted in NetworkManager;
+# if saved ahead of the node's /24 IP on eth0, K3s Flannel binds flannel.1 to the
+# VIP on reboot and blackholes cross-node pod and webhook traffic.
+networking_excluded_ipv4:
+  - 192.168.0.222
+
 # K3s off-node etcd S3 snapshot defaults (credentials & bucket provided at runtime)
 k3s_etcd_snapshots_default_region: eu-north-1
 k3s_etcd_snapshots_default_folder: etcd

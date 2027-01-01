@@ -8,6 +8,12 @@
   ],
   "minimumReleaseAge": "3 days",
   "minimumReleaseAgeBehaviour": "timestamp-optional",
+  "logLevelRemap": [
+    {
+      "matchMessage": "/^Some (?:release|upgrade)\\(s\\) did not have a releaseTimestamp, but as we're running with minimumReleaseAgeBehaviour=timestamp-optional, proceeding\\./",
+      "newLogLevel": "debug"
+    }
+  ],
   "internalChecksFilter": "strict",
   "prHourlyLimit": 10,
   "prConcurrentLimit": 15,

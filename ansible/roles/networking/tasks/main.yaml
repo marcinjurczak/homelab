@@ -35,21 +35,84 @@
         | default(networking_detected_conn.stdout | default('') | trim, true)
       }}
 
+- name: Read existing configured IPv4 addresses for active NetworkManager connection
+  ansible.builtin.command:
+    argv:
+      - nmcli
+      - -g
+      - ipv4.addresses
+      - connection
+      - show
+      - "{{ networking_target_conn_name }}"
+  register: networking_detected_ipv4
+  changed_when: false
+  check_mode: false
+  when:
+    - networking_ipv4 | length == 0
+    - networking_target_conn_name | length > 0
+
+- name: Filter existing IPv4 CIDRs to exclude ephemeral /32 VIPs
+  ansible.builtin.set_fact:
+    networking_existing_ipv4_candidates: >-
+      {{
+        networking_detected_ipv4.stdout | default('')
+        | regex_replace('[|,]', ',')
+        | split(',')
+        | map('trim')
+        | select('regex', '^([0-9]{1,3}\.){3}[0-9]{1,3}/([1-9]|[12][0-9]|3[01])$')
+        | list
+      }}
+  when: networking_ipv4 | length == 0
+
+- name: Exclude configured floating VIP addresses from IPv4 candidates
+  ansible.builtin.set_fact:
+    networking_existing_ipv4_candidates: >-
+      {{
+        networking_existing_ipv4_candidates
+        | reject('regex', '^(' ~ (networking_excluded_ipv4 | map('regex_escape') | join('|')) ~ ')/')
+        | list
+      }}
+  when:
+    - networking_ipv4 | length == 0
+    - networking_excluded_ipv4 | length > 0
+
+- name: Set target static IPv4 CIDR fact
+  ansible.builtin.set_fact:
+    networking_target_ipv4: >-
+      {{
+        networking_ipv4
+        | default(
+            networking_existing_ipv4_candidates | default([]) | first
+            | default(
+                (ansible_host ~ '/' ~ networking_ipv4_prefixlen)
+                if (ansible_host | default('') is regex('^([0-9]{1,3}\.){3}[0-9]{1,3}$'))
+                else '',
+                true
+              ),
+            true
+          )
+      }}
+
 - name: Ensure required networking parameters and active connection are present
   ansible.builtin.assert:
     that:
       - networking_target_conn_name | length > 0
+      - networking_target_ipv4 is regex('^([0-9]{1,3}\.){3}[0-9]{1,3}/([1-9]|[12][0-9]|3[01])$')
+      - (networking_target_ipv4.split('/')[0]) not in networking_excluded_ipv4
       - networking_gateway_ipv4 | length > 0
       - networking_dns_servers | length > 0
     fail_msg: >-
-      Missing required networking settings or active NetworkManager connection
-      for {{ inventory_hostname }}.
+      Missing or invalid required networking settings (or resolved IPv4 CIDR
+      '{{ networking_target_ipv4 }}' is a /32 or excluded VIP) for {{ inventory_hostname }}.
 
-- name: Configure DNS with Blocky primary and router fallback
+- name: Configure static IPv4 and DNS with Blocky primary and router fallback
   community.general.nmcli:
     conn_name: "{{ networking_target_conn_name }}"
     type: "{{ networking_connection_type }}"
     ifname: "{{ networking_target_ifname }}"
+    method4: manual
+    ip4:
+      - "{{ networking_target_ipv4 }}"
     gw4: "{{ networking_gateway_ipv4 }}"
     dns4: "{{ networking_dns_servers }}"
     dns4_ignore_auto: "{{ networking_dns_ignore_auto | bool }}"

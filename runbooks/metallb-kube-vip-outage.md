@@ -170,6 +170,13 @@ Escalate / check physical L2 switching (`Netgear` switch / router `192.168.0.1` 
   `IfNotPresent` pull policy to eliminate periodic leader-lease panic restarts during API/etcd bursts.
 - Keep `192.168.0.210-192.168.0.222` strictly excluded from the LAN router DHCP pool so non-cluster devices never cause ARP collisions with MetalLB or
   `kube-vip`.
+- Never persist the `kube-vip` VIP (`192.168.0.222/32`) in a node's NetworkManager connection profile
+  (`/etc/NetworkManager/system-connections/eth0.nmconnection`). If `192.168.0.222/32` is saved ahead of the node's `/24` IP, K3s Flannel
+  (`--flannel-iface=eth0`) binds `flannel.1` to `local 192.168.0.222` on reboot before `kube-vip` strips the VIP, blackholing cross-node pod and webhook
+  traffic (e.g., Flux `dry-run` timeouts against `metallb-webhook-service` and `cnpg-webhook-service`). Check `flannel.alpha.coreos.com/public-ip` on all
+  nodes and `ip -d link show flannel.1`; recover by removing `192.168.0.222/32` with `nmcli con modify`, deleting `flannel.1`, and restarting `k3s`. The
+  Ansible `networking` role (`ansible/roles/networking/`) pins only the node's non-`/32` static CIDR and explicitly rejects `networking_excluded_ipv4`
+  (`192.168.0.222`).
 
 ## Related
 

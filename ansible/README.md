@@ -53,7 +53,7 @@ Edit `inventory/hosts.yaml` with real node addresses if they differ from the exa
 
 | Role | Tag | Responsibility |
 | --- | --- | --- |
-| `networking` | `networking` | Detects the active NetworkManager connection and configures static IPv4 gateway & DNS |
+| `networking` | `networking` | Detects the active NetworkManager connection, pins the node static IPv4 CIDR (excluding ephemeral `/32` VIPs), and configures gateway & DNS |
 | `sysctl` | `sysctl` | Ensures `/etc/sysctl.d` exists and applies `sysctl_settings` (`/etc/sysctl.d/99-kubernetes.conf`) |
 | `ssh_hardening` | `ssh` | Renders and validates (`sshd -t`) `/etc/ssh/sshd_config.d/10-homelab-hardening.conf` and removes legacy `99-homelab-hardening.conf` |
 | `os_packages` | `packages` / `updates` | Updates apt cache, optionally runs `dist-upgrade` + reboot check, and installs utility packages |

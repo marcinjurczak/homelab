@@ -12,7 +12,7 @@ spec:
     spec:
       chart: vaultwarden
       # Pinned off 0.46.5: upstream arm64 binary crashes on Raspberry Pi 5 16 KiB kernel pages (mimalloc).
-      version: 0.46.4
+      version: 0.46.5
       sourceRef:
         kind: HelmRepository
         name: guerzon

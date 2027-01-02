@@ -133,9 +133,12 @@ spec:
             runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/backup-failure.md
 
         - alert: KasetyBackupFailed
-          # Symptom: Tier-0 weekly Glacier Deep Archive archive job failed.
+          # Symptom: Tier-0 weekly Glacier Deep Archive archive job failed within the last 7 days.
+          # Age-filter avoids sticky alerts under failedJobsHistoryLimit: 3 without CronJob TTL.
           expr: >-
             kube_job_status_failed{namespace="media", job_name=~"kasety-s3-archive-.*"} > 0
+            and on(job_name)
+            (time() - kube_job_status_start_time{namespace="media", job_name=~"kasety-s3-archive-.*"}) < 604800
           for: 10m
           labels:
             severity: critical

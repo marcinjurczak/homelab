@@ -19,12 +19,14 @@ A CloudNativePG WAL archive push, CNPG base backup, Longhorn off-node backup, or
   - `CNPGBackupNeverSucceeded` (`warning`, `for: 26h`): active `*-postgres-rw` Service has had no successful barman-cloud backup (`> 0`) for 26h
   - `LonghornBackupFailed` (`warning`, `for: 10m`): `longhorn_backup_state >= 4` (`Error` or `Unknown`)
   - `LonghornBackupStale` (`warning`, `for: 1h`): last Longhorn S3 backup for an enrolled PVC is older than 8 days (`> 691200s`)
-  - `LonghornBackupTargetUnavailable` (`warning`, `for: 2h`): `max by (backup_target) (longhorn_backup_target_status{condition="unavailable"}) == 1` (paired with `pollInterval: "1h0m0s"`)
+  - `LonghornBackupTargetUnavailable` (`warning`, `for: 2h`): `max by (backup_target) (longhorn_backup_target_status{condition="unavailable"}) == 1`
+    (paired with `pollInterval: "1h0m0s"`)
   - `LonghornRecurringJobFailed` (`warning`, `for: 10m`): failed CronJob pod in `longhorn-system` (`daily-snapshot`, `daily-snapshot-cleanup`,
     `filesystem-trim`, or `*backup*`, including `longhorn-backup-enroller`)
   - `KasetyBackupFailed` (`critical`, `for: 10m`): failed `media/kasety-s3-archive-*` Job pod (Tier-0 Glacier Deep Archive)
   - `KasetyBackupStale` (`warning`, `for: 1h`): `media/kasety-s3-archive` has not succeeded in >8 days (`> 691200s`) or metric is absent
-  - `EtcdS3SnapshotStale` (`critical`, `for: 30m`): newest k3s embedded `etcd` S3 snapshot across `minipc-1..3` is older than 18h (`> 64800s`) or collector metric is missing
+  - `EtcdS3SnapshotStale` (`critical`, `for: 30m`): newest k3s embedded `etcd` S3 snapshot across `minipc-1..3` is older than 18h (`> 64800s`)
+    or collector metric is missing
 - **Dashboard / Explore**: Grafana Explore (`cnpg_pg_stat_archiver_failed_count`, `barman_cloud_cloudnative_pg_io_last_available_backup_timestamp`, `longhorn_backup_state`).
 - **What this is NOT**:
   - The PostgreSQL database itself is down or rejecting queries → use [CNPG Database Unhealthy](cnpg-database-unhealthy.md).

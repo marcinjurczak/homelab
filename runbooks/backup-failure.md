@@ -20,6 +20,8 @@ A CloudNativePG WAL archive push, CNPG base backup, Longhorn off-node backup, or
   - `LonghornBackupTargetUnavailable` (`warning`, `for: 30m`): `longhorn_backup_target_available == 0`
   - `LonghornRecurringJobFailed` (`warning`, `for: 10m`): failed CronJob pod in `longhorn-system` (`daily-snapshot`, `daily-snapshot-cleanup`,
     `filesystem-trim`, or `*backup*`)
+  - `EtcdS3SnapshotStale` (`critical`, `for: 30m`): newest k3s embedded `etcd` S3 snapshot across `minipc-1..3` is older than 18h (`> 64800s`)
+    or collector metric is missing
 - **Dashboard / Explore**: Grafana Explore (`cnpg_pg_stat_archiver_failed_count`, `barman_cloud_cloudnative_pg_io_last_available_backup_timestamp`, `longhorn_backup_state`).
 - **What this is NOT**:
   - The PostgreSQL database itself is down or rejecting queries → use [CNPG Database Unhealthy](cnpg-database-unhealthy.md).
@@ -164,7 +166,7 @@ kubectl -n longhorn-system get jobs --field-selector=status.successful=0
 ```
 
 Confirm zero active alerts in `backup-alerts` (`CNPGWalArchivingFailing`, `CNPGBackupJobFailed`, `CNPGBackupStale`, `LonghornBackupFailed`,
-`LonghornBackupTargetUnavailable`, `LonghornRecurringJobFailed`).
+`LonghornBackupTargetUnavailable`, `LonghornRecurringJobFailed`, `EtcdS3SnapshotStale`).
 
 ## Escalation
 

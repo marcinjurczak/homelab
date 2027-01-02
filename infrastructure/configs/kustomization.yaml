@@ -15,6 +15,7 @@ resources:
   - longhorn
   - notifications
   - pgadmin
+  - system-upgrade
   - tailscale
   - traefik
   - zot

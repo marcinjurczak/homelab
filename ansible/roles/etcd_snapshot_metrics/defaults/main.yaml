@@ -1,0 +1,5 @@
+---
+etcd_snapshot_metrics_dir: /var/lib/node_exporter/textfile_collector
+etcd_snapshot_metrics_file: "{{ etcd_snapshot_metrics_dir }}/etcd_s3_snapshot.prom"
+etcd_snapshot_metrics_script: /usr/local/bin/etcd-s3-snapshot-metrics.sh
+etcd_snapshot_metrics_interval: 15min

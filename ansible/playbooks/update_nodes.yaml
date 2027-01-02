@@ -6,11 +6,84 @@
   serial: 1
   tags:
     - updates
-  roles:
-    - role: os_packages
-      vars:
-        os_packages_upgrade: true
-        os_packages_check_reboot: true
+  pre_tasks:
+    - name: Verify all control-plane nodes are Ready and Longhorn volumes are healthy
+      ansible.builtin.shell: |
+        set -o pipefail
+        not_ready="$(kubectl get nodes -l node-role.kubernetes.io/control-plane=true --no-headers | awk '$2 != "Ready" {print $1}' || true)"
+        if [ -n "$not_ready" ]; then
+          echo "Control-plane node(s) not Ready: $not_ready" >&2
+          exit 1
+        fi
+        bad_vols="$(kubectl -n longhorn-system get volumes.longhorn.io \
+          -o jsonpath='{range .items[*]}{.metadata.name}={.status.robustness}{"\n"}{end}' \
+          | grep -E '=(degraded|faulted)$' || true)"
+        if [ -n "$bad_vols" ]; then
+          echo "Unhealthy Longhorn volume(s):" >&2
+          echo "$bad_vols" >&2
+          exit 1
+        fi
+      args:
+        executable: /bin/bash
+      delegate_to: localhost
+      become: false
+      changed_when: false
+      check_mode: false
+  tasks:
+    - name: Cordon, drain, upgrade OS packages, and uncordon node safely
+      block:
+        - name: Cordon node before OS package upgrade
+          ansible.builtin.command:
+            argv:
+              - kubectl
+              - cordon
+              - "{{ inventory_hostname }}"
+          delegate_to: localhost
+          become: false
+          changed_when: true
+
+        - name: Drain workloads from node (respecting PDBs)
+          ansible.builtin.command:
+            argv:
+              - kubectl
+              - drain
+              - "{{ inventory_hostname }}"
+              - --ignore-daemonsets
+              - --delete-emptydir-data
+              - --timeout=300s
+          delegate_to: localhost
+          become: false
+          changed_when: true
+
+        - name: Upgrade OS packages and check reboot status
+          ansible.builtin.include_role:
+            name: os_packages
+          vars:
+            os_packages_upgrade: true
+            os_packages_check_reboot: true
+      always:
+        - name: Uncordon node after maintenance
+          ansible.builtin.command:
+            argv:
+              - kubectl
+              - uncordon
+              - "{{ inventory_hostname }}"
+          delegate_to: localhost
+          become: false
+          changed_when: true
+  post_tasks:
+    - name: Wait for node to report Ready after OS upgrade
+      ansible.builtin.command:
+        argv:
+          - kubectl
+          - wait
+          - --for=condition=Ready
+          - "node/{{ inventory_hostname }}"
+          - --timeout=300s
+      delegate_to: localhost
+      become: false
+      changed_when: false
+      check_mode: false
 
 - name: Re-apply skipped K3s server addon manifests
   hosts: k3s_servers

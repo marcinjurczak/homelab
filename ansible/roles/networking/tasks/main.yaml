@@ -118,3 +118,29 @@
     dns4_ignore_auto: "{{ networking_dns_ignore_auto | bool }}"
     state: present
   notify: Reapply network configuration
+
+- name: Check current IPv4 DNS options for fast Blocky fallback
+  ansible.builtin.command:
+    argv:
+      - nmcli
+      - -g
+      - ipv4.dns-options
+      - connection
+      - show
+      - "{{ networking_target_conn_name }}"
+  register: networking_current_dns_opts
+  changed_when: false
+  check_mode: false
+
+- name: Set fast IPv4 DNS timeout/attempts options (2s fallback instead of 10s)
+  ansible.builtin.command:
+    argv:
+      - nmcli
+      - connection
+      - modify
+      - "{{ networking_target_conn_name }}"
+      - ipv4.dns-options
+      - "timeout:1 attempts:2"
+  when: networking_current_dns_opts.stdout | trim != 'timeout:1 attempts:2'
+  notify: Reapply network configuration
+  changed_when: true

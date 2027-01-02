@@ -1,0 +1,5 @@
+---
+k3s_node_labels_config_dir: /etc/rancher/k3s/config.yaml.d
+k3s_node_labels_config_file: "{{ k3s_node_labels_config_dir }}/40-node-labels.yaml"
+k3s_node_labels_ready_timeout: 300s
+k3s_node_labels_list: []

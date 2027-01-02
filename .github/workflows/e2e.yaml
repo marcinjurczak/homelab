@@ -139,6 +139,8 @@ jobs:
             nfs-subdir-external-provisioner
             notifications
             pgadmin
+            system-upgrade
+            system-upgrade-controller
             tailscale
         run: |
           yq -i 'del(.resources[] | select(. == "apps.yaml"))' clusters/homelab/kustomization.yaml

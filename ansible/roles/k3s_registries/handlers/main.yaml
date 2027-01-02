@@ -1,5 +1,6 @@
 ---
-# Handler order matters: restart k3s first, then wait for the node to report Ready.
+# Handler order matters: restart k3s first, wait for node Ready, then wait for
+# all Longhorn volumes to return healthy before advancing to the next node.
 # Skipped on fresh pre-k3s bare-metal nodes where neither k3s nor k3s-agent is running.
 - name: Restart k3s service
   ansible.builtin.systemd_service:
@@ -15,6 +16,28 @@
       - --for=condition=Ready
       - "node/{{ inventory_hostname }}"
       - "--timeout={{ k3s_registries_ready_timeout }}"
+  delegate_to: localhost
+  become: false
+  changed_when: false
+  when: k3s_registries_service_name | length > 0
+
+- name: Wait for Longhorn volumes to return healthy after k3s restart
+  ansible.builtin.shell: |
+    set -o pipefail
+    for _ in $(seq 1 60); do
+      bad="$(kubectl -n longhorn-system get volumes.longhorn.io \
+        -o jsonpath='{range .items[*]}{.metadata.name}={.status.robustness}{"\n"}{end}' \
+        | grep -E '=(degraded|faulted)$' || true)"
+      if [ -z "$bad" ]; then
+        exit 0
+      fi
+      sleep 10
+    done
+    echo "Timed out waiting for Longhorn volumes to return healthy:" >&2
+    echo "$bad" >&2
+    exit 1
+  args:
+    executable: /bin/bash
   delegate_to: localhost
   become: false
   changed_when: false

@@ -1,0 +1,14 @@
+# Managed by Ansible (ansible/roles/host_firewall) — do not edit manually.
+# Dedicated table so k3s / kube-proxy / Flannel / Tailscale rules are never flushed.
+table inet homelab_zot_guard
+flush table inet homelab_zot_guard
+
+table inet homelab_zot_guard {
+    # Hook at raw/prerouting (-300, before kube-proxy nat/prerouting DNAT at -100) so
+    # external LAN packets to NodePort {{ host_firewall_zot_nodeport }} are dropped
+    # before DNAT/SNAT. Negated exact set avoids invalid wildcard syntax in nftables.
+    chain prerouting {
+        type filter hook prerouting priority raw; policy accept;
+        iifname != { {% for iface in host_firewall_trusted_ifaces %}"{{ iface }}"{% if not loop.last %}, {% endif %}{% endfor %} } tcp dport {{ host_firewall_zot_nodeport }} drop
+    }
+}

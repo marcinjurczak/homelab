@@ -53,6 +53,35 @@
   roles:
     - k3s_addons
 
+- name: Enforce host firewall guards on K3s nodes
+  hosts: k3s_nodes
+  become: true
+  gather_facts: false
+  serial: 1
+  tags:
+    - firewall
+  roles:
+    - host_firewall
+
+- name: Configure etcd S3 snapshot metrics textfile collector on control-plane nodes
+  hosts: k3s_servers
+  become: true
+  gather_facts: false
+  tags:
+    - etcd_metrics
+  roles:
+    - etcd_snapshot_metrics
+
+- name: Persist K3s node scheduling labels via config.yaml.d drop-in
+  hosts: k3s_nodes
+  become: true
+  gather_facts: false
+  serial: 1
+  tags:
+    - k3s_labels
+  roles:
+    - k3s_node_labels
+
 - name: Configure K3s containerd registry mirrors via Zot
   hosts: k3s_nodes
   become: true

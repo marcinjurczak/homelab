@@ -1,0 +1,39 @@
+---
+- name: Ensure node-exporter textfile collector directory exists
+  ansible.builtin.file:
+    path: "{{ etcd_snapshot_metrics_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install etcd S3 snapshot metrics collector script
+  ansible.builtin.template:
+    src: etcd-s3-snapshot-metrics.sh.j2
+    dest: "{{ etcd_snapshot_metrics_script }}"
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install etcd-s3-snapshot-metrics systemd service
+  ansible.builtin.template:
+    src: etcd-s3-snapshot-metrics.service.j2
+    dest: /etc/systemd/system/etcd-s3-snapshot-metrics.service
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Install etcd-s3-snapshot-metrics systemd timer
+  ansible.builtin.template:
+    src: etcd-s3-snapshot-metrics.timer.j2
+    dest: /etc/systemd/system/etcd-s3-snapshot-metrics.timer
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Enable and start etcd-s3-snapshot-metrics timer
+  ansible.builtin.systemd_service:
+    name: etcd-s3-snapshot-metrics.timer
+    enabled: true
+    state: started
+    daemon_reload: true

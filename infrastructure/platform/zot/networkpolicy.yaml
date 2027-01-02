@@ -46,6 +46,9 @@ spec:
               run: e2e-smoke
         # Allow only the 7 k3s bare-metal nodes (rpi5-1..3, rpi4-1, minipc-1..3)
         # to reach plaintext NodePort 30500 for containerd pull-through mirroring.
+        # NOTE: Under default externalTrafficPolicy: Cluster, kube-proxy SNATs LAN
+        # clients to these node/VTEP IPs; external LAN access to TCP 30500 is blocked
+        # pre-DNAT by ansible/roles/host_firewall (table inet homelab_zot_guard).
         - ipBlock:
             cidr: 192.168.0.201/32
         - ipBlock:

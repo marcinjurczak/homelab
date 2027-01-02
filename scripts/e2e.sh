@@ -167,6 +167,8 @@ sync_and_patch_repo() {
     nfs-subdir-external-provisioner
     notifications
     pgadmin
+    system-upgrade
+    system-upgrade-controller
     tailscale
   )
   local comp

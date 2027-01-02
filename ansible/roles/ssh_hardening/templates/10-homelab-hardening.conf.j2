@@ -8,3 +8,10 @@ PermitEmptyPasswords {{ ssh_hardening_permit_empty_passwords }}
 PubkeyAuthentication {{ ssh_hardening_pubkey_authentication }}
 PasswordAuthentication {{ ssh_hardening_password_authentication }}
 X11Forwarding {{ ssh_hardening_x11_forwarding }}
+MaxAuthTries 4
+LoginGraceTime 30
+AllowAgentForwarding no
+# Opt-in only: uncomment if SSH port-forwarding / VS Code Remote is never used
+# AllowTcpForwarding no
+ClientAliveInterval 300
+ClientAliveCountMax 2

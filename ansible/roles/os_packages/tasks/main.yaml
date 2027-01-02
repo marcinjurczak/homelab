@@ -18,6 +18,35 @@
     state: present
   when: os_packages_install | length > 0
 
+- name: Ensure open-iscsi daemon is enabled and running for Longhorn
+  ansible.builtin.systemd_service:
+    name: iscsid
+    enabled: true
+    state: started
+  when: "'open-iscsi' in os_packages_install"
+
+- name: Configure unattended-upgrades (security-only; never auto-reboot, defer to kured)
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/51homelab-unattended-upgrades
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      Unattended-Upgrade::Automatic-Reboot "false";
+      Unattended-Upgrade::Remove-Unused-Dependencies "true";
+  when: "'unattended-upgrades' in os_packages_install"
+
+- name: Enable periodic apt updates and security unattended-upgrades
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/20auto-upgrades
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "1";
+  when: "'unattended-upgrades' in os_packages_install"
+
 - name: Check if reboot is required
   ansible.builtin.stat:
     path: /var/run/reboot-required

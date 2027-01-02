@@ -16,6 +16,14 @@ os_packages_install:
   - tmux
   - neovim
   - bind9-dnsutils
+  - open-iscsi
+  - nfs-common
+  - cryptsetup
+  - dmsetup
+  - smartmontools
+  - nvme-cli
+  - nftables
+  - unattended-upgrades
 
 # Kernel and networking sysctl parameters
 sysctl_settings:
@@ -36,22 +44,24 @@ sysctl_settings:
   - { name: net.ipv6.conf.all.accept_source_route, value: "0" }
   - { name: kernel.kptr_restrict, value: "1" }
   - { name: kernel.dmesg_restrict, value: "1" }
+  - { name: kernel.panic, value: "10" }
 
-# K3s containerd pull-through registry mirrors via Zot NodePort with upstream fallback
+# K3s containerd pull-through registry mirrors via Zot NodePort.
+# Omit explicit upstream URLs from `endpoint` so containerd uses its implicit
+# default upstream server as fallback WITHOUT applying the mirror `rewrite` rules
+# (listing https://ghcr.io or https://quay.io explicitly applies rewrite to them
+# and breaks fallback pulls with 401/404 when Zot is down).
 k3s_registries_mirrors:
   docker.io:
     endpoint:
       - "http://127.0.0.1:30500"
-      - "https://registry-1.docker.io"
   ghcr.io:
     endpoint:
       - "http://127.0.0.1:30500"
-      - "https://ghcr.io"
     rewrite:
       "^(.*)": "ghcr.io/$1"
   quay.io:
     endpoint:
       - "http://127.0.0.1:30500"
-      - "https://quay.io"
     rewrite:
       "^(.*)": "quay.io/$1"

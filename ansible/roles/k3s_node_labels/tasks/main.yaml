@@ -1,0 +1,67 @@
+---
+- name: Gather service facts to detect running k3s unit
+  ansible.builtin.service_facts:
+
+- name: Resolve active k3s systemd service name
+  ansible.builtin.set_fact:
+    k3s_node_labels_service_name: >-
+      {{
+        'k3s' if ('k3s.service' in ansible_facts.services and ansible_facts.services['k3s.service'].state == 'running')
+        else ('k3s-agent' if ('k3s-agent.service' in ansible_facts.services and ansible_facts.services['k3s-agent.service'].state == 'running')
+        else '')
+      }}
+
+- name: Verify no Longhorn volumes are degraded or faulted before changing k3s node labels
+  ansible.builtin.shell: |
+    set -o pipefail
+    bad="$(kubectl -n longhorn-system get volumes.longhorn.io \
+      -o jsonpath='{range .items[*]}{.metadata.name}={.status.robustness}{"\n"}{end}' \
+      | grep -E '=(degraded|faulted)$' || true)"
+    if [ -n "$bad" ]; then
+      echo "$bad" >&2
+      exit 1
+    fi
+  args:
+    executable: /bin/bash
+  delegate_to: localhost
+  become: false
+  changed_when: false
+  check_mode: false
+  when:
+    - k3s_node_labels_list | length > 0
+    - k3s_node_labels_service_name | length > 0
+
+- name: Ensure /etc/rancher/k3s/config.yaml.d directory exists
+  ansible.builtin.file:
+    path: "{{ k3s_node_labels_config_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  when: k3s_node_labels_list | length > 0
+
+- name: Write k3s node-label+ drop-in
+  ansible.builtin.template:
+    src: 40-node-labels.yaml.j2
+    dest: "{{ k3s_node_labels_config_file }}"
+    owner: root
+    group: root
+    mode: "0644"
+  when: k3s_node_labels_list | length > 0
+  notify:
+    - Restart k3s service for node labels
+    - Wait for node to report Ready after node-label restart
+    - Wait for Longhorn volumes to return healthy after node-label restart
+
+- name: Remove node-label drop-in on nodes without managed labels (e.g. rpi4-1)
+  ansible.builtin.file:
+    path: "{{ k3s_node_labels_config_file }}"
+    state: absent
+  when: k3s_node_labels_list | length == 0
+  notify:
+    - Restart k3s service for node labels
+    - Wait for node to report Ready after node-label restart
+    - Wait for Longhorn volumes to return healthy after node-label restart
+
+- name: Flush handlers before advancing serial batch or next role
+  ansible.builtin.meta: flush_handlers

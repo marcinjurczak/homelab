@@ -1,0 +1,11 @@
+[Unit]
+Description=Run etcd S3 snapshot metrics exporter periodically
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec={{ etcd_snapshot_metrics_interval }}
+RandomizedDelaySec=30s
+Persistent=true
+
+[Install]
+WantedBy=timers.target

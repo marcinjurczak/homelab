@@ -49,10 +49,10 @@ output "kms_key_arn" {
 
 output "budget_guardrail_enabled" {
   description = "Whether the monthly AWS Budgets cost guardrail is active."
-  value       = var.budget_alert_email != ""
+  value       = nonsensitive(var.budget_alert_email != "")
 }
 
 output "budget_name" {
   description = "Name of the AWS Budgets cost guardrail (null when budget_alert_email is unset)."
-  value       = var.budget_alert_email != "" ? aws_budgets_budget.homelab_backups[0].name : null
+  value       = nonsensitive(var.budget_alert_email != "") ? aws_budgets_budget.homelab_backups[0].name : null
 }

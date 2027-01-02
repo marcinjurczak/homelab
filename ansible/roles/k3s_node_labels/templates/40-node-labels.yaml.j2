@@ -1,6 +1,6 @@
 # Managed by Ansible (ansible/roles/k3s_node_labels) — do not edit manually.
 # Use node-label+ (append) so this drop-in does NOT clobber labels in /etc/rancher/k3s/config.yaml.
 node-label+:
-{% for lbl in k3s_node_labels %}
+{% for lbl in k3s_node_labels_list %}
   - "{{ lbl }}"
 {% endfor %}

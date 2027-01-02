@@ -55,7 +55,7 @@ spec:
         - authentik-blueprints
     server:
       replicas: 2
-      securityContext:
+      containerSecurityContext:
         allowPrivilegeEscalation: false
         capabilities:
           drop:

@@ -61,7 +61,7 @@ spec:
             - email
       storage:
         type: postgres
-        path: $${GATUS_POSTGRES_URI}?sslmode=require
+        path: $${GATUS_POSTGRES_URI}?sslmode=verify-full&sslrootcert=/etc/ssl/cnpg/ca.crt
       alerting:
         discord:
           default-alert:
@@ -624,3 +624,32 @@ spec:
               success-threshold: 1
               send-on-resolved: true
               description: "Prometheus Watchdog deadman heartbeat stopped arriving (>15m) — alerting pipeline may be broken!"
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              group: apps
+              version: v1
+              kind: Deployment
+              name: gatus
+            patch: |
+              apiVersion: apps/v1
+              kind: Deployment
+              metadata:
+                name: gatus
+              spec:
+                template:
+                  spec:
+                    volumes:
+                      - name: postgres-ca
+                        secret:
+                          secretName: gatus-postgres-ca
+                          items:
+                            - key: ca.crt
+                              path: ca.crt
+                    containers:
+                      - name: gatus
+                        volumeMounts:
+                          - name: postgres-ca
+                            mountPath: /etc/ssl/cnpg
+                            readOnly: true

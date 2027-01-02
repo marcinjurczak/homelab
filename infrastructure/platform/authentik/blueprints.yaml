@@ -301,6 +301,52 @@ data:
           slug: vaultwarden-admin
           provider: !KeyOf provider-vaultwarden-admin
 
+      # --- Blocky DNS Blocking Control API (under grafana.${CLUSTER_DOMAIN}) ---
+      - model: authentik_providers_proxy.proxyprovider
+        id: provider-blocky-api
+        identifiers:
+          name: blocky-api-proxy
+        attrs:
+          name: blocky-api-proxy
+          mode: forward_single
+          external_host: https://grafana.${CLUSTER_DOMAIN}
+          authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
+          invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
+          property_mappings:
+            - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/proxy/scope-proxy]]
+
+      - model: authentik_core.application
+        id: app-blocky-api
+        identifiers:
+          slug: blocky-api
+        attrs:
+          name: Blocky Control API
+          slug: blocky-api
+          provider: !KeyOf provider-blocky-api
+
+      # --- n8n Editor ForwardAuth (webhooks exempted at Traefik layer) ---
+      - model: authentik_providers_proxy.proxyprovider
+        id: provider-n8n
+        identifiers:
+          name: n8n-proxy
+        attrs:
+          name: n8n-proxy
+          mode: forward_single
+          external_host: https://n8n.${CLUSTER_DOMAIN}
+          authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
+          invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
+          property_mappings:
+            - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/proxy/scope-proxy]]
+
+      - model: authentik_core.application
+        id: app-n8n
+        identifiers:
+          slug: n8n
+        attrs:
+          name: n8n
+          slug: n8n
+          provider: !KeyOf provider-n8n
+
       # --- Restrict Admin Proxy Apps to authentik Admins ---
       - model: authentik_policies.policybinding
         identifiers:
@@ -432,6 +478,26 @@ data:
           negate: false
           timeout: 30
 
+      - model: authentik_policies.policybinding
+        identifiers:
+          target: !KeyOf app-blocky-api
+          group: !Find [authentik_core.group, [name, authentik Admins]]
+          order: 0
+        attrs:
+          enabled: true
+          negate: false
+          timeout: 30
+
+      - model: authentik_policies.policybinding
+        identifiers:
+          target: !KeyOf app-n8n
+          group: !Find [authentik_core.group, [name, authentik Admins]]
+          order: 0
+        attrs:
+          enabled: true
+          negate: false
+          timeout: 30
+
       # --- Attach all Proxy Providers to Embedded Outpost ---
       - model: authentik_outposts.outpost
         identifiers:
@@ -451,6 +517,8 @@ data:
             - !KeyOf provider-slskd
             - !KeyOf provider-soularr
             - !KeyOf provider-vaultwarden-admin
+            - !KeyOf provider-blocky-api
+            - !KeyOf provider-n8n
 
   oidc-apps.yaml: |
     version: 1
@@ -1579,16 +1647,9 @@ data:
           meta_launch_url: https://jellyfin.${CLUSTER_DOMAIN}
           policy_engine_mode: any
 
-      - model: authentik_policies.policybinding
-        identifiers:
-          target: !KeyOf app-jellyfin-ldap
-          group: !Find [authentik_core.group, [name, authentik Admins]]
-          order: 0
-        attrs:
-          enabled: true
-          negate: false
-          timeout: 30
-
+      # Intentionally omit `authentik Admins` from app-jellyfin-ldap because
+      # provider-jellyfin-ldap uses a password-only flow (mfa_support: false).
+      # Admins use a dedicated non-superuser account in `jellyfin-users`.
       - model: authentik_policies.policybinding
         identifiers:
           target: !KeyOf app-jellyfin-ldap

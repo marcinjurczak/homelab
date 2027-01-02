@@ -75,5 +75,3 @@ spec:
       failureThreshold: 3
     service:
       port: 80
-      annotations:
-        tailscale.com/expose: "true"

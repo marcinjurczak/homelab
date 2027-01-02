@@ -104,7 +104,9 @@ spec:
                   name: qui-postgres-app
                   key: dbname
             - name: QUI__DATABASE_SSL_MODE
-              value: "require"
+              value: "verify-full"
+            - name: PGSSLROOTCERT
+              value: "/etc/ssl/cnpg/ca.crt"
           ports:
             - name: http
               containerPort: 7476
@@ -148,6 +150,9 @@ spec:
               mountPath: /media
             - name: tmp
               mountPath: /tmp
+            - name: postgres-ca
+              mountPath: /etc/ssl/cnpg
+              readOnly: true
       volumes:
         - name: config
           persistentVolumeClaim:
@@ -158,3 +163,9 @@ spec:
         - name: tmp
           emptyDir:
             sizeLimit: 512Mi
+        - name: postgres-ca
+          secret:
+            secretName: qui-postgres-ca
+            items:
+              - key: ca.crt
+                path: ca.crt

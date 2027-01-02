@@ -56,9 +56,18 @@ spec:
       - name: tmp
         emptyDir:
           sizeLimit: 64Mi
+      - name: postgres-ca
+        secret:
+          secretName: vaultwarden-postgres-ca
+          items:
+            - key: ca.crt
+              path: ca.crt
     extraVolumeMounts:
       - name: tmp
         mountPath: /tmp
+      - name: postgres-ca
+        mountPath: /etc/ssl/cnpg
+        readOnly: true
     resources:
       requests:
         cpu: 50m
@@ -150,4 +159,6 @@ spec:
                       - name: vaultwarden
                         env:
                           - name: PGSSLMODE
-                            value: "require"
+                            value: "verify-full"
+                          - name: PGSSLROOTCERT
+                            value: "/etc/ssl/cnpg/ca.crt"

@@ -19,15 +19,27 @@ spec:
   entryPoints:
     - websecure
   routes:
+    # Complete Authentik embedded outpost callback on the grafana.${CLUSTER_DOMAIN}
+    # origin without touching Grafana's native OIDC routes. Routes directly to
+    # authentik-server:80 with NO authentik-forward-auth middleware (forward_single pattern).
+    - match: Host("grafana.${CLUSTER_DOMAIN}") && PathPrefix("/outpost.goauthentik.io")
+      kind: Rule
+      priority: 120
+      services:
+        - name: authentik-server
+          namespace: authentik
+          port: 80
     # Same-origin proxy under grafana.${CLUSTER_DOMAIN} strictly scoped to Blocky's
-    # blocking toggle endpoints, requiring browser same-origin Fetch + Grafana session cookie.
+    # blocking toggle endpoints and gated by Authentik ForwardAuth (authentik Admins).
     - match: >-
         Host("grafana.${CLUSTER_DOMAIN}") &&
         PathPrefix("/blocky-api/api/blocking/") &&
-        Header("Sec-Fetch-Site", "same-origin") &&
-        HeaderRegexp("Cookie", "grafana_session=")
+        Header("Sec-Fetch-Site", "same-origin")
       kind: Rule
+      priority: 110
       middlewares:
+        - name: authentik-forward-auth
+          namespace: traefik
         - name: blocky-api-strip-prefix
           namespace: blocky
       services:

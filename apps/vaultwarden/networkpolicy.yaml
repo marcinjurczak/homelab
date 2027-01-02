@@ -72,3 +72,80 @@ spec:
       ports:
         - protocol: TCP
           port: 8000
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: vaultwarden-egress-isolation
+  namespace: vaultwarden
+spec:
+  podSelector: {}
+  policyTypes:
+    - Egress
+  egress:
+    # Same-namespace (vaultwarden -> vaultwarden-postgres:5432, CNPG replication)
+    - to:
+        - podSelector: {}
+    # CoreDNS
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    # Hairpin HTTPS via Traefik for Authentik OIDC discovery/token exchange
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: traefik
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: traefik
+      ports:
+        - protocol: TCP
+          port: 8443
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: vaultwarden-postgres-backup-egress
+  namespace: vaultwarden
+spec:
+  podSelector:
+    matchLabels:
+      cnpg.io/cluster: vaultwarden-postgres
+  policyTypes:
+    - Egress
+  egress:
+    # k3s control-plane API server (required by CNPG instance manager)
+    - to:
+        - ipBlock:
+            cidr: 192.168.0.241/32
+        - ipBlock:
+            cidr: 192.168.0.242/32
+        - ipBlock:
+            cidr: 192.168.0.243/32
+        - ipBlock:
+            cidr: 192.168.0.222/32
+      ports:
+        - protocol: TCP
+          port: 6443
+    # AWS S3 (eu-north-1) public HTTPS only for WAL + base backups
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 100.64.0.0/10
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 169.254.0.0/16
+      ports:
+        - protocol: TCP
+          port: 443

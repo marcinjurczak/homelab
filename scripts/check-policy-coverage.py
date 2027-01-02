@@ -41,6 +41,17 @@ OPERATOR_MANAGED_PDB_WORKLOADS: dict[str, str] = {
     "authentik/authentik-postgres": "CloudNativePG operator manages PDBs automatically for instances >= 2 (enablePDB defaults to true).",
 }
 
+# Namespaces where at least one NetworkPolicy must enforce Egress isolation.
+EGRESS_REQUIRED_NAMESPACES: set[str] = {
+    "arc-runners",
+    "cloudflare",
+    "vaultwarden",
+    "authentik",
+    "zot",
+    "n8n",
+    "media",
+}
+
 SCAN_ROOTS = ("apps", "infrastructure")
 WORKLOAD_KINDS = {"HelmRelease", "Deployment", "StatefulSet", "DaemonSet"}
 
@@ -255,16 +266,24 @@ def main() -> int:
             errors.append(f"stale NETWORKPOLICY_NAMESPACE_ALLOWLIST entry: namespace '{allow_ns}' now has a NetworkPolicy")
 
     # 3. Forbid wildcard podSelector: {} in protected system/mixed/hostNetwork namespaces
+    egress_namespaces: set[str] = set()
     for path, doc in netpol_docs:
         meta = doc.get("metadata") or {}
         ns = str(meta.get("namespace") or "")
         name = str(meta.get("name") or "?")
-        pod_sel = (doc.get("spec") or {}).get("podSelector")
+        spec = doc.get("spec") or {}
+        if "Egress" in (spec.get("policyTypes") or []) and ns:
+            egress_namespaces.add(ns)
+        pod_sel = spec.get("podSelector")
         if ns in FORBIDDEN_WILDCARD_NETPOL_NAMESPACES and pod_sel == {}:
             errors.append(
                 f"{path}: NetworkPolicy/{name} uses wildcard podSelector: {{}} in protected namespace '{ns}' "
                 f"({FORBIDDEN_WILDCARD_NETPOL_NAMESPACES[ns]})"
             )
+
+    for req_ns in sorted(EGRESS_REQUIRED_NAMESPACES):
+        if req_ns not in egress_namespaces:
+            errors.append(f"namespace '{req_ns}' is in EGRESS_REQUIRED_NAMESPACES but has no NetworkPolicy with policyTypes containing 'Egress'")
 
     # 4. Validate standalone PodDisruptionBudget hygiene and kured drain safety
     for path, doc in pdb_docs:

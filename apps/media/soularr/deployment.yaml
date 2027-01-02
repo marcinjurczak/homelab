@@ -100,7 +100,8 @@ spec:
               subPath: config.ini
               readOnly: true
             - name: media
-              mountPath: /media
+              mountPath: /media/downloads/slskd
+              subPath: downloads/slskd
             - name: tmp
               mountPath: /tmp
       volumes:

@@ -29,6 +29,7 @@ spec:
     serviceAccount:
       create: true
       name: grafana-mcp
+      automount: false
 
     grafana:
       url: http://grafana.monitoring.svc.cluster.local

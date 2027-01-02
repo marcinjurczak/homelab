@@ -117,3 +117,62 @@ spec:
       ports:
         - protocol: TCP
           port: 9300
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: authentik-egress-isolation
+  namespace: authentik
+spec:
+  podSelector: {}
+  policyTypes:
+    - Egress
+  egress:
+    # Same-namespace (server/worker/outpost <-> authentik-postgres)
+    - to:
+        - podSelector: {}
+    # CoreDNS
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    # k3s API server (required by Authentik K8s outpost integration & CNPG)
+    - to:
+        - ipBlock:
+            cidr: 192.168.0.241/32
+        - ipBlock:
+            cidr: 192.168.0.242/32
+        - ipBlock:
+            cidr: 192.168.0.243/32
+        - ipBlock:
+            cidr: 192.168.0.222/32
+      ports:
+        - protocol: TCP
+          port: 6443
+    - to:
+        - ipBlock:
+            cidr: 10.43.0.1/32
+      ports:
+        - protocol: TCP
+          port: 443
+    # Public HTTPS only (CNPG S3 backups, OIDC/webhook integrations)
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 100.64.0.0/10
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 169.254.0.0/16
+      ports:
+        - protocol: TCP
+          port: 443

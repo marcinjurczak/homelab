@@ -55,6 +55,11 @@ spec:
         - authentik-blueprints
     server:
       replicas: 2
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
       # The internal liveness path can exceed the chart's 3s default during
       # outpost refreshes; avoid kubelet-induced restart loops while readiness
       # continues to remove unhealthy servers from Service endpoints.

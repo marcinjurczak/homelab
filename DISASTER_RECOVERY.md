@@ -17,8 +17,8 @@ and cluster recovery procedures for `marcinjurczak/homelab`.
 | Tier | Scope & Meaning | Target RPO | Target RTO | Backup Strategy (Target) |
 | --- | --- | --- | --- | --- |
 | **Tier 0** | Irreplaceable household & recovery-root data (passwords, family photos, SOPS keys) | `≤ 1h` (DB WAL) / `≤ 24h` (files) | `≤ 2h` | Automated CNPG WAL + base backups, Longhorn off-node backups, encrypted off-site 3-2-1 copy with Object Lock/WORM, offline Age recovery key |
-| **Tier 1** | Core identity, cluster control plane, and home/workflow automation | `≤ 1h` (DB) / `≤ 12h` (`etcd`, SQLite) | `≤ 4h` | Automated CNPG WAL + base backups, off-node k3s `etcd` S3 snapshots, consistent SQLite/Longhorn backups + off-site copy |
-| **Tier 2** | Recoverable convenience & media-management application state | `≤ 24h` | `≤ 24h` | Daily CNPG / Longhorn backups to local NAS target (optional off-site copy) |
+| **Tier 1** | Core identity, cluster control plane, and home/workflow automation | `≤ 1h` (DB) / `≤ 12h` (`etcd`) / `≤ 24h` (Longhorn/SQLite) | `≤ 4h` | Automated CNPG WAL + base backups, off-node k3s `etcd` S3 snapshots, crash-consistent Longhorn snapshots verified via quarterly `PRAGMA integrity_check` drills + off-site copy |
+| **Tier 2** | Recoverable convenience & media-management application state | `≤ 24h` (local snapshot / CNPG) / `≤ 7d` (off-site S3 Longhorn) | `≤ 24h` | Daily CNPG S3 backups; daily local Longhorn snapshots + weekly Sun `03:00 UTC` off-site S3 backups (`weekly-backup-tier2`) |
 | **Tier 3** | Rebuildable bulk media, pull-through caches, and short-term telemetry | `N/A` (not backed up) | Best-effort | Rebuilt from GitOps manifests or re-downloaded from upstream sources |
 
 ### Asset Inventory & Current Recovery Posture
@@ -34,13 +34,13 @@ and cluster recovery procedures for `marcinjurczak/homelab`.
 | k3s embedded `etcd` (`minipc-1..3`) | Tier 1 | Local SSD (`minipc-1..3`) | `≤ 12h` / `≤ 2h` | **PROVEN** (12h automated S3 snapshots → `etcd/`, 84 retained + 5 local per server; token in Proton Pass) | `2026-12-30` (`etcdutl v3.6.0` verified) |
 | `home-assistant` (SQLite DB & configs) | Tier 1 | Longhorn `5Gi` | `≤ 24h` / `≤ 4h` | **ACTIVE** (Longhorn daily `02:00 UTC` Tier 0–1 S3 backup + daily local snapshot) | Pending next quarterly drill |
 | `n8n-postgres` + `n8n-data` | Tier 1 | Longhorn `4Gi` + `5Gi` | `≤ 24h` / `≤ 4h` | **ACTIVE** (CNPG continuous WAL + daily S3 backup; Longhorn daily `02:00 UTC` Tier 0–1 S3 backup) | Pending next quarterly drill |
-| `mealie-postgres` + `mealie-data` | Tier 2 | Longhorn `4Gi` + `2Gi` | `≤ 24h` / `≤ 24h` | **ACTIVE** (CNPG continuous WAL + daily S3 backup; Longhorn weekly Sun `03:00 UTC` Tier 2 S3 backup) | Pending next quarterly drill |
+| `mealie-postgres` + `mealie-data` | Tier 2 | Longhorn `4Gi` + `2Gi` | `≤ 24h` (DB) / `≤ 7d` off-site PVC / `≤ 24h` RTO | **ACTIVE** (CNPG continuous WAL + daily S3 backup; Longhorn weekly Sun `03:00 UTC` Tier 2 S3 backup) | Pending next quarterly drill |
 | `grafana-postgres` | Tier 2 | Longhorn `2Gi` | `≤ 24h` / `≤ 24h` | **ACTIVE** (CNPG continuous WAL + daily S3 backup; core dashboards in Git) | Pending next quarterly drill |
-| `gotify-data` (SQLite tokens/history) | Tier 2 | Longhorn `2G` | `≤ 24h` / `≤ 24h` | **ACTIVE** (Longhorn weekly Sun `03:00 UTC` Tier 2 S3 backup + daily local snapshot) | Pending next quarterly drill |
+| `gotify-data` (SQLite tokens/history) | Tier 2 | Longhorn `2G` | `≤ 24h` local / `≤ 7d` off-site S3 / `≤ 24h` RTO | **ACTIVE** (Longhorn weekly Sun `03:00 UTC` Tier 2 S3 backup + daily local snapshot) | Pending next quarterly drill |
 | `gatus-postgres` & `qui-postgres` | Tier 2 | Longhorn `1Gi` + `2Gi` | `≤ 24h` / `≤ 24h` | **ACTIVE** (CNPG continuous WAL + daily S3 backups) | Pending next quarterly drill |
-| Media app configs (11 Longhorn PVCs incl. `jellyfin-config`) | Tier 2 | Longhorn (`~5 GiB` actual) | `≤ 24h` / `≤ 24h` | **ACTIVE** (Longhorn weekly Sun `03:00 UTC` Tier 2 S3 backups + daily local snapshots) | Pending next quarterly drill |
+| Media app configs (11 Longhorn PVCs incl. `jellyfin-config`) | Tier 2 | Longhorn (`~5 GiB` actual) | `≤ 24h` local / `≤ 7d` off-site S3 / `≤ 24h` RTO | **ACTIVE** (Longhorn weekly Sun `03:00 UTC` Tier 2 S3 backups + daily local snapshots) | Pending next quarterly drill |
 | Bulk media (`media/media` outside `kasety/`) | Tier 3 | NAS NFS `4Ti` (`Retain`) | `N/A` | **EXCLUDED** (re-downloadable via `*arr` if Tier 2 configs survive) | N/A |
-| Caches & short-term telemetry | Tier 3 | Longhorn (`prometheus`, `loki`, `rustfs`, `zot`, `immich-ml`, `immich-valkey`, `pgadmin`) | `N/A` | **EXCLUDED** (alerts/dashboards in Git; Zot/ML re-pull from upstream) | N/A |
+| Caches & short-term telemetry | Tier 3 | Longhorn (`prometheus`, `loki`, `rustfs`, `zot`, `immich-ml`, `immich-valkey`, `pgadmin`) | `N/A` | **EXCLUDED** (alerts/dashboards in Git; pull-through mirror caches rebuild from upstream, while pushed `homelab/**` images rebuild from source CI) | N/A |
 
 ### Explicitly Excluded Architectures
 
@@ -64,8 +64,8 @@ and cluster recovery procedures for `marcinjurczak/homelab`.
   - Deployment-backed Helm PVCs carry `helm.sh/resource-policy: keep` (or `keepPvc: true` on `vaultwarden`).
   - StatefulSet-backed Helm releases (`home-assistant`, `zot`) explicitly set
     `spec.persistentVolumeClaimRetentionPolicy: { whenDeleted: Retain, whenScaled: Retain }`.
-- **Prevent dual-default `local-path` StorageClass**: `ansible/playbooks/update_nodes.yaml` (`roles/k3s_addons`) skips k3s's built-in `local-storage.yaml` manifest
-  (`local-storage.yaml.skip`) so k3s upgrades never revert `StorageClass/local-path` back to `(default)`.
+- **Prevent dual-default `local-path` StorageClass**: `ansible/playbooks/site.yaml` (`--tags k3s_addons`, `roles/k3s_addons`) skips k3s's built-in
+  `local-storage.yaml` manifest (`local-storage.yaml.skip`) so k3s upgrades never revert `StorageClass/local-path` back to `(default)`.
 
 ### Live Cluster Verification & One-Time Storage Remediation
 

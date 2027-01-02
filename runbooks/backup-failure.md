@@ -5,7 +5,7 @@ unarchived WAL fills `PGDATA`; SEV3 for `CNPGBackupJobFailed`, `CNPGBackupStale`
 `LonghornRecurringJobFailed`.
 **Owner**: Homelab platform operator · **Escalation**: Never disable WAL archiving or delete `pg_wal` manually while `CNPGWalArchivingFailing` is firing;
 unarchived WAL buildup can fill the PVC and halt PostgreSQL writes.
-**Last verified**: 2026-12-25 against `marcinjurczak/homelab` (`main` @ `900769a`, CNPG `1.30.2`, Longhorn `1.13.0`).
+**Last verified**: 2027-01-01 against `marcinjurczak/homelab` (`main` @ `1c854fd`, CNPG `1.30.2`, Longhorn `1.13.1`).
 
 ## Symptom & detection
 
@@ -83,31 +83,37 @@ kubectl -n longhorn-system get volumes.longhorn.io
 
 - **Did a local `daily-snapshot` or `daily-snapshot-cleanup` job fail while volumes are healthy?**
   - **YES** → Go to **Mitigation B** (inspect volume lock/disk pressure and re-verify next run).
-- **Did an off-node backup fail because the NAS NFS export or S3 target is unreachable?**
-  - **YES** → Go to **Mitigation C** (verify NAS/S3 connectivity and retry the backup).
+- **Did an off-node backup fail because the AWS S3 cluster-backups bucket is unreachable?**
+  - **YES** → Go to **Mitigation C** (verify S3 connectivity/IAM credentials and retry the backup).
 
 ## Mitigations
 
 ### Mitigation A — Recover CNPG WAL archiving and run a verification backup
 
 - **Blast radius**: Touches backup/archive delivery only; live PostgreSQL reads/writes remain online.
-- **Preconditions**: S3 endpoint (NAS MinIO/Garage or off-site bucket) is reachable and write-only credentials in the SOPS-managed Secret are valid.
+- **Preconditions**: AWS S3 cluster-backups bucket (`eu-north-1`) is reachable and per-workload IAM credentials in SOPS-encrypted
+  `cnpg-s3-backup-secret` (mirrored by Reflector) are valid.
 - **When NOT to use this**: Do NOT delete files in `pg_wal/` directly — doing so corrupts PostgreSQL recovery state.
 
 ⚠️ **Changes state**:
 
 ```bash
 # If credentials were rotated in Git (SOPS), reconcile Flux first:
+flux reconcile source git flux-system
+flux reconcile kustomization infra-storage  # (or infra-platform before Plan 01)
+flux reconcile kustomization infra-observability
 flux reconcile kustomization apps
-flux reconcile kustomization infra-platform
 
-# Trigger an on-demand verification backup (adjust cluster name and namespace):
+# Trigger an on-demand verification backup using plugin-barman-cloud (adjust cluster name and namespace):
 kubectl -n <namespace> create -f - <<'EOF'
 apiVersion: postgresql.cnpg.io/v1
 kind: Backup
 metadata:
   generateName: manual-verify-
 spec:
+  method: plugin
+  pluginConfiguration:
+    name: barman-cloud.cloudnative-pg.io
   cluster:
     name: <cluster-name>
 EOF
@@ -139,13 +145,13 @@ kubectl -n longhorn-system delete job <failed-job-name>
 ### Mitigation C — Reconnect Longhorn `BackupTarget` and retry failed off-node backup
 
 - **Blast radius**: Re-syncs Longhorn backup target metadata and retries the failed backup.
-- **Preconditions**: NAS NFS export (`192.168.0.200`) or off-site S3 endpoint is online and accessible from `rpi5-1..3`.
+- **Preconditions**: AWS S3 cluster-backups bucket (`eu-north-1`, `s3://${BACKUP_S3_BUCKET}@eu-north-1/longhorn`) is reachable from `rpi5-1..3`.
 - **When NOT to use this**: Do not modify `BackupTarget` URL to a different bucket while a restore is in progress.
 
 ⚠️ **Changes state**:
 
 ```bash
-# Re-check BackupTarget availability after NAS/S3 recovery:
+# Re-check BackupTarget availability after AWS S3 recovery:
 kubectl -n longhorn-system get backuptargets.longhorn.io default -o wide
 
 # Remove stale failed Backup CR so Longhorn stops reporting Error state after a newer backup succeeds:

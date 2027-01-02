@@ -11,7 +11,7 @@ from typing import Any
 
 import yaml
 
-SOPS_ENC_MARKER = "ENC[AES256_GCM,"
+SOPS_ENC_VALUE_RE = re.compile(r"^ENC\[AES256_GCM,data:[^,]+,iv:[^,]+,tag:[^,]+,type:[^\]]+\]$")
 SECRET_KIND_RE = re.compile(r"(?m)^\s*kind:\s*['\"]?Secret['\"]?\s*$")
 
 
@@ -23,8 +23,8 @@ def check_encrypted_value(path: str, doc_idx: int, field_path: str, value: Any, 
         for idx, item in enumerate(value):
             check_encrypted_value(path, doc_idx, f"{field_path}[{idx}]", item, failed)
     elif isinstance(value, str):
-        if value and SOPS_ENC_MARKER not in value:
-            failed.append(f"{path} (doc #{doc_idx}): unencrypted secret value at {field_path}")
+        if value and not SOPS_ENC_VALUE_RE.match(value):
+            failed.append(f"{path} (doc #{doc_idx}): unencrypted or malformed SOPS secret value at {field_path}")
     elif value is not None:
         failed.append(f"{path} (doc #{doc_idx}): non-string unencrypted secret value at {field_path}")
 

@@ -24,12 +24,25 @@ kustomize_config="kustomization.yaml"
 SCHEMA_DIR="$(mktemp -d)"
 trap 'rm -rf "${SCHEMA_DIR}"' EXIT
 # renovate: datasource=github-releases depName=controlplaneio-fluxcd/flux-operator
-FLUX_OPERATOR_SCHEMA_VERSION="v0.65.0"
+FLUX_OPERATOR_SCHEMA_VERSION="v0.66.0"
 # renovate: datasource=github-releases depName=fluxcd/flux2
 FLUX2_SCHEMA_VERSION="v2.10.2"
+# Pinned Datree CRDs-catalog commit SHA for third-party CRD OpenAPI validation
+CRD_CATALOG_SHA="30883252474b5f2f5eba6a187d7bdc40da0678da"
+CRD_CATALOG_SCHEMA="https://raw.githubusercontent.com/datreeio/CRDs-catalog/${CRD_CATALOG_SHA}/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json"
+KUBECONFORM_CACHE_DIR="${XDG_CACHE_HOME:-${HOME}/.cache}/kubeconform"
+mkdir -p "${KUBECONFORM_CACHE_DIR}"
 
 kubeconform_flags=("-skip=Secret")
-kubeconform_config=("-strict" "-ignore-missing-schemas" "-schema-location" "default" "-schema-location" "${SCHEMA_DIR}" "-verbose")
+kubeconform_config=(
+  "-strict"
+  "-ignore-missing-schemas"
+  "-cache" "${KUBECONFORM_CACHE_DIR}"
+  "-schema-location" "default"
+  "-schema-location" "${SCHEMA_DIR}"
+  "-schema-location" "${CRD_CATALOG_SCHEMA}"
+  "-verbose"
+)
 
 # root directory to validate
 root_dir="."
@@ -464,9 +477,22 @@ validate_grafana_dashboards() {
   fi
 }
 
+check_flux_schema_parity() {
+  local oci_ver inst_ver
+  oci_ver="$(yq -r 'select(.metadata.name == "flux-operator") | .spec.ref.tag' "${root_dir}/infrastructure/sources/oci-repositories.yaml")"
+  inst_ver="$(yq -r '.spec.distribution.version' "${root_dir}/clusters/homelab/flux-system/flux-instance.yaml")"
+  if [[ -n "${oci_ver}" && "${FLUX_OPERATOR_SCHEMA_VERSION#v}" != "${oci_ver#v}" ]]; then
+    echo "WARN - FLUX_OPERATOR_SCHEMA_VERSION (${FLUX_OPERATOR_SCHEMA_VERSION}) != oci-repositories.yaml (${oci_ver})" >&2
+  fi
+  if [[ -n "${inst_ver}" && "${FLUX2_SCHEMA_VERSION#v}" != "${inst_ver#v}" ]]; then
+    echo "WARN - FLUX2_SCHEMA_VERSION (${FLUX2_SCHEMA_VERSION}) != flux-instance.yaml (${inst_ver})" >&2
+  fi
+}
+
 # Main
 parse_args "$@"
 check_prerequisites
+check_flux_schema_parity
 download_schemas
 detect_excluded_dirs
 validate_yaml_syntax

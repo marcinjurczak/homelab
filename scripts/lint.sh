@@ -17,17 +17,22 @@ run_linter() {
   fi
 }
 
+syntax_check_ansible() {
+  local tmp_inv rc=0 pb
+  tmp_inv="$(mktemp /tmp/homelab-hosts.XXXXXX.yaml)"
+  cp ansible/inventory/hosts.yaml.example "${tmp_inv}"
+  for pb in ansible/playbooks/*.yaml; do
+    if ! ANSIBLE_CONFIG=ansible/ansible.cfg ansible-playbook -i "${tmp_inv}" --syntax-check "${pb}"; then
+      rc=1
+    fi
+  done
+  rm -f "${tmp_inv}"
+  return "${rc}"
+}
+
 run_linter "Linting Ansible" env ANSIBLE_CONFIG=ansible/ansible.cfg ansible-lint ansible/
 if command -v ansible-playbook >/dev/null 2>&1; then
-  run_linter "Syntax-checking Ansible Playbooks" bash -c '
-    set -euo pipefail
-    tmp_inv="$(mktemp /tmp/homelab-hosts.XXXXXX.yaml)"
-    trap "rm -f \"${tmp_inv}\"" EXIT
-    cp ansible/inventory/hosts.yaml.example "${tmp_inv}"
-    for pb in ansible/playbooks/*.yaml; do
-      ANSIBLE_CONFIG=ansible/ansible.cfg ansible-playbook -i "${tmp_inv}" --syntax-check "${pb}"
-    done
-  '
+  run_linter "Syntax-checking Ansible Playbooks" syntax_check_ansible
 else
   echo -e "\n=== Syntax-checking Ansible Playbooks ===\n⚠ SKIPPED: ansible-playbook not installed"
 fi

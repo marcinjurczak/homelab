@@ -166,6 +166,38 @@ data "aws_iam_policy_document" "kasety_bucket_policy" {
     }
   }
 
+  # When KMS CMK encryption is enabled, reject uploads specifying a different KMS key.
+  dynamic "statement" {
+    for_each = var.enable_kms_encryption ? [1] : []
+    content {
+      sid     = "DenyWrongKmsKey"
+      effect  = "Deny"
+      actions = ["s3:PutObject"]
+
+      principals {
+        type        = "*"
+        identifiers = ["*"]
+      }
+
+      resources = ["${aws_s3_bucket.kasety.arn}/*"]
+
+      condition {
+        test     = "Null"
+        variable = "s3:x-amz-server-side-encryption-aws-kms-key-id"
+        values   = ["false"]
+      }
+
+      condition {
+        test     = "StringNotEquals"
+        variable = "s3:x-amz-server-side-encryption-aws-kms-key-id"
+        values = [
+          aws_kms_key.backups[0].arn,
+          aws_kms_key.backups[0].key_id,
+        ]
+      }
+    }
+  }
+
   # Strict append-only guardrail: the automated kasety sync user can NEVER
   # delete objects, delete versions, bypass Object Lock, or alter lifecycle rules.
   statement {

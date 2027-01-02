@@ -35,8 +35,10 @@ across Tier 0–2 Longhorn PVCs, and <1 GB compressed k3s `etcd` snapshots).
 - **One-time Glacier Deep Archive restore (`kasety/`, DR only):** Bulk retrieval (48h) costs `$0.0025/GB` + `$0.025/1k` requests (`~$0.25` per 100 GB); Standard
   retrieval (12h) costs `$0.02/GB` + `$0.10/1k` requests (`~$2.00` per 100 GB), plus `$0.09/GB` egress above the 100 GB/month free tier.
 - **Cost guardrail:** Optional `budget_alert_email` provisions a `$0/mo` AWS Budget alerting at `50%` actual, `100%` actual, and `100%` forecasted against
-  `budget_limit_usd` (default **`$5/mo`**). Ensure the `Project` User-Defined Cost Allocation Tag is **Active** in AWS Billing
-  (`aws ce list-cost-allocation-tags --tag-keys Project`) so the `user:Project$homelab` filter tracks spend rather than `$0.00`.
+  `budget_limit_usd` (default **`$5/mo`**). When `manage_cost_allocation_tag = true` (default), Terraform activates the `Project` User-Defined Cost
+  Allocation Tag via `aws_ce_cost_allocation_tag.project` (requires IAM access to Billing data on the AWS root account; Cost Explorer API calls cost
+  `$0.01/request`). GitHub CI runs `terraform validate` only — run `aws ce list-cost-allocation-tags --tag-keys Project` and
+  `aws budgets describe-budget` locally to verify live state.
 
 ## Security Controls
 
@@ -48,10 +50,15 @@ across Tier 0–2 Longhorn PVCs, and <1 GB compressed k3s `etcd` snapshots).
 - **Strictly append-only tapes archive:** `homelab-backup-kasety` is denied `s3:DeleteObject`, `s3:DeleteObjectVersion`, and `s3:RestoreObject` at both IAM and
   bucket-policy layers. Restores must be initiated out-of-band by an AWS administrator.
 - **Per-workload least-privilege IAM:** Four isolated IAM users (via dedicated IAM groups: `cnpg`, `longhorn`, `etcd`, `kasety`). Each cluster backup user is
-  locked to its own S3 prefix (`s3:prefix` condition + prefix-scoped object ARN).
-- **Zero secrets in Terraform state:** Access keys are intentionally **not** managed by `aws_iam_access_key` so plaintext secrets never enter `terraform.tfstate`.
-- **Encryption & transport:** TLS-only (`DenyInsecureTransport`), `BlockPublicAccess` (all 4 flags), `BucketOwnerEnforced` (ACLs disabled), `prevent_destroy = true`,
-  `force_destroy = false`, and `SSE-S3` (`AES256`, `$0/mo`) with `SSE-C` explicitly blocked (optional `$1/mo` KMS CMK via `enable_kms_encryption = true`).
+  locked to its own S3 prefix (`s3:prefix` condition + prefix-scoped object ARN). `kasety`, `cnpg`, and `longhorn` use strict `StringLike` on `s3:prefix`
+  (blocking prefix-less listing); `etcd` keeps `StringLikeIfExists` (`allow_head_bucket = true`) because `k3s etcd-snapshot` (`minio-go`) calls `HeadBucket`.
+  When `enable_kms_encryption = true`, KMS IAM statements enforce `aws:SourceIp` (when `allowed_source_cidrs` is set) and bucket policies deny mismatched
+  `s3:x-amz-server-side-encryption-aws-kms-key-id` headers (`DenyWrongKmsKey`).
+- **Zero secrets in Terraform state:** Access keys are intentionally **not** managed by `aws_iam_access_key` so plaintext secrets never enter
+  `terraform.tfstate`.
+- **Encryption & transport:** TLS-only (`DenyInsecureTransport`), `BlockPublicAccess` (all 4 flags), `BucketOwnerEnforced` (ACLs disabled),
+  `prevent_destroy = true`, `force_destroy = false`, and `SSE-S3` (`AES256`, `$0/mo`) with `SSE-C` explicitly blocked (optional `$1/mo` KMS CMK via
+  `enable_kms_encryption = true`).
 
 ## Deployment
 

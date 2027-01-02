@@ -10,16 +10,21 @@
 locals {
   cluster_workloads = {
     cnpg = {
-      prefix      = "cnpg"
-      description = "CloudNativePG PostgreSQL base backups and WAL archiving"
+      prefix            = "cnpg"
+      description       = "CloudNativePG PostgreSQL base backups and WAL archiving"
+      allow_head_bucket = false
     }
     longhorn = {
-      prefix      = "longhorn"
-      description = "Longhorn Tier 0-2 incremental PVC backups"
+      prefix            = "longhorn"
+      description       = "Longhorn Tier 0-2 incremental PVC backups"
+      allow_head_bucket = false
     }
     etcd = {
-      prefix      = "etcd"
-      description = "k3s control-plane embedded etcd snapshots"
+      prefix            = "etcd"
+      description       = "k3s control-plane embedded etcd snapshots"
+      # Keep true: k3s etcd-snapshot (minio-go BucketExists) calls HeadBucket without s3:prefix.
+      # To eliminate prefix-less listing for etcd, move etcd into a dedicated S3 bucket.
+      allow_head_bucket = true
     }
   }
 }
@@ -88,8 +93,9 @@ data "aws_iam_policy_document" "cluster_workload" {
     }
   }
 
-  # StringLikeIfExists allows s3:HeadBucket (which requires s3:ListBucket but omits s3:prefix)
-  # while still rejecting prefix-scoped listings outside the workload's own prefix.
+  # Strict StringLike prevents prefix-less ListObjectsV2 enumeration across sibling
+  # prefixes. allow_head_bucket = true uses StringLikeIfExists only for clients
+  # (currently etcd/minio-go) that require HeadBucket (which omits s3:prefix).
   statement {
     sid       = "ListOwnPrefixOnly"
     effect    = "Allow"
@@ -97,7 +103,7 @@ data "aws_iam_policy_document" "cluster_workload" {
     resources = [aws_s3_bucket.cluster.arn]
 
     condition {
-      test     = "StringLikeIfExists"
+      test     = each.value.allow_head_bucket ? "StringLikeIfExists" : "StringLike"
       variable = "s3:prefix"
       values   = [each.value.prefix, "${each.value.prefix}/*"]
     }
@@ -154,6 +160,15 @@ data "aws_iam_policy_document" "cluster_workload" {
         variable = "kms:ViaService"
         values   = ["s3.${var.aws_region}.amazonaws.com"]
       }
+
+      dynamic "condition" {
+        for_each = length(var.allowed_source_cidrs) > 0 ? [1] : []
+        content {
+          test     = "IpAddress"
+          variable = "aws:SourceIp"
+          values   = var.allowed_source_cidrs
+        }
+      }
     }
   }
 }
@@ -195,8 +210,8 @@ data "aws_iam_policy_document" "kasety" {
     }
   }
 
-  # StringLikeIfExists allows s3:HeadBucket (which requires s3:ListBucket but omits s3:prefix)
-  # while still rejecting prefix-scoped listings outside kasety/.
+  # Strict StringLike prevents prefix-less ListObjectsV2 calls; safe because
+  # kasety-s3-archive passes --s3-no-check-bucket --s3-no-head and never calls HeadBucket.
   statement {
     sid       = "ListKasetyPrefixOnly"
     effect    = "Allow"
@@ -204,7 +219,7 @@ data "aws_iam_policy_document" "kasety" {
     resources = [aws_s3_bucket.kasety.arn]
 
     condition {
-      test     = "StringLikeIfExists"
+      test     = "StringLike"
       variable = "s3:prefix"
       values   = ["kasety", "kasety/*"]
     }
@@ -262,6 +277,15 @@ data "aws_iam_policy_document" "kasety" {
         test     = "StringEquals"
         variable = "kms:ViaService"
         values   = ["s3.${var.aws_region}.amazonaws.com"]
+      }
+
+      dynamic "condition" {
+        for_each = length(var.allowed_source_cidrs) > 0 ? [1] : []
+        content {
+          test     = "IpAddress"
+          variable = "aws:SourceIp"
+          values   = var.allowed_source_cidrs
+        }
       }
     }
   }

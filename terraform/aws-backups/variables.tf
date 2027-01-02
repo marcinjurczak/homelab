@@ -143,6 +143,19 @@ variable "budget_limit_usd" {
   }
 }
 
+variable "manage_cost_allocation_tag" {
+  description = "Declaratively activate the 'Project' User-Defined Cost Allocation Tag in AWS Cost Explorer so the Project=homelab budget filter tracks real spend instead of $0.00."
+  type        = bool
+  default     = true
+}
+
+check "budget_alert_email_configured" {
+  assert {
+    condition     = var.budget_alert_email != ""
+    error_message = "budget_alert_email is empty; the $0/month AWS Budgets cost guardrail will NOT be created. Set budget_alert_email in terraform.tfvars or TF_VAR_budget_alert_email."
+  }
+}
+
 check "cluster_noncurrent_exceeds_lock" {
   assert {
     condition     = !var.enable_cluster_object_lock || var.cluster_noncurrent_retention_days >= var.cluster_object_lock_days

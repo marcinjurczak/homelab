@@ -22,5 +22,7 @@ kasety_noncurrent_retention_days = 180
 allowed_source_cidrs = []
 
 # Optional: free monthly AWS Budgets alert scoped to Project=homelab (leave "" to skip)
-budget_alert_email = ""
-budget_limit_usd   = "5"
+# Supply via gitignored terraform.tfvars or TF_VAR_budget_alert_email env var.
+budget_alert_email         = ""
+budget_limit_usd           = "5"
+manage_cost_allocation_tag = true

@@ -176,6 +176,38 @@ data "aws_iam_policy_document" "cluster_bucket_policy" {
     }
   }
 
+  # When KMS CMK encryption is enabled, reject uploads specifying a different KMS key.
+  dynamic "statement" {
+    for_each = var.enable_kms_encryption ? [1] : []
+    content {
+      sid     = "DenyWrongKmsKey"
+      effect  = "Deny"
+      actions = ["s3:PutObject"]
+
+      principals {
+        type        = "*"
+        identifiers = ["*"]
+      }
+
+      resources = ["${aws_s3_bucket.cluster.arn}/*"]
+
+      condition {
+        test     = "Null"
+        variable = "s3:x-amz-server-side-encryption-aws-kms-key-id"
+        values   = ["false"]
+      }
+
+      condition {
+        test     = "StringNotEquals"
+        variable = "s3:x-amz-server-side-encryption-aws-kms-key-id"
+        values = [
+          aws_kms_key.backups[0].arn,
+          aws_kms_key.backups[0].key_id,
+        ]
+      }
+    }
+  }
+
   statement {
     sid    = "DenyObjectLockAndLifecycleTamperingByBackupUsers"
     effect = "Deny"

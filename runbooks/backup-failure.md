@@ -25,8 +25,6 @@ A CloudNativePG WAL archive push, CNPG base backup, Longhorn off-node backup, or
     `filesystem-trim`, or `*backup*`, including `longhorn-backup-enroller`)
   - `KasetyBackupFailed` (`critical`, `for: 10m`): failed `media/kasety-s3-archive-*` Job pod (Tier-0 Glacier Deep Archive)
   - `KasetyBackupStale` (`warning`, `for: 1h`): `media/kasety-s3-archive` has not succeeded in >8 days (`> 691200s`) or metric is absent
-  - `EtcdS3SnapshotStale` (`critical`, `for: 30m`): newest k3s embedded `etcd` S3 snapshot across `minipc-1..3` is older than 18h (`> 64800s`)
-    or collector metric is missing
 - **Dashboard / Explore**: Grafana Explore (`cnpg_pg_stat_archiver_failed_count`, `barman_cloud_cloudnative_pg_io_last_available_backup_timestamp`, `longhorn_backup_state`).
 - **What this is NOT**:
   - The PostgreSQL database itself is down or rejecting queries → use [CNPG Database Unhealthy](cnpg-database-unhealthy.md).
@@ -171,8 +169,7 @@ kubectl -n longhorn-system get jobs --field-selector=status.successful=0
 ```
 
 Confirm zero active alerts in `backup-alerts` (`CNPGWalArchivingFailing`, `CNPGBackupJobFailed`, `CNPGBackupStale`, `CNPGBackupNeverSucceeded`,
-`LonghornBackupFailed`, `LonghornBackupStale`, `LonghornBackupTargetUnavailable`, `LonghornRecurringJobFailed`, `KasetyBackupFailed`, `KasetyBackupStale`,
-`EtcdS3SnapshotStale`).
+`LonghornBackupFailed`, `LonghornBackupStale`, `LonghornBackupTargetUnavailable`, `LonghornRecurringJobFailed`, `KasetyBackupFailed`, `KasetyBackupStale`).
 
 ## Escalation
 

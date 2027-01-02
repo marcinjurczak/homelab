@@ -114,8 +114,8 @@ spec:
               type: RuntimeDefault
           containers:
             - name: enroller
-              # renovate: datasource=docker depName=registry.k8s.io/kubectl
-              image: registry.k8s.io/kubectl:v1.36.5
+              # renovate: datasource=docker depName=alpine/kubectl
+              image: alpine/kubectl:1.36.4@sha256:a2cd8ee034cbe04d651e565b3373299b31921de5c2af86490559e21b3e197808
               command:
                 - /bin/sh
                 - -eu

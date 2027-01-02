@@ -163,19 +163,3 @@ spec:
               CronJob media/kasety-s3-archive has not recorded a successful run in over 8 days
               (or CronJob metric is absent). Verify CronJob suspend state and recent Job logs.
             runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/backup-failure.md
-
-        - alert: EtcdS3SnapshotStale
-          # Symptom: newest k3s embedded etcd S3 snapshot across minipc-1..3 is older than 18h (12h schedule + 6h grace).
-          expr: >-
-            (time() - max(homelab_etcd_s3_snapshot_last_success_timestamp_seconds)) > 64800
-            or max(homelab_etcd_s3_snapshot_last_success_timestamp_seconds) == 0
-            or absent(homelab_etcd_s3_snapshot_last_success_timestamp_seconds)
-          for: 30m
-          labels:
-            severity: critical
-          annotations:
-            summary: k3s etcd off-node S3 snapshots are stale (>18h)
-            description: >-
-              Newest k3s etcd S3 snapshot reported by minipc-1..3 is older than 18h (or collector metric missing).
-              Verify /etc/rancher/k3s/config.yaml.d/50-etcd-s3.yaml and AWS homelab-backup-etcd credentials.
-            runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/backup-failure.md

@@ -499,17 +499,6 @@ spec:
           <<: *default-endpoint
           conditions: *http-200ms
 
-        - name: metallb-traefik-vip-https
-          group: infrastructure
-          url: https://grafana.${CLUSTER_DOMAIN}/api/health
-          <<: *default-endpoint
-          client:
-            dns-resolver: "udp://192.168.0.212:53"
-          conditions:
-            - "[STATUS] == 200"
-            - "[CERTIFICATE_EXPIRATION] > 336h"
-            - "[RESPONSE_TIME] < 500ms"
-
         - name: metallb-traefik-vip-tcp
           group: infrastructure
           url: tcp://192.168.0.211:443

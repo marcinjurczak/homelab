@@ -177,8 +177,7 @@ spec:
           name: grafana
           user: $__env{GRAFANA_DB_USER}
           password: $__env{GRAFANA_DB_PASSWORD}
-          ssl_mode: verify-full
-          ca_cert_path: /etc/ssl/cnpg/ca.crt
+          ssl_mode: require
         server:
           root_url: "https://grafana.${CLUSTER_DOMAIN}"
         auth.anonymous:
@@ -203,12 +202,6 @@ spec:
             'Viewer'
       admin:
         existingSecret: grafana-secret
-      extraSecretMounts:
-        - name: grafana-postgres-ca
-          secretName: grafana-postgres-ca
-          mountPath: /etc/ssl/cnpg
-          readOnly: true
-          defaultMode: 288
       resources:
         requests:
           cpu: "100m"

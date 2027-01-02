@@ -9,31 +9,8 @@ spec:
   entryPoints:
     - websecure
   routes:
-    # Allow webhook endpoints (which enforce their own Bearer/HMAC auth in n8n),
-    # editor test webhooks, healthz, and OAuth2 callbacks without interactive browser redirect.
-    - match: >-
-        Host("n8n.${CLUSTER_DOMAIN}") && (PathPrefix("/webhook/") || PathPrefix("/webhook-test/") ||
-        Path("/rest/oauth2-credential/callback") || PathPrefix("/healthz"))
-      kind: Rule
-      priority: 100
-      services:
-        - name: n8n-main
-          port: 5678
-    # Complete Authentik embedded outpost callback on the n8n.${CLUSTER_DOMAIN} origin.
-    - match: Host("n8n.${CLUSTER_DOMAIN}") && PathPrefix("/outpost.goauthentik.io")
-      kind: Rule
-      priority: 120
-      services:
-        - name: authentik-server
-          namespace: authentik
-          port: 80
-    # Gate n8n editor UI, API, and credential management behind Authentik ForwardAuth
     - match: Host("n8n.${CLUSTER_DOMAIN}")
       kind: Rule
-      priority: 50
-      middlewares:
-        - name: authentik-forward-auth
-          namespace: traefik
       services:
         - name: n8n-main
           port: 5678

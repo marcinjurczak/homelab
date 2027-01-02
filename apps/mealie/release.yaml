@@ -109,8 +109,7 @@ spec:
               OIDC_USER_GROUP: mealie-users
               OIDC_ADMIN_GROUP: authentik Admins
               DB_ENGINE: postgres
-              PGSSLMODE: verify-full
-              PGSSLROOTCERT: /etc/ssl/cnpg/ca.crt
+              PGSSLMODE: require
               POSTGRES_DB:
                 valueFrom:
                   secretKeyRef:
@@ -147,11 +146,5 @@ spec:
         size: 2Gi
         annotations:
           helm.sh/resource-policy: keep
-      postgres-ca:
-        type: secret
-        name: mealie-postgres-ca
-        globalMounts:
-          - path: /etc/ssl/cnpg
-            readOnly: true
     postgresql:
       enabled: false

@@ -44,22 +44,9 @@ spec:
         - name: AUTHENTIK_POSTGRESQL__USER
           value: authentik
         - name: AUTHENTIK_POSTGRESQL__SSLMODE
-          value: verify-full
-        - name: AUTHENTIK_POSTGRESQL__SSLROOTCERT
-          value: /etc/ssl/cnpg/ca.crt
+          value: require
         - name: AUTHENTIK_WEB__BASE_URL
           value: https://authentik.${CLUSTER_DOMAIN}
-      volumes:
-        - name: postgres-ca
-          secret:
-            secretName: authentik-postgres-ca
-            items:
-              - key: ca.crt
-                path: ca.crt
-      volumeMounts:
-        - name: postgres-ca
-          mountPath: /etc/ssl/cnpg
-          readOnly: true
     authentik:
       existingSecret:
         secretName: authentik-secret

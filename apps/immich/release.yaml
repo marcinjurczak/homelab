@@ -82,8 +82,7 @@ spec:
                     secretKeyRef:
                       name: immich-postgres-app
                       key: password
-                DB_SSL_MODE: verify-full
-                NODE_EXTRA_CA_CERTS: /etc/ssl/cnpg/ca.crt
+                DB_SSL_MODE: require
                 OIDC_ISSUER: "https://authentik.${CLUSTER_DOMAIN}/application/o/immich/"
                 OIDC_CLIENT_ID:
                   valueFrom:
@@ -101,14 +100,6 @@ spec:
             http:
               port: 80
               targetPort: 2283
-      persistence:
-        postgres-ca:
-          enabled: true
-          type: secret
-          name: immich-postgres-ca
-          globalMounts:
-            - path: /etc/ssl/cnpg
-              readOnly: true
     machine-learning:
       enabled: true
       controllers:

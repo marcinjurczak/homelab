@@ -5,6 +5,7 @@ resources:
   - authentik
   - blocky
   - cert-manager
+  - cloudflared
   - cnpg
   - flux-system
   - github-webhook
@@ -13,6 +14,7 @@ resources:
   - kube-prometheus-stack
   - logging
   - longhorn
+  - metallb
   - notifications
   - pgadmin
   - tailscale

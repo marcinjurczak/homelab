@@ -3,12 +3,16 @@
 **Severity**: SEV1 if `kube-vip` API VIP (`192.168.0.222:6443`) is unreachable or MetalLB drops Traefik (`192.168.0.211`) / Blocky (`192.168.0.212`,
 `192.168.0.213`); SEV2 if only a single Blocky VIP or one `metallb-speaker` / `kube-vip-ds` pod is degraded while failover holds.
 **Owner**: Homelab platform operator · **Escalation**: NEVER delete all `metallb-speaker` or `kube-vip-ds` pods simultaneously — restart one pod at a time.
-**Last verified**: 2026-12-20 against k3s cluster `default` (`v1.36.5+k3s1`, commit `660878a`).
+**Last verified**: 2027-01-02 against k3s cluster `default` (`v1.36.5+k3s1`, commit `1c854fd`).
 
 ## Symptom & detection
 
 LAN traffic cannot reach cluster Layer-2 Virtual IPs (connection timeout / ARP failure) even though the underlying workload pods are `Running`:
 
+- **Alerts** ([platform-alerts.yaml](../infrastructure/configs/kube-prometheus-stack/platform-alerts.yaml)):
+  - `MetalLBControllerDown` (`critical`, `for: 5m`): `metallb-controller` has 0 available replicas
+  - `MetalLBSpeakerDown` (`warning`, `for: 10m`): `metallb-speaker` DaemonSet degraded
+  - `KubeVipDown` (`critical`, `for: 5m`): `kube-system/kube-vip-ds` has fewer than 2 Ready pods
 - **Control-plane API VIP**: `192.168.0.222:6443` managed by `kube-system/ds/kube-vip-ds` across `minipc-1..3` (`192.168.0.241..243`).
 - **MetalLB LoadBalancer VIPs** (`IPAddressPool/homelab`: `192.168.0.210-192.168.0.220`, `L2Advertisement/homelab`):
   - `192.168.0.211` → `traefik/traefik` (HTTPS ingress)

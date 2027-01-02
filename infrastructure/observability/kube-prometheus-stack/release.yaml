@@ -114,11 +114,12 @@ spec:
             equal:
               - namespace
               - alertname
-          # Suppress node-scoped alerts when the host node itself is down
+          # Suppress node-scoped alerts when the host node itself is down.
+          # Keep equal: [node] — NEVER switch to kubernetes_node (KSM stamps rpi5-3 onto all 7 nodes!).
           - source_matchers:
               - alertname = "KubeNodeNotReady"
             target_matchers:
-              - alertname =~ "KubeletDown|NodeTemperatureHigh|NodeMemoryHighUtilization|NodeFilesystemAlmostOutOfSpace|NodeFilesystemSpaceFillingUp"
+              - alertname =~ "NodeTemperatureHigh|NodeMemoryHighUtilization|NodeFilesystemAlmostOutOfSpace|NodeFilesystemSpaceFillingUp|LonghornNodeNotReady"
             equal:
               - node
           # Suppress cascading app/pod alerts in a namespace whose CNPG database is down
@@ -136,6 +137,13 @@ spec:
             equal:
               - namespace
       alertmanagerSpec:
+        storage:
+          volumeClaimTemplate:
+            spec:
+              accessModes: ["ReadWriteOnce"]
+              resources:
+                requests:
+                  storage: 1Gi
         secrets:
           - alertmanager-discord-webhook-secret
           - alertmanager-n8n-webhook-secret
@@ -208,7 +216,7 @@ spec:
           memory: "512Mi"
         limits:
           cpu: "500m"
-          memory: "2Gi"
+          memory: "1Gi"
       affinity:
         nodeAffinity:
           requiredDuringSchedulingIgnoredDuringExecution:
@@ -376,6 +384,13 @@ spec:
         - --collector.filesystem.fs-types-exclude=^(autofs|binfmt_misc|bpf|cgroup2?|configfs|debugfs|devpts|devtmpfs|fusectl|hugetlbfs|iso9660|mqueue|nsfs|overlay|proc|procfs|pstore|rpc_pipefs|securityfs|selinuxfs|squashfs|sysfs|tracefs|erofs)$
       extraArgs:
         - --collector.rapl
+        - --collector.textfile.directory=/host/var/lib/node_exporter/textfile_collector
+      extraHostVolumeMounts:
+        - name: textfile-collector
+          hostPath: /var/lib/node_exporter/textfile_collector
+          mountPath: /host/var/lib/node_exporter/textfile_collector
+          readOnly: true
+          mountPropagation: HostToContainer
       hostSysFsMount:
         mountPropagation: HostToContainer
       prometheus:
@@ -387,6 +402,12 @@ spec:
               sourceLabels:
                 - __meta_kubernetes_pod_node_name
               targetLabel: kubernetes_node
+            - action: replace
+              regex: (.*)
+              replacement: $1
+              sourceLabels:
+                - __meta_kubernetes_pod_node_name
+              targetLabel: node
       resources:
         requests:
           memory: "64Mi"
@@ -433,6 +454,9 @@ spec:
         evaluationInterval: 60s
         nodeSelector:
           is-rpi: "true"
+        # Suppress chart-generated podAntiAffinity block so our custom affinity below
+        # does not collide with a duplicate podAntiAffinity map key.
+        podAntiAffinity: ""
         affinity:
           nodeAffinity:
             requiredDuringSchedulingIgnoredDuringExecution:
@@ -442,6 +466,21 @@ spec:
                       operator: NotIn
                       values:
                         - rpi4-1
+          podAntiAffinity:
+            preferredDuringSchedulingIgnoredDuringExecution:
+              - weight: 100
+                podAffinityTerm:
+                  labelSelector:
+                    matchExpressions:
+                      - key: app.kubernetes.io/name
+                        operator: In
+                        values:
+                          - loki
+                          - rustfs
+                  namespaceSelector:
+                    matchLabels:
+                      kubernetes.io/metadata.name: logging
+                  topologyKey: kubernetes.io/hostname
         resources:
           requests:
             cpu: "250m"

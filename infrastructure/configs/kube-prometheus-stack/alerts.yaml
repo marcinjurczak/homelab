@@ -11,7 +11,7 @@ spec:
     - name: node-temperature
       rules:
         - alert: NodeTemperatureHigh
-          expr: max by (kubernetes_node) (node_hwmon_temp_celsius) > 80
+          expr: max by (node, kubernetes_node) (node_hwmon_temp_celsius) > 80
           for: 15m
           labels:
             severity: warning

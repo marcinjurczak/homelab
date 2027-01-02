@@ -140,11 +140,13 @@ spec:
           <<: *default-endpoint
           conditions: *tcp-100ms
 
-        - name: traefik-udp
-          group: traefik
-          url: udp://traefik.traefik.svc.cluster.local:443
-          <<: *default-endpoint
-          conditions: *tcp-100ms
+        # Disabled: Traefik HTTP/3 (QUIC/UDP :443) is intentionally disabled in
+        # infrastructure/gateway/traefik/release.yaml (http3.enabled: false).
+        # - name: traefik-udp
+        #   group: traefik
+        #   url: udp://traefik.traefik.svc.cluster.local:443
+        #   <<: *default-endpoint
+        #   conditions: *tcp-100ms
 
         - name: blocky-http
           group: blocky
@@ -474,9 +476,9 @@ spec:
 
         - name: home-assistant
           group: services
-          url: tcp://home-assistant.home-assistant.svc.cluster.local:8123
+          url: http://home-assistant.home-assistant.svc.cluster.local:8123/manifest.json
           <<: *default-endpoint
-          conditions: *tcp-100ms
+          conditions: *http-300ms
 
         # Disabled while app is commented out in apps/kustomization.yaml
         # - name: nextcloud
@@ -496,6 +498,18 @@ spec:
           url: http://rustfs-svc.logging.svc.cluster.local:9000/health
           <<: *default-endpoint
           conditions: *http-200ms
+
+        - name: metallb-traefik-vip-tcp
+          group: infrastructure
+          url: tcp://192.168.0.211:443
+          <<: *default-endpoint
+          conditions: *tcp-100ms
+
+        - name: kube-vip-apiserver
+          group: infrastructure
+          url: tcp://192.168.0.222:6443
+          <<: *default-endpoint
+          conditions: *tcp-100ms
 
         - name: cert-manager
           group: infrastructure

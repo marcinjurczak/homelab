@@ -23,6 +23,8 @@ spec:
       enabled: true
     frrk8s:
       enabled: false
+    prometheus:
+      rbacPrometheus: true
     controller:
       resources:
         requests:

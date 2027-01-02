@@ -23,6 +23,12 @@ spec:
       securityContext:
         runAsUser: 0
         readOnlyRootFilesystem: false
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+          add:
+            - DAC_READ_SEARCH
       mounts:
         varlog: true
         extra:
@@ -40,8 +46,8 @@ spec:
         requests:
           cpu: "50m"
           memory: "256Mi"
+        # Intentionally no CPU limit: 200m CFS throttling caused ~5% (146/2879) 10s Gatus timeouts.
         limits:
-          cpu: "200m"
           memory: "512Mi"
       livenessProbe:
         httpGet:

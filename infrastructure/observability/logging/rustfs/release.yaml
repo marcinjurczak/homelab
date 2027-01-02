@@ -38,7 +38,7 @@ spec:
         memory: 512Mi
       limits:
         cpu: 1000m
-        memory: 2Gi
+        memory: 1Gi
 
     affinity:
       nodeAffinity:
@@ -49,6 +49,23 @@ spec:
                   operator: NotIn
                   values:
                     - rpi4-1
+      podAntiAffinity:
+        preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            podAffinityTerm:
+              labelSelector:
+                matchLabels:
+                  app.kubernetes.io/name: prometheus
+              namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: monitoring
+              topologyKey: kubernetes.io/hostname
+          - weight: 80
+            podAffinityTerm:
+              labelSelector:
+                matchLabels:
+                  app.kubernetes.io/name: loki
+              topologyKey: kubernetes.io/hostname
 
     mode:
       standalone:

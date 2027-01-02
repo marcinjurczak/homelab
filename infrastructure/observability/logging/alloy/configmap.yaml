@@ -210,6 +210,16 @@ data:
 
       stage.cri {}
 
+      // Drop Loki's own verbose query-metrics lines at ingest rather than storing
+      // and filtering them out on every Grafana dashboard query.
+      stage.match {
+        selector = "{namespace=\"logging\", container=\"loki\"}"
+        stage.drop {
+          expression          = "caller=(roundtrip|metrics)\\.go"
+          drop_counter_reason = "loki_query_log_noise"
+        }
+      }
+
       // ADDED: explicit level detection, attached as structured metadata
       // (not a label — level has enough cardinality across apps that
       // Loki's own docs recommend metadata over a label here).
@@ -237,32 +247,6 @@ data:
 
       stage.static_labels {
         values = {
-          cluster = coalesce(sys.env("CLUSTER_NAME"), "homelab"),
-        }
-      }
-    }
-
-    // ---------------------------------------------------------------------
-    // Cluster (Kubernetes) events
-    // ---------------------------------------------------------------------
-
-    loki.source.kubernetes_events "cluster_events" {
-      job_name   = "integrations/kubernetes/eventhandler"
-      log_format = "logfmt"
-      forward_to = [loki.process.cluster_events.receiver]
-    }
-
-    loki.process "cluster_events" {
-      forward_to = [loki.write.default.receiver]
-
-      // FIXED: the original stage.labels tried to promote an *extracted*
-      // field called "job" to a label named "kubernetes_cluster_events" —
-      // but nothing upstream ever extracted a "job" field, so it was a
-      // silent no-op and events shipped with no job label at all.
-      // static_labels sets it directly instead.
-      stage.static_labels {
-        values = {
-          job     = "integrations/kubernetes/eventhandler",
           cluster = coalesce(sys.env("CLUSTER_NAME"), "homelab"),
         }
       }

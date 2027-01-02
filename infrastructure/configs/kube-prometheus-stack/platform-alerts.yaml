@@ -232,3 +232,121 @@ spec:
             description: >-
               Authentik LDAP outpost has 0 available replicas or Prometheus cannot scrape authentik/ak-outpost-ldap-metrics for 10m.
             runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/authentik-sso-outage.md
+
+    - name: network-ingress-control-plane
+      rules:
+        - alert: MetalLBControllerDown
+          expr: >-
+            kube_deployment_status_replicas_available{namespace="metallb-system", deployment="metallb-controller"} == 0
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: MetalLB controller has 0 available replicas
+            description: >-
+              Deployment metallb-system/metallb-controller has had 0 available replicas for 5m.
+              LoadBalancer IP assignments (.211/.212/.213) cannot reconcile.
+            runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/metallb-kube-vip-outage.md
+
+        - alert: MetalLBSpeakerDown
+          expr: >-
+            kube_daemonset_status_number_ready{namespace="metallb-system", daemonset="metallb-speaker"}
+            < kube_daemonset_status_desired_number_scheduled{namespace="metallb-system", daemonset="metallb-speaker"}
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: MetalLB speaker DaemonSet degraded ({{ $value }} ready)
+            description: >-
+              One or more metallb-speaker pods in metallb-system are not Ready for 10m.
+            runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/metallb-kube-vip-outage.md
+
+        - alert: KubeVipDown
+          expr: >-
+            kube_daemonset_status_number_ready{namespace="kube-system", daemonset="kube-vip-ds"} < 2
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: kube-vip control-plane API VIP HA degraded ({{ $value }} ready)
+            description: >-
+              DaemonSet kube-system/kube-vip-ds has fewer than 2 Ready pods for 5m.
+              Control-plane API VIP 192.168.0.222:6443 failover is at risk.
+            runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/metallb-kube-vip-outage.md
+
+        - alert: CloudflaredDown
+          expr: >-
+            kube_deployment_status_replicas_available{
+              namespace="cloudflare",
+              deployment="cloudflare-tunnel-cloudflare-tunnel-remote"
+            } == 0
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: Cloudflare Tunnel deployment has 0 available replicas
+            description: >-
+              cloudflare/cloudflare-tunnel-cloudflare-tunnel-remote has 0 available replicas for 5m.
+              Public kromgo badges and GitHub Flux webhook delivery are down.
+            runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/remote-ingress-tailscale-cloudflare-down.md
+
+        - alert: CloudflaredNoActiveTunnels
+          expr: >-
+            sum(cloudflared_tunnel_ha_connections{namespace="cloudflare"}) == 0
+            or absent(cloudflared_tunnel_ha_connections{namespace="cloudflare"})
+          for: 10m
+          labels:
+            severity: critical
+          annotations:
+            summary: Cloudflare Tunnel has zero active edge connections
+            description: >-
+              cloudflared_tunnel_ha_connections is 0 (or unscraped) for 10m.
+              Check WAN connectivity, tunnel token, and cloudflared logs.
+            runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/remote-ingress-tailscale-cloudflare-down.md
+
+        - alert: TailscaleOperatorDown
+          expr: >-
+            kube_deployment_status_replicas_available{namespace="tailscale", deployment="operator"} == 0
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: Tailscale operator has 0 available replicas
+            description: >-
+              Deployment tailscale/operator has had 0 available replicas for 10m.
+            runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/remote-ingress-tailscale-cloudflare-down.md
+
+        - alert: TailscaleProxyDown
+          expr: >-
+            kube_statefulset_status_replicas_ready{namespace="tailscale", statefulset=~"homelab|ts-ts-pod-cidrs-.*"} == 0
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: Tailscale proxy StatefulSet {{ $labels.statefulset }} has 0 ready replicas
+            description: >-
+              StatefulSet tailscale/{{ $labels.statefulset }} has 0 ready pods for 5m.
+              Remote Tailscale API or subnet access is down.
+            runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/remote-ingress-tailscale-cloudflare-down.md
+
+    - name: control-plane-disk-health
+      rules:
+        - alert: ControlPlaneDiskMediaErrors
+          # Longhorn 1.13.1 already exports full SATA SMART raw attributes for minipc-1..3
+          # (requires minipc-1..3 default /var/lib/longhorn/ disks kept registered w/ allowScheduling: false).
+          expr: >-
+            max by (node, disk, attribute_name) (
+              longhorn_disk_health_attribute_raw{
+                node=~"minipc-.*",
+                attribute_name=~"Reallocated_Sector_Ct|Current_Pending_Sector|Offline_Uncorrectable|Program_Fail_Cnt_Total|Erase_Fail_Count_Total"
+              }
+            ) > 0
+          for: 15m
+          labels:
+            severity: critical
+          annotations:
+            summary: Control-plane SSD {{ $labels.disk }} on {{ $labels.node }} reporting {{ $labels.attribute_name }}={{ $value }}
+            description: >-
+              SATA SMART attribute {{ $labels.attribute_name }} is {{ $value | printf "%.0f" }} on {{ $labels.node }}.
+              Embedded etcd quorum is at risk; inspect `smartctl -a /dev/sda` and plan SSD replacement.
+            runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/etcd-quorum-degraded.md

@@ -469,6 +469,9 @@ spec:
         evaluationInterval: 60s
         nodeSelector:
           is-rpi: "true"
+        # Suppress chart-generated podAntiAffinity block so our custom affinity below
+        # does not collide with a duplicate podAntiAffinity map key.
+        podAntiAffinity: ""
         affinity:
           nodeAffinity:
             requiredDuringSchedulingIgnoredDuringExecution:

@@ -6,7 +6,6 @@ resources:
   - ingressroute.yaml
   - recurringjobs.yaml
   - servicemonitor.yaml
-  - storageclasses.yaml
   - volumesnapshotclass.yaml
   - backuptarget.yaml
   - backup-recurringjobs.yaml

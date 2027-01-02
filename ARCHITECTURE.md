@@ -13,8 +13,10 @@ graph TD
     S --> CTL[infrastructure/controllers]
 
     NET --> GW[infrastructure/gateway]
-    STO --> OBS[infrastructure/observability]
-    STO --> PLAT[infrastructure/platform]
+    NET --> STOP[infrastructure/storage-plugins]
+    STO --> STOP
+    STOP --> OBS[infrastructure/observability]
+    STOP --> PLAT[infrastructure/platform]
     CTL --> PLAT
 
     GW --> CFG[infrastructure/configs]
@@ -31,6 +33,9 @@ graph TD
     STO --> ST1[cnpg]
     STO --> ST2[longhorn + snapshot-controller]
     STO --> ST3[nfs-subdir-external-provisioner]
+
+    STOP --> SP1[cnpg-barman-cloud]
+    STOP --> SP2[longhorn-storageclasses]
 
     CTL --> C1[flux-system]
     CTL --> C2[arc-systems]
@@ -73,6 +78,7 @@ graph TD
     style S fill:#eef5ff
     style NET fill:#e1ffe1
     style STO fill:#e1ffe1
+    style STOP fill:#e1ffe1
     style CTL fill:#e1ffe1
     style GW fill:#e8f4ff
     style OBS fill:#e8f4ff
@@ -89,7 +95,7 @@ graph TD
 - **Git Sync**: Read-only SSH deploy key (`flux-system-ssh`), instant push via GitHub webhook + `30m` fallback poll
 - **Reconciliation Interval**: Every 10 minutes (`20m` Kustomization timeout)
 - **Dependency Chain**: `bootstrap` $\rightarrow$ `infra-sources` $\rightarrow$ `{infra-network, infra-storage, infra-controllers}` $\rightarrow$
-  `{infra-gateway (← network), infra-observability (← storage), infra-platform (← storage, controllers)}` $\rightarrow$ `infra-configs`
+  `{infra-gateway (← network), infra-storage-plugins (← network, storage)}` $\rightarrow$ `{infra-observability (← storage-plugins), infra-platform (← storage-plugins, controllers)}` $\rightarrow$ `infra-configs`
   $\rightarrow$ `apps`
 - **Placement & Priority**: Flux controllers pinned to `minipc` nodes with `system-cluster-critical` priority
 - **Supply Chain**: Keyless Cosign verification on `OCIRepository/flux-operator`
@@ -102,6 +108,7 @@ Each top-level folder under `infrastructure/` maps 1:1 to a Flux `Kustomization`
 - **sources** (`infra-sources`): Upstream `HelmRepository` and `OCIRepository` sources
 - **network** (`infra-network`): Stateless networking, DNS, TLS, and VPN operators (`coredns`, `metallb`, `cert-manager`, `reflector`, `tailscale`)
 - **storage** (`infra-storage`): Storage provisioners and database operator (`cnpg`, `longhorn` + `snapshot-controller`, `nfs-subdir-external-provisioner`)
+- **storage-plugins** (`infra-storage-plugins`): CNPG Barman Cloud plugin (`ObjectStore` CRD + S3 credentials) and pre-workload Longhorn `StorageClass`es (`longhorn-1rep`, `longhorn-2rep`)
 - **controllers** (`infra-controllers`): Stateless node and workload operators (`flux-system`, `arc-systems`, `intel-gpu-plugin`, `k6-operator`, `kured`)
 - **gateway** (`infra-gateway`): MetalLB IP pools, cert-manager issuers & wildcard TLS, `blocky`, `traefik`, and `cloudflared`
 - **observability** (`infra-observability`): `kube-prometheus-stack` (+ `grafana-postgres` + `kromgo`), `grafana-mcp`, and `logging` (`rustfs`, `loki`, `alloy`)
@@ -328,6 +335,7 @@ homelab/
 │   ├── sources/               # HelmRepository & OCIRepository sources
 │   ├── network/               # coredns, metallb, cert-manager, reflector, tailscale
 │   ├── storage/               # cnpg, longhorn (+ snapshot-controller), nfs-subdir-external-provisioner
+│   ├── storage-plugins/       # cnpg-barman-cloud, longhorn-storageclasses
 │   ├── controllers/           # flux-system, arc-systems, intel-gpu-plugin, k6-operator, kured
 │   ├── gateway/               # metallb pools, cert-manager issuers/TLS, blocky, traefik, cloudflared
 │   ├── observability/         # kube-prometheus-stack (+ grafana-postgres, kromgo), grafana-mcp, logging (rustfs, loki, alloy)

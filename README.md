@@ -65,6 +65,7 @@ homelab/
 │   ├── sources/                   # HelmRepository & OCIRepository sources
 │   ├── network/                   # Core network, DNS, TLS & VPN operators
 │   ├── storage/                   # Storage provisioners & CNPG operator
+│   ├── storage-plugins/           # CNPG Barman Cloud plugin & pre-workload StorageClasses
 │   ├── controllers/               # Cluster & workload add-on operators
 │   ├── gateway/                   # MetalLB pools, wildcard TLS, Traefik, Blocky, Cloudflared
 │   ├── observability/             # Prometheus, Grafana (+ Postgres, MCP), Kromgo, RustFS, Loki, Alloy
@@ -87,8 +88,9 @@ flowchart LR
     S --> CTL[infra-controllers]
 
     NET --> GW[infra-gateway]
-    STO --> OBS[infra-observability]
-    STO & CTL --> PLAT[infra-platform]
+    NET & STO --> STOP[infra-storage-plugins]
+    STOP --> OBS[infra-observability]
+    STOP & CTL --> PLAT[infra-platform]
 
     GW & OBS & PLAT --> CFG[infra-configs]
     CFG --> APPS[apps]
@@ -210,6 +212,7 @@ Infrastructure is split into Flux waves (`clusters/homelab/infrastructure/waves.
 | `infrastructure/sources/` | `HelmRepository` and `OCIRepository` sources only. |
 | `infrastructure/network/` | Stateless network/TLS/VPN operators (`coredns`, `metallb`, `cert-manager`, `reflector`, `tailscale`); no custom resources. |
 | `infrastructure/storage/` | Storage and database operators (`cnpg`, `longhorn`, `snapshot-controller`, NFS provisioner); no custom resources or `ServiceMonitor`s. |
+| `infrastructure/storage-plugins/` | CNPG Barman Cloud plugin (`ObjectStore` CRD + S3 credentials) and pre-workload Longhorn `StorageClass`es (`longhorn-1rep`, `longhorn-2rep`). |
 | `infrastructure/controllers/` | Stateless add-on operators (`flux-system`, `arc-systems`, `intel-gpu-plugin`, `k6-operator`, `kured`); no custom resources. |
 | `infrastructure/gateway/` | Edge routing and prerequisite IP/cert configs (`metallb` pools, wildcard `Certificate`, `blocky`, `traefik`, `cloudflared`). |
 | `infrastructure/observability/` | Metrics, logging, and MCP stacks (`kube-prometheus-stack`, `grafana-postgres`, `kromgo`, `grafana-mcp`, `logging/*`) plus their `NetworkPolicy`s. |

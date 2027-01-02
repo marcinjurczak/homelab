@@ -19,6 +19,7 @@ spec:
       interval: 10m
   releaseName: cnpg
   values:
+    priorityClassName: homelab-infra-critical
     nodeSelector:
       is-rpi: "true"
     affinity:
@@ -33,7 +34,7 @@ spec:
     resources:
       requests:
         cpu: "100m"
-        memory: "100Mi"
+        memory: "128Mi"
       limits:
-        cpu: "200m"
-        memory: "200Mi"
+        cpu: "500m"
+        memory: "512Mi"

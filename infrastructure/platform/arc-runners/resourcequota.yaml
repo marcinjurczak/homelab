@@ -1,0 +1,11 @@
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: arc-runners-quota
+  namespace: arc-runners
+spec:
+  hard:
+    requests.memory: 3Gi
+    limits.memory: 12Gi
+    pods: "12"

@@ -1,0 +1,11 @@
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: n8n-quota
+  namespace: n8n
+spec:
+  hard:
+    requests.memory: 1Gi
+    limits.memory: 3Gi
+    pods: "8"

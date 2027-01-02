@@ -4,3 +4,4 @@ kind: Kustomization
 resources:
   - helm-repositories.yaml
   - oci-repositories.yaml
+  - priorityclasses.yaml

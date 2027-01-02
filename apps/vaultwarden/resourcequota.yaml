@@ -1,0 +1,11 @@
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: vaultwarden-quota
+  namespace: vaultwarden
+spec:
+  hard:
+    requests.memory: 1Gi
+    limits.memory: 2Gi
+    pods: "6"

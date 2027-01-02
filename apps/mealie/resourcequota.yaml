@@ -1,0 +1,11 @@
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: mealie-quota
+  namespace: mealie
+spec:
+  hard:
+    requests.memory: 1Gi
+    limits.memory: 2Gi
+    pods: "6"

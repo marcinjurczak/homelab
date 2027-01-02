@@ -62,7 +62,7 @@ spec:
               mountPath: /run
             - name: tmp
               mountPath: /tmp
-      terminationGracePeriodSeconds: 15
+      terminationGracePeriodSeconds: 30
       containers:
         - name: lidarr
           image: linuxserver/lidarr:3.1.6@sha256:c4285344c994b34e1ae7db8d57c1702dcfe88b8e10c98a0cdf0f74aba8b58b9c
@@ -83,6 +83,13 @@ spec:
           ports:
             - name: http
               containerPort: 8686
+          startupProbe:
+            httpGet:
+              path: /ping
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 30
           readinessProbe:
             httpGet:
               path: /ping

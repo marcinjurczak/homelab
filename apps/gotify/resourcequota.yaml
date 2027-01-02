@@ -1,0 +1,11 @@
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: gotify-quota
+  namespace: gotify
+spec:
+  hard:
+    requests.memory: 512Mi
+    limits.memory: 1Gi
+    pods: "5"

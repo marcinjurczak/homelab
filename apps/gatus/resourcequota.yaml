@@ -1,0 +1,11 @@
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: gatus-quota
+  namespace: gatus
+spec:
+  hard:
+    requests.memory: 512Mi
+    limits.memory: 1536Mi
+    pods: "6"

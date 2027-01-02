@@ -62,7 +62,7 @@ spec:
               mountPath: /run
             - name: tmp
               mountPath: /tmp
-      terminationGracePeriodSeconds: 15
+      terminationGracePeriodSeconds: 30
       containers:
         - name: bazarr
           image: linuxserver/bazarr:1.6.2@sha256:0cefde35456b7091f6431186d125f70b979584f1761b88e06656384a8e53fada
@@ -83,6 +83,13 @@ spec:
           ports:
             - name: http
               containerPort: 6767
+          startupProbe:
+            httpGet:
+              path: /ping
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 30
           readinessProbe:
             httpGet:
               path: /ping

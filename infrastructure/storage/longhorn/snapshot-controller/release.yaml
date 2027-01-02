@@ -19,6 +19,7 @@ spec:
   values:
     controller:
       enabled: true
+      priorityClassName: homelab-infra-critical
       replicaCount: 2
       pdb:
         minAvailable: 1

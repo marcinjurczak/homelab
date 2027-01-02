@@ -23,6 +23,8 @@ spec:
       defaultUserPassword: ""
     image:
       pullPolicy: IfNotPresent
+    nodeSelector:
+      is-rpi: "true"
     affinity:
       nodeAffinity:
         requiredDuringSchedulingIgnoredDuringExecution:
@@ -32,14 +34,6 @@ spec:
                   operator: NotIn
                   values:
                     - rpi4-1
-        preferredDuringSchedulingIgnoredDuringExecution:
-          - weight: 50
-            preference:
-              matchExpressions:
-                - key: is-minipc
-                  operator: In
-                  values:
-                    - "true"
     resources:
       requests:
         cpu: 10m

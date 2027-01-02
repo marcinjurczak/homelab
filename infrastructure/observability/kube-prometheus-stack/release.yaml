@@ -44,21 +44,12 @@ spec:
                 - alertname = "InfoInhibitor"
             # Watchdog (always-firing deadman-switch alert) pushes a heartbeat
             # every 5m to Gatus's prometheus-watchdog external endpoint (15m TTL).
-            # Uncomment continue: true + watchdog-external route/receiver/secret below
-            # after creating SOPS-encrypted watchdog-external-secret.yaml (Plan 07).
             - receiver: watchdog-gatus
               matchers:
                 - alertname = "Watchdog"
               group_wait: 10s
               group_interval: 5m
               repeat_interval: 5m
-              # continue: true
-            # - receiver: watchdog-external
-            #   matchers:
-            #     - alertname = "Watchdog"
-            #   group_wait: 10s
-            #   group_interval: 5m
-            #   repeat_interval: 5m
             - receiver: "null"
               matchers:
                 - severity = "info"
@@ -95,11 +86,6 @@ spec:
                   authorization:
                     type: Bearer
                     credentials_file: /etc/alertmanager/secrets/alertmanager-watchdog-secret/token
-          # Plan 07 off-cluster deadman receiver (enable after SOPS-encrypting watchdog-external-secret.yaml):
-          # - name: watchdog-external
-          #   webhook_configs:
-          #     - url_file: /etc/alertmanager/secrets/alertmanager-watchdog-external-secret/url
-          #       send_resolved: false
           - name: discord-receiver
             discord_configs:
               - send_resolved: true
@@ -162,7 +148,6 @@ spec:
           - alertmanager-discord-webhook-secret
           - alertmanager-n8n-webhook-secret
           - alertmanager-watchdog-secret
-          # - alertmanager-watchdog-external-secret  # Enable after Plan 07 SOPS setup
         resources:
           requests:
             cpu: "10m"

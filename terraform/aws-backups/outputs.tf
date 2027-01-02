@@ -46,3 +46,13 @@ output "kms_key_arn" {
   description = "Optional KMS CMK ARN when enable_kms_encryption = true (null when using $0/mo SSE-S3 AES256)."
   value       = var.enable_kms_encryption ? aws_kms_key.backups[0].arn : null
 }
+
+output "budget_guardrail_enabled" {
+  description = "Whether the monthly AWS Budgets cost guardrail is active."
+  value       = nonsensitive(var.budget_alert_email != "")
+}
+
+output "budget_name" {
+  description = "Name of the AWS Budgets cost guardrail (null when budget_alert_email is unset)."
+  value       = nonsensitive(var.budget_alert_email != "") ? aws_budgets_budget.homelab_backups[0].name : null
+}

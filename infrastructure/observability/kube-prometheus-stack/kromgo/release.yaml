@@ -74,3 +74,32 @@ spec:
         cpu: 10m
       limits:
         memory: 64Mi
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              group: apps
+              version: v1
+              kind: Deployment
+              name: kromgo
+            patch: |
+              apiVersion: apps/v1
+              kind: Deployment
+              metadata:
+                name: kromgo
+              spec:
+                template:
+                  spec:
+                    automountServiceAccountToken: false
+                    securityContext:
+                      runAsNonRoot: true
+                      seccompProfile:
+                        type: RuntimeDefault
+                    containers:
+                      - name: kromgo
+                        securityContext:
+                          allowPrivilegeEscalation: false
+                          readOnlyRootFilesystem: true
+                          capabilities:
+                            drop:
+                              - ALL

@@ -142,7 +142,10 @@ spec:
               exec:
                 command: ["/bin/sh", "-c", "(ip rule del table 51820; ip -6 rule del table 51820) || true"]
           securityContext:
+            allowPrivilegeEscalation: false
             capabilities:
+              drop:
+                - ALL
               add:
                 - NET_ADMIN
           resources:
@@ -239,6 +242,7 @@ spec:
         - name: tunnel
           hostPath:
             path: /dev/net/tun
+            type: CharDevice
         - name: qbitt-tmp
           emptyDir:
             sizeLimit: 512Mi

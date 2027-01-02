@@ -21,6 +21,7 @@ spec:
       labels:
         app.kubernetes.io/name: blocky
     spec:
+      automountServiceAccountToken: false
       affinity:
         podAntiAffinity:
           preferredDuringSchedulingIgnoredDuringExecution:
@@ -33,7 +34,10 @@ spec:
       securityContext:
         runAsNonRoot: true
         runAsUser: 100
+        runAsGroup: 100
         fsGroup: 100
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: blocky
           image: ghcr.io/0xerr0r/blocky:v0.39.0@sha256:2cf3aef8dded3d5d834685641ed87858abdca5057d54e138a397a67897bfbdd2

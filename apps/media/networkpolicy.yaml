@@ -2,20 +2,18 @@
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: media-same-namespace
+  name: media-default-deny-ingress
   namespace: media
 spec:
-  # Allow same-namespace traffic between media apps without weakening
-  # qui-postgres-ingress-isolation (which restricts qui-postgres to app: qui).
+  # Default-deny all ingress for media workloads without weakening qui-postgres-ingress-isolation.
+  # Every legitimate inter-pod dependency is explicitly allowlisted per target app below.
   podSelector:
     matchExpressions:
       - key: cnpg.io/cluster
         operator: DoesNotExist
   policyTypes:
     - Ingress
-  ingress:
-    - from:
-        - podSelector: {}
+  ingress: []
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -91,6 +89,13 @@ spec:
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: k6
+        - podSelector:
+            matchExpressions:
+              - key: app
+                operator: In
+                values:
+                  - prowlarr
+                  - bazarr
       ports:
         - protocol: TCP
           port: 7878
@@ -117,6 +122,13 @@ spec:
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: k6
+        - podSelector:
+            matchExpressions:
+              - key: app
+                operator: In
+                values:
+                  - prowlarr
+                  - bazarr
       ports:
         - protocol: TCP
           port: 8989
@@ -166,6 +178,13 @@ spec:
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: gatus
+        - podSelector:
+            matchExpressions:
+              - key: app
+                operator: In
+                values:
+                  - prowlarr
+                  - soularr
       ports:
         - protocol: TCP
           port: 8686
@@ -192,6 +211,14 @@ spec:
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: k6
+        - podSelector:
+            matchExpressions:
+              - key: app
+                operator: In
+                values:
+                  - sonarr
+                  - radarr
+                  - lidarr
       ports:
         - protocol: TCP
           port: 9696
@@ -218,6 +245,15 @@ spec:
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: k6
+        - podSelector:
+            matchExpressions:
+              - key: app
+                operator: In
+                values:
+                  - sonarr
+                  - radarr
+                  - lidarr
+                  - qui
       ports:
         - protocol: TCP
           port: 8080
@@ -267,6 +303,9 @@ spec:
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: gatus
+        - podSelector:
+            matchLabels:
+              app: soularr
       ports:
         - protocol: TCP
           port: 5030
@@ -318,3 +357,125 @@ spec:
       ports:
         - protocol: TCP
           port: 5055
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: media-egress-isolation
+  namespace: media
+spec:
+  # CRITICAL: Exclude kasety-s3-archive and qui-postgres so additive NetworkPolicy union
+  # cannot grant them general media egress rules.
+  podSelector:
+    matchExpressions:
+      - key: app
+        operator: NotIn
+        values:
+          - kasety-s3-archive
+      - key: cnpg.io/cluster
+        operator: DoesNotExist
+  policyTypes:
+    - Egress
+  egress:
+    # Same-namespace pod-to-pod traffic (ingress rules above enforce least-privilege ports)
+    - to:
+        - podSelector: {}
+    # CoreDNS
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    # Authentik LDAP outpost for Jellyfin login
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: authentik
+          podSelector:
+            matchLabels:
+              goauthentik.io/outpost-type: ldap
+      ports:
+        - protocol: TCP
+          port: 3389
+        - protocol: TCP
+          port: 6636
+    # Traefik hairpin for qui OIDC login
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: traefik
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: traefik
+      ports:
+        - protocol: TCP
+          port: 8443
+    # Public internet only (blocks RFC1918 LAN/NAS/cluster & Tailscale CGNAT).
+    # NFS /media mounts happen in the host kernel, so blocking 192.168.0.200 here is safe.
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 100.64.0.0/10
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 169.254.0.0/16
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: media-qui-postgres-egress
+  namespace: media
+spec:
+  podSelector:
+    matchLabels:
+      cnpg.io/cluster: qui-postgres
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - podSelector: {}
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - ipBlock:
+            cidr: 192.168.0.241/32
+        - ipBlock:
+            cidr: 192.168.0.242/32
+        - ipBlock:
+            cidr: 192.168.0.243/32
+        - ipBlock:
+            cidr: 192.168.0.222/32
+      ports:
+        - protocol: TCP
+          port: 6443
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 100.64.0.0/10
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 169.254.0.0/16
+      ports:
+        - protocol: TCP
+          port: 443

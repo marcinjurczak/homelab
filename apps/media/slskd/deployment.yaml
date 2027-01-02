@@ -108,7 +108,8 @@ spec:
               mountPath: /config
               readOnly: true
             - name: media
-              mountPath: /media
+              mountPath: /media/downloads/slskd
+              subPath: downloads/slskd
             - name: tmp
               mountPath: /tmp
 
@@ -125,7 +126,10 @@ spec:
                     "(ip rule del table 51820; ip -6 rule del table 51820) || true",
                   ]
           securityContext:
+            allowPrivilegeEscalation: false
             capabilities:
+              drop:
+                - ALL
               add:
                 - NET_ADMIN
           resources:
@@ -207,6 +211,7 @@ spec:
         - name: tunnel
           hostPath:
             path: /dev/net/tun
+            type: CharDevice
         - name: tmp
           emptyDir:
             sizeLimit: 512Mi

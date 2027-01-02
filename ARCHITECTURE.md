@@ -95,8 +95,8 @@ graph TD
 - **Git Sync**: Read-only SSH deploy key (`flux-system-ssh`), instant push via GitHub webhook + `30m` fallback poll
 - **Reconciliation Interval**: Every 10 minutes (`20m` Kustomization timeout)
 - **Dependency Chain**: `bootstrap` $\rightarrow$ `infra-sources` $\rightarrow$ `{infra-network, infra-storage, infra-controllers}` $\rightarrow$
-  `{infra-gateway (← network), infra-storage-plugins (← network, storage)}` $\rightarrow$ `{infra-observability (← storage-plugins), infra-platform (← storage-plugins, controllers)}` $\rightarrow$ `infra-configs`
-  $\rightarrow$ `apps`
+  `{infra-gateway (← network), infra-storage-plugins (← network, storage)}` $\rightarrow$
+  `{infra-observability (← storage-plugins), infra-platform (← storage-plugins, controllers)}` $\rightarrow$ `infra-configs` $\rightarrow$ `apps`
 - **Placement & Priority**: Flux controllers pinned to `minipc` nodes with `system-cluster-critical` priority
 - **Supply Chain**: Keyless Cosign verification on `OCIRepository/flux-operator`
 - **Secret Decryption**: SOPS + Age (key stored in `flux-system` namespace)
@@ -108,7 +108,8 @@ Each top-level folder under `infrastructure/` maps 1:1 to a Flux `Kustomization`
 - **sources** (`infra-sources`): Upstream `HelmRepository` and `OCIRepository` sources
 - **network** (`infra-network`): Stateless networking, DNS, TLS, and VPN operators (`coredns`, `metallb`, `cert-manager`, `reflector`, `tailscale`)
 - **storage** (`infra-storage`): Storage provisioners and database operator (`cnpg`, `longhorn` + `snapshot-controller`, `nfs-subdir-external-provisioner`)
-- **storage-plugins** (`infra-storage-plugins`): CNPG Barman Cloud plugin (`ObjectStore` CRD + S3 credentials) and pre-workload Longhorn `StorageClass`es (`longhorn-1rep`, `longhorn-2rep`)
+- **storage-plugins** (`infra-storage-plugins`): CNPG Barman Cloud plugin (`ObjectStore` CRD + S3 credentials) and pre-workload Longhorn `StorageClass`es
+  (`longhorn-1rep`, `longhorn-2rep`)
 - **controllers** (`infra-controllers`): Stateless node and workload operators (`flux-system`, `arc-systems`, `intel-gpu-plugin`, `k6-operator`, `kured`)
 - **gateway** (`infra-gateway`): MetalLB IP pools, cert-manager issuers & wildcard TLS, `blocky`, `traefik`, and `cloudflared`
 - **observability** (`infra-observability`): `kube-prometheus-stack` (+ `grafana-postgres` + `kromgo`), `grafana-mcp`, and `logging` (`rustfs`, `loki`, `alloy`)

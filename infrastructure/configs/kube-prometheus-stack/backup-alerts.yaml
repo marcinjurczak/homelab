@@ -87,12 +87,79 @@ spec:
             runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/backup-failure.md
 
         - alert: LonghornBackupTargetUnavailable
-          expr: longhorn_backup_target_available == 0
-          for: 30m
+          # Longhorn 1.13.1 exposes longhorn_backup_target_status{condition="unavailable"}
+          # (0 when healthy, 1 when unavailable); longhorn_backup_target_available does not exist.
+          # Paired with pollInterval: "1h0m0s" (for: 2h requires 2 consecutive failed polls).
+          expr: max by (backup_target) (longhorn_backup_target_status{condition="unavailable"}) == 1
+          for: 2h
           labels:
             severity: warning
           annotations:
             summary: Longhorn backup target {{ $labels.backup_target }} is unavailable
             description: >-
-              Longhorn backup target {{ $labels.backup_target }} has been unavailable for 30m.
+              Longhorn backup target {{ $labels.backup_target }} has been unavailable for 2h.
+            runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/backup-failure.md
+
+        - alert: CNPGBackupNeverSucceeded
+          # Symptom: an active CNPG write service has no recorded successful barman-cloud backup
+          # (closes the > 0 blind spot in CNPGBackupStale for new/broken clusters).
+          expr: >-
+            kube_service_info{service=~".*-postgres-rw"}
+            unless on (namespace)
+            (max by (namespace) (barman_cloud_cloudnative_pg_io_last_available_backup_timestamp) > 0)
+          for: 26h
+          labels:
+            severity: warning
+          annotations:
+            summary: CNPG cluster in {{ $labels.namespace }} has never completed an S3 backup
+            description: >-
+              CNPG write service {{ $labels.namespace }}/{{ $labels.service }} has had no successful
+              barman-cloud backup timestamp (>0) for 26h. Verify ObjectStore, ScheduledBackup, and PodMonitor.
+            runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/backup-failure.md
+
+        - alert: LonghornBackupStale
+          # Symptom: a Longhorn volume with existing off-node backups has not completed a new backup
+          # within 8 days (covers weekly Tier-2 + grace).
+          expr: >-
+            (time() - max by (pvc_namespace, pvc) (longhorn_volume_last_backup_at{pvc!=""} > 0)) > 691200
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: Longhorn off-node backup stale (>8d) for {{ $labels.pvc_namespace }}/{{ $labels.pvc }}
+            description: >-
+              Last S3 backup for Longhorn PVC {{ $labels.pvc_namespace }}/{{ $labels.pvc }} is
+              {{ $value | humanizeDuration }} old. Verify BackupTarget and RecurringJob enrollment.
+            runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/backup-failure.md
+
+        - alert: KasetyBackupFailed
+          # Symptom: Tier-0 weekly Glacier Deep Archive archive job failed within the last 7 days.
+          # Age-filter avoids sticky alerts under failedJobsHistoryLimit: 3 without CronJob TTL.
+          expr: >-
+            kube_job_status_failed{namespace="media", job_name=~"kasety-s3-archive-.*"} > 0
+            and on(job_name)
+            (time() - kube_job_status_start_time{namespace="media", job_name=~"kasety-s3-archive-.*"}) < 604800
+          for: 10m
+          labels:
+            severity: critical
+          annotations:
+            summary: Tier-0 kasety S3 Glacier archive job {{ $labels.job_name }} failed
+            description: >-
+              CronJob media/kasety-s3-archive recorded {{ $value | printf "%.0f" }} failed pod(s).
+              Check rclone logs, NAS /media/kasety mount, and AWS IAM credentials.
+            runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/backup-failure.md
+
+        - alert: KasetyBackupStale
+          # Symptom: Tier-0 kasety-s3-archive CronJob has not succeeded in >8 days (weekly schedule + 24h grace).
+          expr: >-
+            (time() - kube_cronjob_status_last_successful_time{namespace="media", cronjob="kasety-s3-archive"}) > 691200
+            or absent(kube_cronjob_status_last_successful_time{namespace="media", cronjob="kasety-s3-archive"})
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: Tier-0 kasety S3 Glacier archive is stale (>8d)
+            description: >-
+              CronJob media/kasety-s3-archive has not recorded a successful run in over 8 days
+              (or CronJob metric is absent). Verify CronJob suspend state and recent Job logs.
             runbook_url: https://github.com/marcinjurczak/homelab/blob/main/runbooks/backup-failure.md

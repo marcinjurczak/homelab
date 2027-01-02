@@ -21,10 +21,12 @@ metadata:
   namespace: longhorn-system
 spec:
   name: daily-snapshot
+  # Opt-in group (enrolled declaratively via CronJob/longhorn-backup-enroller)
+  # so high-churn Tier-3 caches/telemetry and CNPG WAL volumes are not CoW-snapshotted.
   groups:
-    - default
+    - snapshot-tier0-2
   task: snapshot
-  # 01:00 UTC (02:00 CET / 03:00 CEST), ahead of kured and Renovate windows
+  # 01:00 UTC (02:00 CET / 03:00 CEST), cleanly ahead of Renovate (04:00 UTC) and kured (05:00-07:00 UTC)
   cron: "0 1 * * *"
   retain: 7
   concurrency: 2

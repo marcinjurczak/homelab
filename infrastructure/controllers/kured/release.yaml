@@ -25,7 +25,9 @@ spec:
     configuration:
       prometheusUrl: http://prometheus-operated.monitoring.svc.cluster.local:9090
       alertFilterRegexp: "^(Watchdog|InfoInhibitor|etcdHighCommitDurations)$"
-      timeZone: Europe/Warsaw
-      startTime: "03:00"
-      endTime: "05:00"
+      # UTC window cleanly separated from CNPG (00:05-00:40 UTC), Longhorn
+      # snapshots/backups (01:00-03:30 UTC), and weekly kasety archive (Sat 22:00 UTC).
+      timeZone: UTC
+      startTime: "05:00"
+      endTime: "07:00"
       drainGracePeriod: "300"

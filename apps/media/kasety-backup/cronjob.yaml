@@ -10,9 +10,10 @@ metadata:
     # Prevent Flux postBuild substitution from touching Kubernetes $(VAR) expansion in args
     kustomize.toolkit.fluxcd.io/substitute: disabled
 spec:
-  # Weekly Sunday 02:00 Europe/Warsaw — append-only Glacier Deep Archive copy.
-  schedule: "0 2 * * 0"
-  timeZone: "Europe/Warsaw"
+  # Weekly Saturday 22:00 UTC — append-only Glacier Deep Archive copy.
+  # Uses Etc/UTC (no DST skip) and completes well ahead of kured reboots (05:00-07:00 UTC).
+  schedule: "0 22 * * 6"
+  timeZone: "Etc/UTC"
   suspend: false
   concurrencyPolicy: Forbid
   startingDeadlineSeconds: 3600
@@ -90,25 +91,25 @@ spec:
                     secretKeyRef:
                       name: kasety-s3-backup-secret
                       key: AWS_DEFAULT_REGION
-                      optional: true
+                      optional: false
                 - name: KASETY_S3_BUCKET
                   valueFrom:
                     secretKeyRef:
                       name: kasety-s3-backup-secret
                       key: KASETY_S3_BUCKET
-                      optional: true
+                      optional: false
                 - name: AWS_ACCESS_KEY_ID
                   valueFrom:
                     secretKeyRef:
                       name: kasety-s3-backup-secret
                       key: AWS_ACCESS_KEY_ID
-                      optional: true
+                      optional: false
                 - name: AWS_SECRET_ACCESS_KEY
                   valueFrom:
                     secretKeyRef:
                       name: kasety-s3-backup-secret
                       key: AWS_SECRET_ACCESS_KEY
-                      optional: true
+                      optional: false
               resources:
                 requests:
                   cpu: 100m

@@ -9,4 +9,5 @@ resources:
   - volumesnapshotclass.yaml
   - backuptarget.yaml
   - backup-recurringjobs.yaml
+  - backup-enrollment.yaml
   - longhorn-s3-backup-secret.yaml

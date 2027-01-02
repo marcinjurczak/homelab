@@ -10,9 +10,32 @@ set -euo pipefail
 # renovate: datasource=github-releases depName=kubernetes/kubernetes extractVersion=^v(?<version>[0-9]+\.[0-9]+\.[0-9]+)$
 KUBE_VERSION="1.38.0"
 # renovate: datasource=github-releases depName=controlplaneio-fluxcd/flux-operator
-FLUX_OPERATOR_SCHEMA_VERSION="v0.65.0"
+FLUX_OPERATOR_SCHEMA_VERSION="v0.66.0"
 # renovate: datasource=github-releases depName=fluxcd/flux2
 FLUX2_SCHEMA_VERSION="v2.10.2"
+# Pinned Datree CRDs-catalog commit SHA for third-party CRD OpenAPI validation
+CRD_CATALOG_SHA="30883252474b5f2f5eba6a187d7bdc40da0678da"
+CRD_CATALOG_SCHEMA="https://raw.githubusercontent.com/datreeio/CRDs-catalog/${CRD_CATALOG_SHA}/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json"
+KUBECONFORM_CACHE_DIR="${XDG_CACHE_HOME:-${HOME}/.cache}/kubeconform"
+RENDER_OUT_DIR="${RENDER_OUT_DIR:-}"
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --output-dir)
+      if [[ -z "${2:-}" ]]; then
+        echo "ERROR - --output-dir requires a directory argument" >&2
+        exit 1
+      fi
+      RENDER_OUT_DIR="${2%/}"
+      shift 2
+      ;;
+    *)
+      echo "ERROR - Unknown argument: $1" >&2
+      exit 1
+      ;;
+  esac
+done
+mkdir -p "${KUBECONFORM_CACHE_DIR}"
 SCHEMA_DIR="/tmp/flux-crd-schemas/${FLUX_OPERATOR_SCHEMA_VERSION}-${FLUX2_SCHEMA_VERSION}"
 EXCLUDE_DIRS=(
   "apps/minecraft/"
@@ -256,8 +279,16 @@ PY
     validate_file="${postrendered_file}"
   fi
 
+  if [[ -n "${RENDER_OUT_DIR}" ]]; then
+    mkdir -p "${RENDER_OUT_DIR}"
+    cp "${validate_file}" "${RENDER_OUT_DIR}/${ns}-${name}.yaml"
+  fi
+
   kubeconform -skip=Secret -strict -ignore-missing-schemas \
-    -schema-location default -schema-location "${SCHEMA_DIR}" \
+    -cache "${KUBECONFORM_CACHE_DIR}" \
+    -schema-location default \
+    -schema-location "${SCHEMA_DIR}" \
+    -schema-location "${CRD_CATALOG_SCHEMA}" \
     < "${validate_file}"
 done
 

@@ -191,6 +191,22 @@
       "allowedVersions": "<10.0.0"
     },
     {
+      "description": "Pin guerzon/vaultwarden chart to <0.46.5 while upstream arm64 binary crashes on Raspberry Pi 5 16 KiB kernel pages (mimalloc)",
+      "matchManagers": [
+        "flux"
+      ],
+      "matchDatasources": [
+        "helm"
+      ],
+      "matchFileNames": [
+        "apps/vaultwarden/release.yaml"
+      ],
+      "matchPackageNames": [
+        "vaultwarden"
+      ],
+      "allowedVersions": "<0.46.5"
+    },
+    {
       "description": "Group routine container image digest updates so daily base-image rebuilds do not starve minor/patch PRs",
       "matchDatasources": [
         "docker"
@@ -216,7 +232,10 @@
         "pinDigest",
         "digest"
       ],
-      "groupName": "flux-stack"
+      "groupName": "flux-stack",
+      "prBodyNotes": [
+        "Verify `FLUX_OPERATOR_SCHEMA_VERSION` in `scripts/validate.sh` and `scripts/validate-helm.sh` matches `OCIRepository/flux-operator` in `infrastructure/sources/oci-repositories.yaml`."
+      ]
     },
     {
       "description": "Keep non-major Immich Helm chart and container image updates aligned in one PR",

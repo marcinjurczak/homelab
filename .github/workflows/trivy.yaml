@@ -69,8 +69,23 @@ jobs:
           persist-credentials: false
       - name: Setup Trivy
         uses: aquasecurity/setup-trivy@81e514348e19b6112ce2a7e3ecbafe19c1e1f567 # v0.3.1
+      - name: Setup Kubernetes validation tools
+        uses: ./.github/actions/setup-k8s-tools
+        with:
+          install-helm: "true"
+          ensure-pyyaml: "true"
       - name: Run Trivy misconfiguration scan (CRITICAL & HIGH)
-        run: trivy config --ignorefile .trivyignore.yaml --severity CRITICAL,HIGH --format sarif -o trivy-config.sarif --exit-code 1 .
+        # Skip terraform/ here because terraform.yaml scans terraform/aws-backups/
+        # with its own relative-path terraform/aws-backups/.trivyignore.yaml.
+        run: >-
+          trivy config --skip-dirs terraform --ignorefile .trivyignore.yaml
+          --severity CRITICAL,HIGH --format sarif -o trivy-config.sarif --exit-code 1 .
+      - name: Render active HelmReleases for Trivy audit scan
+        run: ./scripts/validate-helm.sh --output-dir "${RUNNER_TEMP}/rendered-helm"
+      - name: Run Trivy misconfiguration scan on rendered Helm manifests (SARIF audit)
+        run: >-
+          trivy config --ignorefile .trivyignore.yaml --severity CRITICAL,HIGH
+          --format sarif -o trivy-helm-config.sarif --exit-code 0 "${RUNNER_TEMP}/rendered-helm"
       - name: Upload Trivy config SARIF to GitHub Code Scanning
         if: >-
           always() && (github.event_name != 'pull_request' ||
@@ -79,6 +94,15 @@ jobs:
         with:
           sarif_file: trivy-config.sarif
           category: trivy-config
+      - name: Upload Trivy rendered-Helm config SARIF to GitHub Code Scanning
+        if: >-
+          always() && hashFiles('trivy-helm-config.sarif') != '' &&
+          (github.event_name != 'pull_request' ||
+          github.event.pull_request.head.repo.full_name == github.repository)
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
+        with:
+          sarif_file: trivy-helm-config.sarif
+          category: trivy-helm-config
 
   image-scan:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
@@ -254,7 +278,8 @@ jobs:
             out_sarif="${SARIF_DIR}/img-${idx}.sarif"
             scanned=0
             for attempt in 1 2 3; do
-              if trivy image --scanners vuln --severity CRITICAL,HIGH --ignore-unfixed --format json -o "${out_json}" "${img}"; then
+              if trivy image --ignorefile .trivyignore.yaml --scanners vuln \
+                --severity CRITICAL,HIGH --ignore-unfixed --format json -o "${out_json}" "${img}"; then
                 scanned=1
                 break
               fi
@@ -315,8 +340,11 @@ jobs:
               if all(c == 0 and h == 0 for _, c, h in rows):
                   out.write("| *(all images clean)* | 0 | 0 |\n")
 
-          if scan_errors > 0:
-              print(f"ERROR: {scan_errors} image(s) failed to scan.", file=sys.stderr)
+          if scan_errors > 0 or total_crit > 0:
+              print(
+                  f"ERROR: scan_errors={scan_errors}, fixable_critical={total_crit}.",
+                  file=sys.stderr,
+              )
               sys.exit(1)
           PY
       - name: Upload Trivy image CRITICAL SARIF to GitHub Code Scanning

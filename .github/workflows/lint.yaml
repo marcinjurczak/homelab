@@ -156,6 +156,15 @@ jobs:
         env:
           ANSIBLE_CONFIG: ansible/ansible.cfg
         run: ansible-lint ansible/
+      - name: Syntax-check Ansible playbooks
+        env:
+          ANSIBLE_CONFIG: ansible/ansible.cfg
+        run: |
+          # Copy .example -> .yaml so Ansible's YAML inventory plugin parses hosts/groups properly
+          cp ansible/inventory/hosts.yaml.example "${RUNNER_TEMP}/hosts.yaml"
+          for pb in ansible/playbooks/*.yaml; do
+            ansible-playbook -i "${RUNNER_TEMP}/hosts.yaml" --syntax-check "${pb}"
+          done
 
   kubernetes:
     needs: [changed-files]

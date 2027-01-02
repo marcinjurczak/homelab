@@ -208,7 +208,7 @@ spec:
           secretName: grafana-postgres-ca
           mountPath: /etc/ssl/cnpg
           readOnly: true
-          defaultMode: 0440
+          defaultMode: 288
       resources:
         requests:
           cpu: "100m"

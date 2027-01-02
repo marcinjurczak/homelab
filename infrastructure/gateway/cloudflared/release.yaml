@@ -56,11 +56,6 @@ spec:
                             pod: cloudflared
                     containers:
                       - name: cloudflared
-                        args:
-                          - tunnel
-                          - --metrics=0.0.0.0:2000
-                          - --no-autoupdate
-                          - run
                         ports:
                           - name: metrics
                             containerPort: 2000

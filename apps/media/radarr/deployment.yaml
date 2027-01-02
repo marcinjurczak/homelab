@@ -62,7 +62,7 @@ spec:
               mountPath: /run
             - name: tmp
               mountPath: /tmp
-      terminationGracePeriodSeconds: 15
+      terminationGracePeriodSeconds: 30
       containers:
         - name: radarr
           image: linuxserver/radarr:7.1.2@sha256:19c62708aa10459ab1a71261e0b3d4827f619a08a6b0d9b10deea854b587f25a
@@ -83,6 +83,13 @@ spec:
           ports:
             - name: http
               containerPort: 7878
+          startupProbe:
+            httpGet:
+              path: /ping
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 30
           readinessProbe:
             httpGet:
               path: /ping

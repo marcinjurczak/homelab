@@ -19,6 +19,7 @@ spec:
       interval: 10m
   releaseName: traefik
   values:
+    priorityClassName: homelab-infra-critical
     resources:
       requests:
         cpu: "100m"

@@ -1,0 +1,8 @@
+---
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: homelab-infra-critical
+value: 500000000
+globalDefault: false
+description: "Core homelab infra services ranked below Longhorn (1B) and above user workloads (0)."

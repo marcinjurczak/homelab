@@ -24,6 +24,7 @@ spec:
     frrk8s:
       enabled: false
     controller:
+      priorityClassName: homelab-infra-critical
       resources:
         requests:
           cpu: 10m
@@ -32,6 +33,7 @@ spec:
           cpu: 100m
           memory: 128Mi
     speaker:
+      priorityClassName: system-node-critical
       resources:
         requests:
           cpu: 10m

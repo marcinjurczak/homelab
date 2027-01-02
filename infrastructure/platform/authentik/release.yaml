@@ -55,6 +55,7 @@ spec:
         - authentik-blueprints
     server:
       replicas: 2
+      priorityClassName: homelab-infra-critical
       # The internal liveness path can exceed the chart's 3s default during
       # outpost refreshes; avoid kubelet-induced restart loops while readiness
       # continues to remove unhealthy servers from Service endpoints.
@@ -74,6 +75,7 @@ spec:
           cpu: "1000m"
           memory: "1Gi"
     worker:
+      priorityClassName: homelab-infra-critical
       # Serialize background tasks to avoid concurrent outpost_send_update
       # deadlocks on guardian_role*permission tables in PostgreSQL.
       replicas: 1

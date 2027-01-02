@@ -19,6 +19,8 @@ spec:
       interval: 10m
   releaseName: cert-manager
   values:
+    global:
+      priorityClassName: homelab-infra-critical
     installCRDs: true
     enableCertificateOwnerRef: true
     replicaCount: 1

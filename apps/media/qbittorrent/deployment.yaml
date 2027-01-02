@@ -65,7 +65,7 @@ spec:
               mountPath: /run
             - name: qbitt-tmp
               mountPath: /tmp
-      terminationGracePeriodSeconds: 15
+      terminationGracePeriodSeconds: 45
       affinity:
         nodeAffinity:
           requiredDuringSchedulingIgnoredDuringExecution:
@@ -101,6 +101,12 @@ spec:
           ports:
             - name: webui
               containerPort: 8080
+          startupProbe:
+            tcpSocket:
+              port: webui
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 30
           readinessProbe:
             tcpSocket:
               port: webui

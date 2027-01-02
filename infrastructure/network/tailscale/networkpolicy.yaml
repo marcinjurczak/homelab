@@ -14,3 +14,62 @@ spec:
   policyTypes:
     - Ingress
   ingress: []
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: ts-exit-node-egress-isolation
+  namespace: tailscale
+spec:
+  # Prevent exit-node clients from pivoting into cluster pods/services or LAN RFC1918.
+  # Tailscale WireGuard/DERP/control-plane traffic runs over public IPs; DNS uses CoreDNS.
+  podSelector:
+    matchLabels:
+      tailscale.com/parent-resource: ts-exit-node
+  policyTypes:
+    - Egress
+  egress:
+    # Allow CoreDNS resolution
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    # Allow Kubernetes API access so tailscale/k8s-proxy can read/write TS_KUBE_SECRET
+    # state on startup/restart (live endpoints/kubernetes: 192.168.0.241..243:6443).
+    - to:
+        - ipBlock:
+            cidr: 192.168.0.241/32
+        - ipBlock:
+            cidr: 192.168.0.242/32
+        - ipBlock:
+            cidr: 192.168.0.243/32
+        - ipBlock:
+            cidr: 192.168.0.222/32
+      ports:
+        - protocol: TCP
+          port: 6443
+    - to:
+        - ipBlock:
+            cidr: 10.43.0.1/32
+      ports:
+        - protocol: TCP
+          port: 443
+    # Allow public internet egress only (block RFC1918 LAN, cluster Pod/Service CIDRs,
+    # Tailscale CGNAT, and link-local/metadata ranges).
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 100.64.0.0/10
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 169.254.0.0/16

@@ -1579,16 +1579,9 @@ data:
           meta_launch_url: https://jellyfin.${CLUSTER_DOMAIN}
           policy_engine_mode: any
 
-      - model: authentik_policies.policybinding
-        identifiers:
-          target: !KeyOf app-jellyfin-ldap
-          group: !Find [authentik_core.group, [name, authentik Admins]]
-          order: 0
-        attrs:
-          enabled: true
-          negate: false
-          timeout: 30
-
+      # Intentionally omit `authentik Admins` from app-jellyfin-ldap because
+      # provider-jellyfin-ldap uses a password-only flow (mfa_support: false).
+      # Admins use a dedicated non-superuser account in `jellyfin-users`.
       - model: authentik_policies.policybinding
         identifiers:
           target: !KeyOf app-jellyfin-ldap

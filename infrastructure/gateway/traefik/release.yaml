@@ -139,6 +139,6 @@ spec:
         addEntryPointsLabels: true
         addRoutersLabels: false
         addServicesLabels: true
-        buckets: "0.1,0.3,1.2,5.0"
+        buckets: "0.05,0.1,0.25,0.5,1.0,2.0,5.0"
         service:
           enabled: true

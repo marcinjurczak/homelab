@@ -3,7 +3,7 @@
 **Severity**: SEV2 if both Tailscale VPN (`ProxyGroup/homelab`, `Connector/ts-pod-cidrs`) and Cloudflare Tunnel are down while remote; SEV3 if only one path
 is degraded (local LAN `192.168.0.211` / `192.168.0.222:6443` and Flux Git polling remain operational).
 **Owner**: Homelab platform operator · **Escalation**: NEVER print Tailscale OAuth or Cloudflare tunnel secret values; use `-o name` only.
-**Last verified**: 2026-12-20 against k3s cluster `default` (`v1.36.5+k3s1`, commit `660878a`).
+**Last verified**: 2027-01-02 against k3s cluster `default` (`v1.36.5+k3s1`, commit `1c854fd`).
 
 ## Symptom & detection
 
@@ -11,6 +11,11 @@ Remote access to homelab services or the Kubernetes API over Tailscale (`https:/
 `192.168.0.211..213/32`, exit node `ts-exit-node`) fails, OR public ingress / GitHub Flux webhook delivery through `cloudflare-tunnel` returns Cloudflare
 `502`/`530` tunnel errors.
 
+- **Alerts** ([platform-alerts.yaml](../infrastructure/configs/kube-prometheus-stack/platform-alerts.yaml)):
+  - `CloudflaredDown` (`critical`, `for: 5m`): Cloudflare Tunnel Deployment has 0 available replicas
+  - `CloudflaredNoActiveTunnels` (`critical`, `for: 10m`): `cloudflared_tunnel_ha_connections` is 0 or unscraped
+  - `TailscaleOperatorDown` (`warning`, `for: 10m`): Tailscale operator has 0 available replicas
+  - `TailscaleProxyDown` (`critical`, `for: 5m`): `homelab` or `ts-ts-pod-cidrs-*` StatefulSet has 0 ready replicas
 - **Detection**:
   - External Gatus uptime probes (`https://status.jurczak.site`) fail or Gotify alerts fire.
   - Remote `kubectl` via `homelab.tail4fbec4.ts.net` times out, or GitHub webhook deliveries return `530` / `502` (Flux still converges on periodic Git

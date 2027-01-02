@@ -15,6 +15,7 @@ spec:
         name: cloudflare
         namespace: flux-system
   values:
+    replicaCount: 2
     image:
       repository: cloudflare/cloudflared
       tag: 2026.12.2@sha256:1984c699f48667554b8249e4f4953bf3d217ec20a9f6974a3770fb79712087e4
@@ -39,6 +40,13 @@ spec:
               spec:
                 template:
                   spec:
+                    automountServiceAccountToken: false
+                    securityContext:
+                      runAsNonRoot: true
+                      runAsUser: 65532
+                      runAsGroup: 65532
+                      seccompProfile:
+                        type: RuntimeDefault
                     topologySpreadConstraints:
                       - maxSkew: 1
                         topologyKey: kubernetes.io/hostname
@@ -48,6 +56,15 @@ spec:
                             pod: cloudflared
                     containers:
                       - name: cloudflared
+                        args:
+                          - tunnel
+                          - --metrics=0.0.0.0:2000
+                          - --no-autoupdate
+                          - run
+                        ports:
+                          - name: metrics
+                            containerPort: 2000
+                            protocol: TCP
                         resources:
                           requests:
                             cpu: 50m
@@ -56,6 +73,7 @@ spec:
                             cpu: 200m
                             memory: 128Mi
                         securityContext:
+                          runAsNonRoot: true
                           allowPrivilegeEscalation: false
                           readOnlyRootFilesystem: true
                           capabilities:

@@ -8,3 +8,4 @@ resources:
   - blocky-dashboard.yaml
   - dr-storage-health-dashboard.yaml
   - gitops-ci-control-plane-dashboard.yaml
+  - ingress-sso-red-dashboard.yaml

@@ -21,3 +21,11 @@ spec:
     - ports:
         - protocol: TCP
           port: 9443
+    # Allow Prometheus scraping of HTTPS metrics endpoint (port 9120, metricshttps)
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+      ports:
+        - protocol: TCP
+          port: 9120

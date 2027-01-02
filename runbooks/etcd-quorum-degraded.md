@@ -3,7 +3,7 @@
 **Severity**: SEV1 if `etcdInsufficientMembers`, `etcdNoLeader`, or `etcdDatabaseQuotaLowSpace` (Kubernetes API writes fail cluster-wide); SEV2 if
 `etcdMembersDown` (1 of 3 members down — quorum at risk!) or `etcdHighFsyncDurations`.
 **Owner**: Homelab platform operator · **Escalation**: NEVER reboot or drain a second `minipc-*` node while one `minipc-*` is down or unhealthy.
-**Last verified**: 2026-12-20 against k3s cluster `default` (`v1.36.5+k3s1`, commit `660878a`).
+**Last verified**: 2027-01-02 against k3s cluster `default` (`v1.36.5+k3s1`, commit `1c854fd`).
 
 ## Symptom & detection
 
@@ -17,6 +17,8 @@ flapping), or is approaching its storage quota.
   - `etcdNoLeader` (`critical`): `etcd` cluster has no elected Raft leader
   - `etcdHighFsyncDurations` (`warning`/`critical`): WAL disk fsync p99 latency exceeds threshold
   - `etcdDatabaseQuotaLowSpace` (`critical`): `etcd` DB size nearing quota (triggers `NOSPACE` alarm and halts API writes)
+  - `ControlPlaneDiskMediaErrors` (`critical`, `for: 15m`): SATA SMART media/error counters > 0 on `minipc-1..3`
+    (`Reallocated_Sector_Ct`, `Current_Pending_Sector`, `Offline_Uncorrectable`, `Program_Fail_Cnt_Total`, `Erase_Fail_Count_Total`)
 - **Dashboard / Explore**: Grafana Explore (`etcd_server_has_leader`, `etcd_disk_wal_fsync_duration_seconds_bucket`, `etcd_mvcc_db_total_size_in_bytes`).
 - **What this is NOT**:
   - Only the API VIP `192.168.0.222:6443` fails while direct `192.168.0.241..243:6443` responds → use [MetalLB & kube-vip Outage](metallb-kube-vip-outage.md).

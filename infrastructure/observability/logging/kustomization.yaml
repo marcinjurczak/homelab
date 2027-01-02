@@ -8,5 +8,7 @@ resources:
   - rustfs/release.yaml
   - alloy/configmap.yaml
   - alloy/release.yaml
+  - alloy-events/configmap.yaml
+  - alloy-events/release.yaml
   - networkpolicy.yaml
   # - rustfs/cleanup-residue-job.yaml

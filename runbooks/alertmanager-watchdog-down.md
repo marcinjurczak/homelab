@@ -3,7 +3,7 @@
 **Severity**: SEV1 — silent alerting blindness (`AlertmanagerClusterDown` or Gatus Watchdog deadman alert firing on Gotify means real cluster outages will NOT
 page Discord).
 **Owner**: Homelab platform operator · **Escalation**: NEVER print decoded values of `alertmanager-discord-webhook-secret` or `alertmanager-watchdog-secret`.
-**Last verified**: 2026-12-20 against k3s cluster `default` (`v1.36.5+k3s1`, commit `660878a`).
+**Last verified**: 2027-01-02 against k3s cluster `default` (`v1.36.5+k3s1`, commit `1c854fd`).
 
 ## Symptom & detection
 
@@ -15,7 +15,8 @@ Watchdog deadman switch has expired and alerted via Gotify (meaning Prometheus �
   - `AlertmanagerFailedReload` (`critical`): Alertmanager `config-reloader` rejected the generated config
   - `AlertmanagerConfigInconsistent` (`critical`): Alertmanager config out of sync
   - `AlertmanagerFailedToSendAlerts` (`warning`): Alertmanager failing receiver delivery
-  - **Out-of-band Watchdog deadman alert** (Gatus → Gotify): Prometheus `Watchdog` alert stopped pinging Gatus within its heartbeat interval
+  - **Out-of-band Watchdog deadman alert** (Gatus → Gotify, plus optional off-cluster `watchdog-external` receiver via `alertmanager-watchdog-external-secret`
+    once enabled in Plan `07`): Prometheus `Watchdog` alert stopped pinging within its heartbeat interval
 - **Dashboard / Explore**: Grafana Explore (`up{job=~".*alertmanager.*"}`, `alertmanager_config_last_reload_successful`, `ALERTS{alertname="Watchdog"}`).
 - **What this is NOT**:
   - Alertmanager pod is up and healthy, only individual Discord webhook retries or `PrometheusScrapePoolEmpty` are firing → see also

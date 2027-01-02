@@ -100,7 +100,7 @@ kubectl -n longhorn-system get volumes.longhorn.io
 ```bash
 # If credentials were rotated in Git (SOPS), reconcile Flux first:
 flux reconcile source git flux-system
-flux reconcile kustomization infra-storage-plugins  # (or infra-platform before Plan 01)
+flux reconcile kustomization infra-storage  # (or infra-platform before Plan 01)
 flux reconcile kustomization infra-observability
 flux reconcile kustomization apps
 

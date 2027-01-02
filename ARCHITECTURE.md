@@ -28,8 +28,8 @@ graph TD
     NET --> N4[reflector]
     NET --> N5[tailscale]
 
-    STO --> ST1[cnpg]
-    STO --> ST2[longhorn + snapshot-controller]
+    STO --> ST1[cnpg + cnpg-barman-cloud]
+    STO --> ST2[longhorn + snapshot-controller + StorageClasses]
     STO --> ST3[nfs-subdir-external-provisioner]
 
     CTL --> C1[flux-system]
@@ -101,7 +101,8 @@ Each top-level folder under `infrastructure/` maps 1:1 to a Flux `Kustomization`
 
 - **sources** (`infra-sources`): Upstream `HelmRepository` and `OCIRepository` sources
 - **network** (`infra-network`): Stateless networking, DNS, TLS, and VPN operators (`coredns`, `metallb`, `cert-manager`, `reflector`, `tailscale`)
-- **storage** (`infra-storage`): Storage provisioners and database operator (`cnpg`, `longhorn` + `snapshot-controller`, `nfs-subdir-external-provisioner`)
+- **storage** (`infra-storage`): Storage provisioners, database operator, and pre-workload plugins/classes (`cnpg`, `cnpg-barman-cloud`, `longhorn` +
+  `snapshot-controller` + `StorageClass`es, `nfs-subdir-external-provisioner`)
 - **controllers** (`infra-controllers`): Stateless node and workload operators (`flux-system`, `arc-systems`, `intel-gpu-plugin`, `k6-operator`, `kured`)
 - **gateway** (`infra-gateway`): MetalLB IP pools, cert-manager issuers & wildcard TLS, `blocky`, `traefik`, and `cloudflared`
 - **observability** (`infra-observability`): `kube-prometheus-stack` (+ `grafana-postgres` + `kromgo`), `grafana-mcp`, and `logging` (`rustfs`, `loki`, `alloy`)
@@ -327,7 +328,7 @@ homelab/
 │   ├── bootstrap/             # Global postBuild substitution variables
 │   ├── sources/               # HelmRepository & OCIRepository sources
 │   ├── network/               # coredns, metallb, cert-manager, reflector, tailscale
-│   ├── storage/               # cnpg, longhorn (+ snapshot-controller), nfs-subdir-external-provisioner
+│   ├── storage/               # cnpg, cnpg-barman-cloud, longhorn (+ snapshot-controller, StorageClasses), nfs-subdir-external-provisioner
 │   ├── controllers/           # flux-system, arc-systems, intel-gpu-plugin, k6-operator, kured
 │   ├── gateway/               # metallb pools, cert-manager issuers/TLS, blocky, traefik, cloudflared
 │   ├── observability/         # kube-prometheus-stack (+ grafana-postgres, kromgo), grafana-mcp, logging (rustfs, loki, alloy)

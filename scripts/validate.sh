@@ -231,10 +231,24 @@ validate_foundation_waves() {
   for dir in infrastructure/sources infrastructure/network infrastructure/storage infrastructure/controllers; do
     [[ -d "${root_dir}/${dir}" ]] || continue
     bad="$(kustomize build "${root_dir}/${dir}" "${kustomize_flags[@]}" \
-      | yq -N 'select(.apiVersion != "v1" and .apiVersion != "apps/v1" and .apiVersion != "batch/v1" and .apiVersion != "policy/v1" and .apiVersion != "rbac.authorization.k8s.io/v1" and .apiVersion != "networking.k8s.io/v1" and (.apiVersion | test("^.*\\.fluxcd\\.io/") | not)) | .apiVersion + "/" + .kind + "/" + .metadata.name')"
+      | yq -N 'select(.apiVersion != "v1" and .apiVersion != "apps/v1" and .apiVersion != "batch/v1" and .apiVersion != "policy/v1" and .apiVersion != "rbac.authorization.k8s.io/v1" and .apiVersion != "networking.k8s.io/v1" and .apiVersion != "storage.k8s.io/v1" and (.apiVersion | test("^.*\\.fluxcd\\.io/") | not)) | .apiVersion + "/" + .kind + "/" + .metadata.name')"
     if [[ -n "${bad}" ]]; then
       echo "ERROR - Forbidden CustomResource(s) in foundation wave ${dir} (move to gateway, observability, platform, or configs):" >&2
       echo "${bad}" >&2
+      exit 1
+    fi
+  done
+
+  echo "INFO - Checking no wave mixes plugin-barman-cloud HelmRelease with ObjectStore CRs"
+  for dir in infrastructure/storage infrastructure/gateway infrastructure/observability infrastructure/platform infrastructure/configs; do
+    [[ -d "${root_dir}/${dir}" ]] || continue
+    local rendered has_plugin has_store
+    rendered="$(kustomize build "${root_dir}/${dir}" "${kustomize_flags[@]}")"
+    has_plugin="$(printf '%s\n' "${rendered}" | yq -N 'select(.kind == "HelmRelease" and .metadata.name == "plugin-barman-cloud") | .metadata.name')"
+    has_store="$(printf '%s\n' "${rendered}" | yq -N 'select(.apiVersion == "barmancloud.cnpg.io/v1" and .kind == "ObjectStore") | .metadata.name')"
+    if [[ -n "${has_plugin}" && -n "${has_store}" ]]; then
+      echo "ERROR - Wave ${dir} mixes HelmRelease/plugin-barman-cloud with ObjectStore CR(s) (cold-bootstrap CRD deadlock):" >&2
+      echo "${has_store}" >&2
       exit 1
     fi
   done

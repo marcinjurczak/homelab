@@ -6,4 +6,5 @@ resources:
   - release.yaml
   - networkpolicy.yaml
   - pdb.yaml
+  - storageclasses.yaml
   - snapshot-controller

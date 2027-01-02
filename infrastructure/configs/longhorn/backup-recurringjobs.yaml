@@ -6,7 +6,8 @@ metadata:
   namespace: longhorn-system
 spec:
   name: daily-backup-tier0-1
-  # Opt-in group: label Tier 0 & Tier 1 PVCs with
+  # Opt-in group applied to Longhorn Volume CRs in longhorn-system via
+  # CronJob/longhorn-backup-enroller (ConfigMap/longhorn-backup-enrollment):
   #   recurring-job-group.longhorn.io/backup-tier0-1=enabled
   # Intentionally NOT in `default` so CNPG PVCs and Tier-3 caches are never double-backed up.
   groups:
@@ -26,7 +27,8 @@ metadata:
   namespace: longhorn-system
 spec:
   name: weekly-backup-tier2
-  # Opt-in group: label Tier 2 PVCs with
+  # Opt-in group applied to Longhorn Volume CRs in longhorn-system via
+  # CronJob/longhorn-backup-enroller (ConfigMap/longhorn-backup-enrollment):
   #   recurring-job-group.longhorn.io/backup-tier2=enabled
   groups:
     - backup-tier2

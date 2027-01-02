@@ -25,7 +25,7 @@ spec:
       compression: zstd
       jobs: 2
   instanceSidecarConfiguration:
-    retentionPolicyIntervalSeconds: 1800
+    retentionPolicyIntervalSeconds: 43200
     resources:
       requests:
         cpu: 25m

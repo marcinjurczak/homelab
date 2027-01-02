@@ -164,7 +164,7 @@ Everything below lives **outside Git** and must be preserved in offline escrow o
 4. **Create `flux-system` bootstrap secrets**: Create `flux-system` namespace plus `sops-age` and `flux-system-ssh`.
 5. **Install Flux Operator & `FluxInstance`**: Install `flux-operator` Helm chart and apply `clusters/homelab/flux-system/flux-instance.yaml`. Flux reconciles
    the full DAG (`bootstrap → infra-sources → {network, storage, controllers} → {gateway, observability, platform} → infra-configs → apps`).
-6. **Restore Tier 0 → Tier 1 → Tier 2 data**: Restore databases/volumes from verified backups before unpausing user traffic.
+6. **Restore Tier 0 → Tier 1 → Tier 2 data**: Restore databases/volumes from verified backups before unpausing user traffic. Run `kubectl -n longhorn-system create job --from=cronjob/longhorn-backup-enroller manual-enroll-verify` so restored Longhorn volumes immediately receive `backup-tier0-1`/`backup-tier2` and `snapshot-tier0-2` labels declaratively from `infrastructure/configs/longhorn/backup-enrollment.yaml`.
 
 ### k3s Embedded `etcd` Snapshot Restore (`--cluster-reset`)
 

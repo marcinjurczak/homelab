@@ -1,0 +1,167 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: longhorn-backup-enrollment
+  namespace: longhorn-system
+data:
+  # Format: <namespace>/<pvc-name>=<comma-separated-longhorn-recurring-job-groups>
+  # Authoritative GitOps inventory matching live cluster (3 Tier 0-1 + 13 Tier 2 = 16 volumes)
+  # and DISASTER_RECOVERY.md. CNPG PostgreSQL PVCs, media/gluetun-config, and Tier-3 caches are excluded.
+  enrollment.txt: |
+    # Tier 0-1 (daily S3 backup at 02:00 UTC retain 30 + daily snapshot)
+    vaultwarden/vaultwarden-data-vaultwarden-0=backup-tier0-1,snapshot-tier0-2
+    home-assistant/home-assistant-home-assistant-0=backup-tier0-1,snapshot-tier0-2
+    n8n/n8n-data=backup-tier0-1,snapshot-tier0-2
+
+    # Tier 2 (weekly Sun S3 backup at 03:00 UTC retain 4 + daily snapshot)
+    mealie/mealie-data=backup-tier2,snapshot-tier0-2
+    gotify/gotify-data=backup-tier2,snapshot-tier0-2
+    media/bazarr-config=backup-tier2,snapshot-tier0-2
+    media/jellyfin-config=backup-tier2,snapshot-tier0-2
+    media/lidarr-config=backup-tier2,snapshot-tier0-2
+    media/navidrome-data=backup-tier2,snapshot-tier0-2
+    media/prowlarr-config=backup-tier2,snapshot-tier0-2
+    media/qbitt-config=backup-tier2,snapshot-tier0-2
+    media/qui-config=backup-tier2,snapshot-tier0-2
+    media/radarr-config=backup-tier2,snapshot-tier0-2
+    media/slskd-app=backup-tier2,snapshot-tier0-2
+    media/sonarr-config=backup-tier2,snapshot-tier0-2
+    media/soularr-config=backup-tier2,snapshot-tier0-2
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: longhorn-backup-enroller
+  namespace: longhorn-system
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: longhorn-backup-enroller-pvc-reader
+rules:
+  - apiGroups: [""]
+    resources: ["persistentvolumeclaims"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: longhorn-backup-enroller-pvc-reader
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: longhorn-backup-enroller-pvc-reader
+subjects:
+  - kind: ServiceAccount
+    name: longhorn-backup-enroller
+    namespace: longhorn-system
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: longhorn-backup-enroller-volume-labeler
+  namespace: longhorn-system
+rules:
+  - apiGroups: ["longhorn.io"]
+    resources: ["volumes"]
+    verbs: ["get", "list", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: longhorn-backup-enroller-volume-labeler
+  namespace: longhorn-system
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: longhorn-backup-enroller-volume-labeler
+subjects:
+  - kind: ServiceAccount
+    name: longhorn-backup-enroller
+    namespace: longhorn-system
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: longhorn-backup-enroller
+  namespace: longhorn-system
+  annotations:
+    kustomize.toolkit.fluxcd.io/substitute: disabled
+spec:
+  # Run daily at 01:45 UTC — 15m before daily-backup-tier0-1 (02:00 UTC) and weekly-backup-tier2 (Sun 03:00 UTC)
+  schedule: "45 1 * * *"
+  timeZone: "Etc/UTC"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 300
+      template:
+        metadata:
+          labels:
+            app: longhorn-backup-enroller
+        spec:
+          serviceAccountName: longhorn-backup-enroller
+          restartPolicy: OnFailure
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534
+            runAsGroup: 65534
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: enroller
+              # renovate: datasource=docker depName=registry.k8s.io/kubectl
+              image: registry.k8s.io/kubectl:v1.36.5
+              command:
+                - /bin/sh
+                - -eu
+                - -c
+                - |
+                  failed=0
+                  while IFS= read -r line; do
+                    line="$(printf '%s' "$line" | sed 's/#.*//; s/^[[:space:]]*//; s/[[:space:]]*$//')"
+                    [ -n "$line" ] || continue
+                    pvc_ref="${line%%=*}"
+                    groups="${line#*=}"
+                    ns="${pvc_ref%%/*}"
+                    pvc="${pvc_ref#*/}"
+                    vol="$(kubectl -n "$ns" get pvc "$pvc" -o jsonpath='{.spec.volumeName}' 2>/dev/null || true)"
+                    if [ -z "$vol" ]; then
+                      echo "ERROR: PVC ${ns}/${pvc} not found or unbound" >&2
+                      failed=1
+                      continue
+                    fi
+                    OLD_IFS="$IFS"; IFS=","
+                    for group in $groups; do
+                      kubectl -n longhorn-system label volume.longhorn.io "$vol" \
+                        "recurring-job-group.longhorn.io/${group}=enabled" --overwrite
+                    done
+                    IFS="$OLD_IFS"
+                    echo "OK: ${ns}/${pvc} -> ${vol} (${groups})"
+                  done < /config/enrollment.txt
+                  exit "$failed"
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 32Mi
+                limits:
+                  cpu: 100m
+                  memory: 128Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop:
+                    - ALL
+              volumeMounts:
+                - name: config
+                  mountPath: /config
+                  readOnly: true
+          volumes:
+            - name: config
+              configMap:
+                name: longhorn-backup-enrollment

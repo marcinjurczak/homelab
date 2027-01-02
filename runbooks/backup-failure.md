@@ -5,7 +5,7 @@ unarchived WAL fills `PGDATA`; SEV3 for `CNPGBackupJobFailed`, `CNPGBackupStale`
 `LonghornRecurringJobFailed`.
 **Owner**: Homelab platform operator · **Escalation**: Never disable WAL archiving or delete `pg_wal` manually while `CNPGWalArchivingFailing` is firing;
 unarchived WAL buildup can fill the PVC and halt PostgreSQL writes.
-**Last verified**: 2026-12-25 against `marcinjurczak/homelab` (`main` @ `900769a`, CNPG `1.30.2`, Longhorn `1.13.0`).
+**Last verified**: 2027-01-02 against `marcinjurczak/homelab` (`k3s v1.36.5+k3s1`, CNPG `1.30.2`, Longhorn `1.13.1`).
 
 ## Symptom & detection
 
@@ -16,10 +16,15 @@ A CloudNativePG WAL archive push, CNPG base backup, Longhorn off-node backup, or
   - `CNPGWalArchivingFailing` (`critical`, `for: 15m`): `cnpg_pg_stat_archiver_failed_count` increasing over 15m
   - `CNPGBackupJobFailed` (`warning`, `for: 10m`): `barman_cloud_cloudnative_pg_io_last_failed_backup_timestamp > barman_cloud_cloudnative_pg_io_last_available_backup_timestamp`
   - `CNPGBackupStale` (`warning`, `for: 1h`): last successful CNPG base backup is older than 26h (`> 93600s`)
+  - `CNPGBackupNeverSucceeded` (`warning`, `for: 26h`): active `*-postgres-rw` Service has had no successful barman-cloud backup (`> 0`) for 26h
   - `LonghornBackupFailed` (`warning`, `for: 10m`): `longhorn_backup_state >= 4` (`Error` or `Unknown`)
-  - `LonghornBackupTargetUnavailable` (`warning`, `for: 30m`): `longhorn_backup_target_available == 0`
+  - `LonghornBackupStale` (`warning`, `for: 1h`): last Longhorn S3 backup for an enrolled PVC is older than 8 days (`> 691200s`)
+  - `LonghornBackupTargetUnavailable` (`warning`, `for: 2h`): `max by (backup_target) (longhorn_backup_target_status{condition="unavailable"}) == 1` (paired with `pollInterval: "1h0m0s"`)
   - `LonghornRecurringJobFailed` (`warning`, `for: 10m`): failed CronJob pod in `longhorn-system` (`daily-snapshot`, `daily-snapshot-cleanup`,
-    `filesystem-trim`, or `*backup*`)
+    `filesystem-trim`, or `*backup*`, including `longhorn-backup-enroller`)
+  - `KasetyBackupFailed` (`critical`, `for: 10m`): failed `media/kasety-s3-archive-*` Job pod (Tier-0 Glacier Deep Archive)
+  - `KasetyBackupStale` (`warning`, `for: 1h`): `media/kasety-s3-archive` has not succeeded in >8 days (`> 691200s`) or metric is absent
+  - `EtcdS3SnapshotStale` (`critical`, `for: 30m`): newest k3s embedded `etcd` S3 snapshot across `minipc-1..3` is older than 18h (`> 64800s`) or collector metric is missing
 - **Dashboard / Explore**: Grafana Explore (`cnpg_pg_stat_archiver_failed_count`, `barman_cloud_cloudnative_pg_io_last_available_backup_timestamp`, `longhorn_backup_state`).
 - **What this is NOT**:
   - The PostgreSQL database itself is down or rejecting queries → use [CNPG Database Unhealthy](cnpg-database-unhealthy.md).
@@ -163,8 +168,9 @@ kubectl -n longhorn-system get backuptargets.longhorn.io,recurringjobs.longhorn.
 kubectl -n longhorn-system get jobs --field-selector=status.successful=0
 ```
 
-Confirm zero active alerts in `backup-alerts` (`CNPGWalArchivingFailing`, `CNPGBackupJobFailed`, `CNPGBackupStale`, `LonghornBackupFailed`,
-`LonghornBackupTargetUnavailable`, `LonghornRecurringJobFailed`).
+Confirm zero active alerts in `backup-alerts` (`CNPGWalArchivingFailing`, `CNPGBackupJobFailed`, `CNPGBackupStale`, `CNPGBackupNeverSucceeded`,
+`LonghornBackupFailed`, `LonghornBackupStale`, `LonghornBackupTargetUnavailable`, `LonghornRecurringJobFailed`, `KasetyBackupFailed`, `KasetyBackupStale`,
+`EtcdS3SnapshotStale`).
 
 ## Escalation
 

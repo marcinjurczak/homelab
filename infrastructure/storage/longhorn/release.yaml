@@ -46,6 +46,8 @@ spec:
       guaranteedInstanceManagerCPU: '{"v1":"5","v2":"5"}'
       # Allow RWO Deployment and StatefulSet pods to fail over automatically on node loss
       nodeDownPodDeletionPolicy: delete-both-statefulset-and-deployment-pod
+      # Automatically preserve recurring-job group labels when restoring volumes from S3
+      restoreVolumeRecurringJobs: true
     networkPolicies:
       metricsScrapeSources:
         - namespaceSelector:

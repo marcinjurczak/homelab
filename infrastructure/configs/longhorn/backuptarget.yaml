@@ -9,4 +9,6 @@ spec:
   # BACKUP_S3_BUCKET is injected via Flux postBuild substituteFrom (cluster-vars).
   backupTargetURL: "s3://${BACKUP_S3_BUCKET}@eu-north-1/longhorn"
   credentialSecret: longhorn-s3-backup-secret
-  pollInterval: "5m0s"
+  # 1h0m0s cuts S3 ListObjectsV2 polls 12x (backups only run daily 02:00 / Sun 03:00 UTC);
+  # paired with LonghornBackupTargetUnavailable for: 2h so transient blips do not false-fire.
+  pollInterval: "1h0m0s"

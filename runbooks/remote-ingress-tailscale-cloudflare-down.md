@@ -12,7 +12,7 @@ Remote access to homelab services or the Kubernetes API over Tailscale (`https:/
 `502`/`530` tunnel errors.
 
 - **Detection**:
-  - External Gatus uptime probes (`https://status.jurczak.site`) fail or Gotify alerts fire.
+  - External Gatus uptime probes (`https://gatus.jurczak.site`) fail or Gotify alerts fire.
   - Remote `kubectl` via `homelab.tail4fbec4.ts.net` times out, or GitHub webhook deliveries return `530` / `502` (Flux still converges on periodic Git
     polling).
 - **Local LAN fallback** (works even if both Tailscale and Cloudflare are down):
@@ -93,8 +93,8 @@ kubectl -n tailscale delete pod <homelab-0-or-ts-pod-cidrs-pod>
 ```
 
 - **Confirmation**: `kubectl -n tailscale get pods,connectors,proxygroups` shows all pods `1/1 Running`, `ConnectorCreated`, and `ProxyGroupReady`.
-- **Rollback**: If a recent `infrastructure/gateway/tailscale/` or `infrastructure/configs/tailscale/` change broke routing, revert the commit in Git and
-  reconcile `infra-gateway` / `infra-configs`.
+- **Rollback**: If a recent `infrastructure/network/tailscale/` or `infrastructure/configs/tailscale/` change broke routing, revert the commit in Git and
+  reconcile `infra-network` / `infra-configs`.
 
 ---
 
@@ -114,7 +114,7 @@ kubectl -n cloudflare rollout status deploy/cloudflare-tunnel-cloudflare-tunnel-
 
 - **Confirmation**: `kubectl -n cloudflare logs -l pod=cloudflared --tail=20` shows `Registered tunnel connection` on both pods and public URLs / GitHub
   webhook delivery succeed.
-- **Rollback**: If a recent `infrastructure/gateway/cloudflare/` HelmRelease bump broke startup, revert the commit in Git and reconcile `infra-gateway`.
+- **Rollback**: If a recent `infrastructure/gateway/cloudflared/` HelmRelease bump broke startup, revert the commit in Git and reconcile `infra-gateway`.
 
 ---
 
@@ -126,12 +126,13 @@ kubectl -n cloudflare rollout status deploy/cloudflare-tunnel-cloudflare-tunnel-
 
 ⚠️ **Changes state**:
 
-1. Re-encrypt the updated secret with `sops` under `infrastructure/gateway/tailscale/` or `infrastructure/gateway/cloudflare/`, commit, and push.
+1. Re-encrypt the updated secret with `sops` under `infrastructure/network/tailscale/` or `infrastructure/gateway/cloudflared/`, commit, and push.
 2. Reconcile Flux:
 
    ```bash
    flux reconcile source git flux-system
-   # Do NOT pass --with-source on infra-gateway: it consumes an ExternalArtifact.
+   # Do NOT pass --with-source on infra-network/infra-gateway: they consume ExternalArtifacts.
+   flux reconcile kustomization infra-network
    flux reconcile kustomization infra-gateway
    ```
 

@@ -308,7 +308,7 @@ If setting up from scratch, the following must be manually configured on the clu
 | ------------------- | ---------------------------------------------------- |
 | **Node Labels**     | `is-minipc=true`, `is-rpi=true`                      |
 | **MetalLB IPs**     | `192.168.0.211` (Traefik), `192.168.0.212` (Blocky Primary), `192.168.0.213` (Blocky Secondary) |
-| **k3s Addons**      | Skip `coredns.yaml`, `metallb-crds.yaml`, `rke2-snapshots.yaml`, and `local-storage.yaml` (enforced by `ansible/playbooks/update_nodes.yaml`; prevents dual-default `local-path` StorageClass) |
+| **k3s Addons**      | Skip `coredns.yaml`, `metallb-crds.yaml`, `rke2-snapshots.yaml`, and `local-storage.yaml` (enforced by `ansible/playbooks/site.yaml --tags k3s_addons`; prevents dual-default `local-path` StorageClass) |
 | **Age Key**         | Secret named `sops-age` in `flux-system` namespace   |
 | **Git Credentials** | Read-only GitHub deploy key Secret `flux-system-ssh` in `flux-system` (keys: `identity`, `identity.pub`, `known_hosts`) |
 | **k3s Upgrades**    | `system-upgrade-controller` (`system-upgrade` namespace) manages k3s upgrades via `server-plan` and `agent-plan` (`concurrency: 1`, `disableEviction: false` to respect PDBs; installed out-of-band) |
@@ -336,14 +336,15 @@ Access dashboards through Grafana (`infrastructure/configs/kube-prometheus-stack
 
 ## 💾 Backups & Disaster Recovery
 
-Off-node backups target AWS S3 (`eu-north-1`, provisioned via `terraform/aws-backups/`) with S3 Object Lock (`GOVERNANCE`) and isolated per-workload
-IAM credentials:
+Off-node backups target AWS S3 (`eu-north-1`, provisioned via `terraform/aws-backups/`) with isolated per-workload IAM credentials.
+`homelab-cluster-backups` uses S3 Versioning (35d noncurrent) + `Deny DeleteObjectVersion` (`enable_cluster_object_lock = false` for k3s/Longhorn multipart
+compatibility); `homelab-kasety-archive` enforces S3 Object Lock (`GOVERNANCE`, 180d):
 
 | Layer | Mechanism | Schedule & Retention | S3 Destination |
 | ----- | --------- | -------------------- | -------------- |
-| **PostgreSQL (all 8 CNPG clusters)** | `plugin-barman-cloud` (`ObjectStore` + `ScheduledBackup`, `zstd`, Reflector-mirrored Secret) | Continuous WAL + staggered nightly base backups (`00:05`–`00:40 UTC`), `30d` | `s3://${BACKUP_S3_BUCKET}/cnpg/<cluster>/` (S3 Standard, 14d lock) |
-| **Longhorn PVCs (Tier 0–2)** | Declarative `BackupTarget` + opt-in `RecurringJob`s (`daily-backup-tier0-1`, `weekly-backup-tier2`) | Daily `02:00 UTC` (retain 30) / weekly Sun `03:00 UTC` (retain 4); CNPG & Tier-3 caches excluded | `s3://${BACKUP_S3_BUCKET}@eu-north-1/longhorn` (S3 Standard, 14d lock) |
-| **k3s `etcd` control plane** | Rolling Ansible drop-in (`ansible/etcd_s3_snapshots.yaml`) | Every 12h (`0 */12 * * *`), compressed, 84 global S3 snapshots (14d across 3 servers) | `s3://${BACKUP_S3_BUCKET}/etcd/` (S3 Standard, 14d lock) |
+| **PostgreSQL (all 8 CNPG clusters)** | `plugin-barman-cloud` (`ObjectStore` + `ScheduledBackup`, `zstd`, Reflector-mirrored Secret) | Continuous WAL + staggered nightly base backups (`00:05`–`00:40 UTC`), `30d` | `s3://${BACKUP_S3_BUCKET}/cnpg/<cluster>/` (S3 Standard, versioned 35d + `Deny DeleteObjectVersion`) |
+| **Longhorn PVCs (Tier 0–2)** | Declarative `BackupTarget` + opt-in `RecurringJob`s (`daily-backup-tier0-1`, `weekly-backup-tier2`) | Daily `02:00 UTC` (retain 30) / weekly Sun `03:00 UTC` (retain 4); CNPG & Tier-3 caches excluded | `s3://${BACKUP_S3_BUCKET}@eu-north-1/longhorn` (S3 Standard, versioned 35d + `Deny DeleteObjectVersion`) |
+| **k3s `etcd` control plane** | Rolling Ansible drop-in (`ansible/playbooks/etcd_s3_snapshots.yaml`) | Every 12h (`0 */12 * * *`), compressed, 84 global S3 snapshots (14d across 3 servers) | `s3://${BACKUP_S3_BUCKET}/etcd/` (S3 Standard, versioned 35d + `Deny DeleteObjectVersion`) |
 | **`media/kasety` tapes** | Append-only `rclone copy` `CronJob` (`apps/media/kasety-backup/`) | Weekly Sun `02:00 Europe/Warsaw`, write-only IAM (`DEEP_ARCHIVE`) | `s3://<kasety-bucket>/kasety/` (Glacier Deep Archive, 180d lock) |
 
 ---

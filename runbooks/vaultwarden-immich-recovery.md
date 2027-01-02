@@ -3,7 +3,7 @@
 **Severity**: SEV1 — Tier-0 irreplaceable household data (password manager `vaultwarden` and family photo/video archive `immich`).
 **Owner**: Homelab platform operator · **Escalation**: NEVER delete `vaultwarden-data`, `vaultwarden-postgres`, `immich-postgres`, or `immich-media` PVs
 before confirming a verified restore in a scratch target first.
-**Last verified**: 2026-12-25 against `marcinjurczak/homelab` (`main` @ `900769a`, Vaultwarden chart `0.46.4`, Immich `v3.3.5`).
+**Last verified**: 2027-01-01 against `marcinjurczak/homelab` (`main` @ `1c854fd`, Vaultwarden chart `0.46.4`, Immich `v4.0.1`).
 
 ## Symptom & detection
 

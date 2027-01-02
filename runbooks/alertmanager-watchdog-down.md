@@ -112,7 +112,7 @@ kubectl -n monitoring delete pod alertmanager-prometheus-alertmanager-0
 kubectl -n monitoring wait --for=condition=Ready pod/alertmanager-prometheus-alertmanager-0 --timeout=120s
 ```
 
-- **Confirmation**: `alertmanager-prometheus-alertmanager-0` returns `2/2 Running`, Watchdog heartbeat resumes on Gatus (`https://status.jurczak.site`), and
+- **Confirmation**: `alertmanager-prometheus-alertmanager-0` returns `2/2 Running`, Watchdog heartbeat resumes on Gatus (`https://gatus.jurczak.site`), and
   `AlertmanagerClusterDown` clears.
 - **Rollback**: StatefulSet recreates the pod automatically; if it fails to start, inspect `kubectl -n monitoring describe pod alertmanager-prometheus-alertmanager-0`.
 

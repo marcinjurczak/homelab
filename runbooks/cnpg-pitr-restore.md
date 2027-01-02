@@ -4,7 +4,7 @@
 databases (`n8n-postgres`, `mealie-postgres`, `grafana-postgres`, `gatus-postgres`, `qui-postgres`); SEV3 for scheduled scratch restore drills.
 **Owner**: Homelab platform operator · **Escalation**: NEVER overwrite or delete a live CNPG `Cluster` or its PVC before verifying a complete restore in an
 isolated scratch namespace first.
-**Last verified**: 2026-12-25 against `marcinjurczak/homelab` (`main` @ `900769a`, CNPG `1.30.2`).
+**Last verified**: 2027-01-01 against `marcinjurczak/homelab` (`main` @ `1c854fd`, CNPG `1.30.2`).
 
 ## Symptom & detection
 
@@ -13,7 +13,7 @@ in time (or you are executing a scheduled quarterly DR restore drill).
 
 - **Scope** (all 8 active CNPG clusters):
   - Tier 0: `vaultwarden/vaultwarden-postgres` (`PG 18.6`), `immich/immich-postgres` (`vectorchord 17.5-0.4.3`)
-  - Tier 1: `authentik/authentik-postgres` (`PG 18.6`, 2 instances), `n8n/n8n-postgres` (`PG 18.6`)
+  - Tier 1: `authentik/authentik-postgres` (`PG 18.7-system-trixie`, 2 instances), `n8n/n8n-postgres` (`PG 18.6`)
   - Tier 2: `mealie/mealie-postgres`, `monitoring/grafana-postgres`, `gatus/gatus-postgres`, `media/qui-postgres`
 - **What this is NOT**:
   - Primary pod restarted or failed to attach PVC without data loss → use [CNPG Database Unhealthy](cnpg-database-unhealthy.md).
@@ -74,8 +74,35 @@ Run these three read-only commands to confirm available recovery points before t
 ```bash
 kubectl create namespace dr-drill-cnpg
 
-# Copy only the read-only object-store credentials Secret into dr-drill-cnpg (never commit decrypted Secrets).
-# Then apply a scratch recovery Cluster matching the source imageName and recoveryTarget:
+# 1. Copy the CNPG S3 credentials Secret into dr-drill-cnpg (never commit decrypted Secrets):
+kubectl -n cnpg-system get secret cnpg-s3-backup-secret -o json \
+  | jq 'del(.metadata.namespace,.metadata.uid,.metadata.resourceVersion,.metadata.creationTimestamp,.metadata.annotations,.metadata.labels,.metadata.managedFields)' \
+  | kubectl -n dr-drill-cnpg apply -f -
+
+# 2. Create a namespaced ObjectStore CR in dr-drill-cnpg pointing at the cluster-backups bucket:
+BACKUP_S3_BUCKET="<your-cluster-backups-bucket>"
+kubectl -n dr-drill-cnpg apply -f - <<EOF
+apiVersion: barmancloud.cnpg.io/v1
+kind: ObjectStore
+metadata:
+  name: scratch-s3-store
+spec:
+  configuration:
+    destinationPath: s3://${BACKUP_S3_BUCKET}/cnpg
+    s3Credentials:
+      accessKeyId:
+        name: cnpg-s3-backup-secret
+        key: AWS_ACCESS_KEY_ID
+      secretAccessKey:
+        name: cnpg-s3-backup-secret
+        key: AWS_SECRET_ACCESS_KEY
+      region:
+        name: cnpg-s3-backup-secret
+        key: AWS_DEFAULT_REGION
+EOF
+
+# 3. Apply a scratch recovery Cluster matching the source imageName
+#    (18.6, 18.7-system-trixie, or vectorchord:17.5-0.4.3) and recoveryTarget:
 kubectl -n dr-drill-cnpg apply -f - <<'EOF'
 apiVersion: postgresql.cnpg.io/v1
 kind: Cluster
@@ -97,11 +124,10 @@ spec:
         exclusive: false
   externalClusters:
     - name: backup-source
-      # Configure plugin (plugin-barman-cloud ObjectStore) or barmanObjectStore matching production
       plugin:
         name: barman-cloud.cloudnative-pg.io
         parameters:
-          barmanObjectName: <objectstore-name>
+          barmanObjectName: scratch-s3-store
           serverName: <source-cluster-name>
 EOF
 

@@ -152,7 +152,7 @@ kubectl -n gatus rollout restart deploy/gatus
 kubectl -n gatus rollout status deploy/gatus --timeout=120s
 ```
 
-- **Confirmation**: `kubectl -n gatus get pods -o wide` shows `1/1 Running`, `https://status.jurczak.site` responds HTTP 200, and `GatusDown` clears.
+- **Confirmation**: `kubectl -n gatus get pods -o wide` shows `1/1 Running`, `https://gatus.jurczak.site` responds HTTP 200, and `GatusDown` clears.
 - **Rollback**: If a recent `apps/gatus/` config change broke startup, revert the commit in Git and reconcile `apps`.
 
 ## Verification

@@ -7,8 +7,8 @@ LDAP logins or `authentik-worker` stalls blueprint sync.
 
 ## Symptom & detection
 
-Users cannot sign in to `https://auth.jurczak.site`, Traefik ForwardAuth-protected apps return HTTP `502`/`504`, `authentik-server` pods enter liveness-driven
-restart loops, or Jellyfin LDAP authentication fails because `ak-outpost-ldap` is down or disconnected.
+Users cannot sign in to `https://authentik.jurczak.site`, Traefik ForwardAuth-protected apps return HTTP `502`/`504`, `authentik-server` pods enter
+liveness-driven restart loops, or Jellyfin LDAP authentication fails because `ak-outpost-ldap` is down or disconnected.
 
 - **Alerts** ([platform-alerts.yaml](../infrastructure/configs/kube-prometheus-stack/platform-alerts.yaml)):
   - `AuthentikServerDown` (`critical`, `for: 5m`): `absent(up{namespace="authentik", job="authentik-server-metrics"} == 1)` or `0` available
@@ -18,7 +18,7 @@ restart loops, or Jellyfin LDAP authentication fails because `ak-outpost-ldap` i
 - **Dashboard / Explore**: Grafana Explore (`up{namespace="authentik"}`, `kube_pod_container_status_restarts_total{namespace="authentik"}`).
 - **What this is NOT**:
   - `authentik-postgres` (`instances: 2`) is unhealthy or down → fix database first via [CNPG Database Unhealthy](cnpg-database-unhealthy.md).
-  - Only a single non-Authentik backend app returns 502 while `https://auth.jurczak.site` works → use [Traefik High 5xx / Latency](traefik-5xx.md).
+  - Only a single non-Authentik backend app returns 502 while `https://authentik.jurczak.site` works → use [Traefik High 5xx / Latency](traefik-5xx.md).
 
 ## First 60 seconds
 
@@ -124,7 +124,7 @@ kubectl -n authentik rollout status deploy/ak-outpost-ldap --timeout=120s
 - **Confirmation**: `kubectl -n authentik logs -l app.kubernetes.io/name=authentik-outpost-ldap --tail=20` logs `Update providers` cleanly and
   `AuthentikLDAPOutpostDown` clears.
 - **Rollback**: If the outpost deployment is managed by Authentik's Kubernetes Service Connection and fails token auth, verify the outpost config in the
-  Authentik Admin UI (`https://auth.jurczak.site/if/admin/`) rather than editing the Deployment manually.
+  Authentik Admin UI (`https://authentik.jurczak.site/if/admin/`) rather than editing the Deployment manually.
 
 ---
 

@@ -20,8 +20,8 @@ locals {
       allow_head_bucket = false
     }
     etcd = {
-      prefix            = "etcd"
-      description       = "k3s control-plane embedded etcd snapshots"
+      prefix      = "etcd"
+      description = "k3s control-plane embedded etcd snapshots"
       # Keep true: k3s etcd-snapshot (minio-go BucketExists) calls HeadBucket without s3:prefix.
       # To eliminate prefix-less listing for etcd, move etcd into a dedicated S3 bucket.
       allow_head_bucket = true

@@ -40,6 +40,13 @@ spec:
     longhornDriver:
       tolerations: []
     defaultSettings:
+      # Restrict default /var/lib/longhorn disk creation on NEW nodes to those labeled
+      # node.longhorn.io/create-default-disk=true (rpi5-1..3).
+      # WARNING (Plan 21 SMART collision): Do NOT remove existing minipc-1..3 default
+      # disks (allowScheduling: false) — Longhorn 1.13.1 collects control-plane SATA
+      # SMART metrics solely through those registered disks until an alternative
+      # smartmontools textfile collector is deployed.
+      createDefaultDiskLabeledNodes: true
       taintToleration: node-role.kubernetes.io/master=true:NoSchedule
       replicaDataLocality: best-effort
       # Reclaim idle reserved CPU across rpi5-1..3 instance-managers (default {"v1":"12","v2":"12"})

@@ -17,6 +17,24 @@
         else '')
       }}
 
+- name: Verify no Longhorn volumes are degraded or faulted before restarting k3s
+  ansible.builtin.shell: |
+    set -o pipefail
+    bad="$(kubectl -n longhorn-system get volumes.longhorn.io \
+      -o jsonpath='{range .items[*]}{.metadata.name}={.status.robustness}{"\n"}{end}' \
+      | grep -E '=(degraded|faulted)$' || true)"
+    if [ -n "$bad" ]; then
+      echo "$bad" >&2
+      exit 1
+    fi
+  args:
+    executable: /bin/bash
+  delegate_to: localhost
+  become: false
+  changed_when: false
+  check_mode: false
+  when: k3s_registries_service_name | length > 0
+
 - name: Ensure /etc/rancher/k3s directory exists
   ansible.builtin.file:
     path: "{{ k3s_registries_config_dir }}"
@@ -35,6 +53,7 @@
   notify:
     - Restart k3s service
     - Wait for node to report Ready in Kubernetes after k3s restart
+    - Wait for Longhorn volumes to return healthy after k3s restart
 
 - name: Flush handlers before advancing serial batch or next role
   ansible.builtin.meta: flush_handlers

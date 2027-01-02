@@ -1,0 +1,7 @@
+[Unit]
+Description=Export k3s etcd S3 snapshot age for Prometheus node-exporter
+After=network-online.target k3s.service
+
+[Service]
+Type=oneshot
+ExecStart={{ etcd_snapshot_metrics_script }}

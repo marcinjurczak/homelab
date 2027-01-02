@@ -231,7 +231,7 @@ validate_foundation_waves() {
   for dir in infrastructure/sources infrastructure/network infrastructure/storage infrastructure/controllers; do
     [[ -d "${root_dir}/${dir}" ]] || continue
     bad="$(kustomize build "${root_dir}/${dir}" "${kustomize_flags[@]}" \
-      | yq -N 'select(.apiVersion != "v1" and .apiVersion != "apps/v1" and .apiVersion != "batch/v1" and .apiVersion != "policy/v1" and .apiVersion != "rbac.authorization.k8s.io/v1" and .apiVersion != "networking.k8s.io/v1" and (.apiVersion | test("^.*\\.fluxcd\\.io/") | not)) | .apiVersion + "/" + .kind + "/" + .metadata.name')"
+      | yq -N 'select(.apiVersion != "v1" and .apiVersion != "apps/v1" and .apiVersion != "batch/v1" and .apiVersion != "policy/v1" and .apiVersion != "rbac.authorization.k8s.io/v1" and .apiVersion != "networking.k8s.io/v1" and .apiVersion != "apiextensions.k8s.io/v1" and (.apiVersion | test("^.*\\.fluxcd\\.io/") | not)) | .apiVersion + "/" + .kind + "/" + .metadata.name')"
     if [[ -n "${bad}" ]]; then
       echo "ERROR - Forbidden CustomResource(s) in foundation wave ${dir} (move to gateway, observability, platform, or configs):" >&2
       echo "${bad}" >&2

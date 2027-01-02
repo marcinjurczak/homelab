@@ -16,12 +16,16 @@ all:
         k3s_agents:
           children:
             rpi:
-              hosts:
-                rpi5-1:
-                  ansible_host: 192.168.0.201
-                rpi5-2:
-                  ansible_host: 192.168.0.202
-                rpi5-3:
-                  ansible_host: 192.168.0.203
-                rpi4-1:
-                  ansible_host: 192.168.0.204
+              children:
+                rpi5:
+                  hosts:
+                    rpi5-1:
+                      ansible_host: 192.168.0.201
+                    rpi5-2:
+                      ansible_host: 192.168.0.202
+                    rpi5-3:
+                      ansible_host: 192.168.0.203
+                rpi4:
+                  hosts:
+                    rpi4-1:
+                      ansible_host: 192.168.0.204

@@ -1,0 +1,41 @@
+---
+- name: Restart k3s service for node labels
+  ansible.builtin.systemd_service:
+    name: "{{ k3s_node_labels_service_name }}"
+    state: restarted
+  when: k3s_node_labels_service_name | length > 0
+
+- name: Wait for node to report Ready after node-label restart
+  ansible.builtin.command:
+    argv:
+      - kubectl
+      - wait
+      - --for=condition=Ready
+      - "node/{{ inventory_hostname }}"
+      - "--timeout={{ k3s_node_labels_ready_timeout }}"
+  delegate_to: localhost
+  become: false
+  changed_when: false
+  when: k3s_node_labels_service_name | length > 0
+
+- name: Wait for Longhorn volumes to return healthy after node-label restart
+  ansible.builtin.shell: |
+    set -o pipefail
+    for _ in $(seq 1 60); do
+      bad="$(kubectl -n longhorn-system get volumes.longhorn.io \
+        -o jsonpath='{range .items[*]}{.metadata.name}={.status.robustness}{"\n"}{end}' \
+        | grep -E '=(degraded|faulted)$' || true)"
+      if [ -z "$bad" ]; then
+        exit 0
+      fi
+      sleep 10
+    done
+    echo "Timed out waiting for Longhorn volumes to return healthy:" >&2
+    echo "$bad" >&2
+    exit 1
+  args:
+    executable: /bin/bash
+  delegate_to: localhost
+  become: false
+  changed_when: false
+  when: k3s_node_labels_service_name | length > 0

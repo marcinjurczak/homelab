@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Managed by Ansible (ansible/roles/etcd_snapshot_metrics) — do not edit manually.
+set -euo pipefail
+
+OUT_DIR="{{ etcd_snapshot_metrics_dir }}"
+TMP="${OUT_DIR}/etcd_s3_snapshot.prom.$$"
+mkdir -p "${OUT_DIR}"
+
+# Extract newest S3 snapshot Unix timestamp from k3s etcd-snapshot ls (read-only).
+TS="$(k3s etcd-snapshot ls --output json 2>/dev/null \
+  | python3 -c '
+import json, sys, datetime
+data = json.load(sys.stdin)
+items = data.get("items", data) if isinstance(data, dict) else data
+ts_list = []
+for it in (items or []):
+    loc = str(it.get("location", ""))
+    if loc.startswith("s3://") or it.get("s3"):
+        ct = it.get("createdAt") or it.get("creationTime")
+        if isinstance(ct, (int, float)):
+            ts_list.append(int(ct))
+        elif isinstance(ct, str) and ct:
+            ts_list.append(int(datetime.datetime.fromisoformat(ct.replace("Z", "+00:00")).timestamp()))
+print(max(ts_list) if ts_list else 0)
+' || echo 0)"
+
+cat > "${TMP}" <<EOF
+# HELP homelab_etcd_s3_snapshot_last_success_timestamp_seconds Unix timestamp of newest k3s etcd S3 snapshot.
+# TYPE homelab_etcd_s3_snapshot_last_success_timestamp_seconds gauge
+homelab_etcd_s3_snapshot_last_success_timestamp_seconds ${TS}
+EOF
+mv "${TMP}" "{{ etcd_snapshot_metrics_file }}"

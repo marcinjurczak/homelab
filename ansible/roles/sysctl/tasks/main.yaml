@@ -18,3 +18,40 @@
   loop_control:
     label: "{{ item.name }}={{ item.value }}"
   when: sysctl_settings | length > 0
+
+- name: Check for hardware watchdog device
+  ansible.builtin.stat:
+    path: /dev/watchdog
+  register: sysctl_watchdog_dev
+
+- name: Ensure /etc/systemd/system.conf.d directory exists
+  ansible.builtin.file:
+    path: /etc/systemd/system.conf.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  when: sysctl_watchdog_dev.stat.exists
+
+- name: Configure systemd hardware watchdog when /dev/watchdog exists
+  ansible.builtin.copy:
+    dest: /etc/systemd/system.conf.d/10-watchdog.conf
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      [Manager]
+      RuntimeWatchdogSec=60s
+      RebootWatchdogSec=5min
+  register: sysctl_watchdog_conf
+  when: sysctl_watchdog_dev.stat.exists
+
+- name: Re-exec systemd manager to load watchdog settings
+  ansible.builtin.command:
+    argv:
+      - systemctl
+      - daemon-reexec
+  when:
+    - sysctl_watchdog_dev.stat.exists
+    - sysctl_watchdog_conf.changed
+  changed_when: true

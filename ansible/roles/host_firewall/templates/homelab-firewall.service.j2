@@ -1,0 +1,18 @@
+[Unit]
+Description=Load isolated homelab nftables guards (avoids Debian flush ruleset)
+DefaultDependencies=no
+Before=network-pre.target k3s.service k3s-agent.service
+Wants=network-pre.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/nft -f {{ host_firewall_zot_dropin }}
+ExecStart=/usr/sbin/nft -f {{ host_firewall_input_dropin }}
+ExecReload=/usr/sbin/nft -f {{ host_firewall_zot_dropin }}
+ExecReload=/usr/sbin/nft -f {{ host_firewall_input_dropin }}
+ExecStop=/usr/sbin/nft delete table inet homelab_host_firewall
+ExecStop=/usr/sbin/nft delete table inet homelab_zot_guard
+
+[Install]
+WantedBy=multi-user.target

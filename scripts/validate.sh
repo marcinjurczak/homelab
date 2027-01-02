@@ -228,7 +228,7 @@ validate_kustomize_overlays() {
 validate_foundation_waves() {
   echo "INFO - Checking foundation waves for forbidden CustomResources"
   local dir bad
-  for dir in infrastructure/sources infrastructure/network infrastructure/storage infrastructure/controllers infrastructure/storage-plugins; do
+  for dir in infrastructure/sources infrastructure/network infrastructure/storage infrastructure/controllers; do
     [[ -d "${root_dir}/${dir}" ]] || continue
     bad="$(kustomize build "${root_dir}/${dir}" "${kustomize_flags[@]}" \
       | yq -N 'select(.apiVersion != "v1" and .apiVersion != "apps/v1" and .apiVersion != "batch/v1" and .apiVersion != "policy/v1" and .apiVersion != "rbac.authorization.k8s.io/v1" and .apiVersion != "networking.k8s.io/v1" and .apiVersion != "storage.k8s.io/v1" and (.apiVersion | test("^.*\\.fluxcd\\.io/") | not)) | .apiVersion + "/" + .kind + "/" + .metadata.name')"
@@ -240,7 +240,7 @@ validate_foundation_waves() {
   done
 
   echo "INFO - Checking no wave mixes plugin-barman-cloud HelmRelease with ObjectStore CRs"
-  for dir in infrastructure/gateway infrastructure/observability infrastructure/platform infrastructure/configs infrastructure/storage-plugins; do
+  for dir in infrastructure/storage infrastructure/gateway infrastructure/observability infrastructure/platform infrastructure/configs; do
     [[ -d "${root_dir}/${dir}" ]] || continue
     local rendered has_plugin has_store
     rendered="$(kustomize build "${root_dir}/${dir}" "${kustomize_flags[@]}")"

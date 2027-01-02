@@ -144,7 +144,7 @@ sync_and_patch_repo() {
   yq -i 'del(.resources[] | select(. == "alertmanager-secret.yaml"))' \
     infrastructure/observability/kube-prometheus-stack/kustomization.yaml
   rm -f infrastructure/observability/kube-prometheus-stack/alertmanager-secret.yaml
-  # Keep ObjectStore CR to prove infra-storage-plugins CRD ordering in Kind E2E;
+  # Keep ObjectStore CR to prove infra-storage CRD ordering in Kind E2E;
   # strip only ScheduledBackup (immediate: true) so dummy S3 creds never run real backups.
   yq -i 'select(.kind != "ScheduledBackup")' \
     infrastructure/observability/kube-prometheus-stack/postgres-backup.yaml
@@ -252,7 +252,7 @@ sync_and_patch_repo() {
         "AWS_SECRET_ACCESS_KEY": "e2e-dummy-secret",
         "AWS_DEFAULT_REGION": "eu-north-1"
       }
-    ' infrastructure/storage-plugins/cnpg-barman-cloud/cnpg-s3-backup-secret.yaml
+    ' infrastructure/storage/cnpg-barman-cloud/cnpg-s3-backup-secret.yaml
 
     local secret_file
     for secret_file in \
@@ -263,7 +263,7 @@ sync_and_patch_repo() {
       infrastructure/observability/kube-prometheus-stack/alertmanager-n8n-secret.yaml \
       infrastructure/observability/logging/rustfs/rustfs-secret.yaml \
       infrastructure/observability/grafana-mcp/grafana-mcp-secret.yaml \
-      infrastructure/storage-plugins/cnpg-barman-cloud/cnpg-s3-backup-secret.yaml \
+      infrastructure/storage/cnpg-barman-cloud/cnpg-s3-backup-secret.yaml \
       infrastructure/platform/zot/zot-htpasswd-secret.yaml; do
       sops --encrypt --age "${age_pubkey}" --encrypted-regex '^(data|stringData)$' --in-place "${secret_file}"
     done
@@ -433,7 +433,6 @@ wait_for_ready() {
 
   kctl -n flux-system wait kustomization/infra-storage --for=condition=ready --timeout=5m
   kctl -n flux-system wait kustomization/infra-controllers --for=condition=ready --timeout=5m
-  kctl -n flux-system wait kustomization/infra-storage-plugins --for=condition=ready --timeout=5m
 
   # Nudge infra-gateway in case its first attempt raced MetalLB webhook startup
   flx reconcile kustomization infra-gateway --timeout=5m || true
